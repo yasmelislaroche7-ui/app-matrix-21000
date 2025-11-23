@@ -66,8 +66,8 @@ Preferred communication style: Simple, everyday language.
 - `chatMessages`: Community chat with wallet address, username, creator flag
 - `userReactions`: Like/dislike tracking per wallet address
 - `userActivity`: Activity log for deposits, swaps, rewards with pool and token details
-- `commissions`: Financial tracking with commission type, percentages, amounts, and token symbols
-- `openPositions`: Liquidity position management with price ranges, amounts, fee tiers
+- `commissions`: Financial tracking with commission type, percentages, amounts, and token symbols (1% deposits, 2% rewards, 1% swaps)
+- `openPositions`: Liquidity position management with price ranges, amounts, fee tiers, in-range status, accumulated fees
 
 **Data Access Layer**
 - Storage interface (`IStorage`) defining contract for data operations
@@ -98,3 +98,49 @@ Preferred communication style: Simple, everyday language.
 - CMDK for command palette interfaces
 - Decimal.js for precise financial calculations
 - date-fns for date formatting and manipulation
+- @worldcoin/minikit-js for World ID verification integration
+
+## Recent Implementation (Session 3)
+
+### Features Added
+
+**Open Positions Management Page**
+- New `/positions` route showing all user's active V3 liquidity positions
+- Real-time in-range/out-of-range status indicators with color coding
+- Flexible withdrawal options: 25%, 50%, 75%, 100% of position
+- Close position button with confirmation dialog
+- Position summary showing: total count, in-range count, out-of-range count, total value
+- Detailed position information: token amounts, price ranges, accumulated fees, fee tiers
+- Navigation item added to sidebar and mobile bottom navigation
+
+**World ID Integration**
+- WorldcoinProvider context wrapper for app-wide authentication state management
+- WorldIDButton component with verification flow and disconnect option
+- World ID verification badge showing wallet address when verified
+- Gas-free transaction indicator when World ID is verified
+- Integration with all transaction handlers (swap, add liquidity, collect rewards)
+- World ID requirement validation before executing transactions
+
+**Pool Page Enhancements**
+- World ID verification check on Swap, Add Liquidity, and Collect Rewards operations
+- Clear user prompts when World ID verification is required
+- Commission tracking notifications in success messages
+- All three main operations have complete UI with loading states
+
+**API Endpoints (Backend)**
+- `GET /api/positions/:walletAddress` - Fetch user's open positions
+- `POST /api/positions` - Create new liquidity position
+- `PATCH /api/positions/:positionId` - Update position data
+- `DELETE /api/positions/:positionId` - Close position
+
+**Database Enhancements**
+- `open_positions` table with comprehensive position data structure
+- Fields: walletAddress, poolId, pair, token symbols, price range, amounts, fees, in-range status, fee tier
+
+### Commission System (Complete Implementation)
+- 1% commission on deposit/liquidity provision
+- 2% commission on reward/fee claims
+- 1% commission on swaps
+- Automatic calculation using Decimal.js for precision
+- All commissions tracked in database with timestamp and transaction details
+- Commission summary endpoint for user statistics

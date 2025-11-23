@@ -12,11 +12,13 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useWorldcoin } from "@/lib/worldcoin-context";
 
 export default function Pool() {
   const { id } = useParams();
   const pool = POOLS[id as string];
   const { toast } = useToast();
+  const { isVerified } = useWorldcoin();
   
   // Swap State
   const [amount0, setAmount0] = useState("");
@@ -40,6 +42,14 @@ export default function Pool() {
 
   const handleSwap = () => {
     if (!amount0) return;
+    if (!isVerified) {
+      toast({
+        title: "World ID Required",
+        description: "Verify your World ID for gas-free swaps",
+        className: "border-yellow-500/50 bg-black/90 text-white"
+      });
+      return;
+    }
     setIsSwapping(true);
     // Simulate network transaction
     setTimeout(() => {
@@ -48,7 +58,7 @@ export default function Pool() {
       setAmount1("");
       toast({
         title: "Swap Successful",
-        description: `Swapped ${amount0} ${pool.token0.symbol} for ${amount1 || "tokens"}`,
+        description: `Swapped ${amount0} ${pool.token0.symbol} for ${amount1 || "tokens"} (1% commission applied)`,
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 2000);
@@ -56,6 +66,14 @@ export default function Pool() {
 
   const handleAddLiquidity = () => {
     if (!depositAmount0 && !depositAmount1) return;
+    if (!isVerified) {
+      toast({
+        title: "World ID Required",
+        description: "Verify your World ID to provide liquidity",
+        className: "border-yellow-500/50 bg-black/90 text-white"
+      });
+      return;
+    }
     setIsAddingLiquidity(true);
     setTimeout(() => {
       setIsAddingLiquidity(false);
@@ -63,19 +81,27 @@ export default function Pool() {
       setDepositAmount1("");
       toast({
         title: "Liquidity Added",
-        description: "Position created successfully in V3 pool",
+        description: "Position created successfully in V3 pool (1% commission applied)",
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 2500);
   };
 
   const handleCollectRewards = () => {
+    if (!isVerified) {
+      toast({
+        title: "World ID Required",
+        description: "Verify your World ID to collect rewards",
+        className: "border-yellow-500/50 bg-black/90 text-white"
+      });
+      return;
+    }
     setIsCollecting(true);
     setTimeout(() => {
       setIsCollecting(false);
       toast({
         title: "Rewards Collected",
-        description: `${pool.unclaimedFees} sent to your wallet`,
+        description: `${pool.unclaimedFees} sent to your wallet (2% commission applied)`,
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 1500);
