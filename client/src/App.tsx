@@ -10,6 +10,7 @@ import NotFound from "@/pages/not-found";
 import Pool from "@/pages/Pool";
 import Profile from "@/pages/Profile";
 import OpenPositions from "@/pages/OpenPositions";
+import SmartContractInfo from "@/pages/SmartContractInfo";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
         <Route path="/pool/:id" component={Pool} />
         <Route path="/profile" component={Profile} />
         <Route path="/positions" component={OpenPositions} />
+        <Route path="/contracts" component={SmartContractInfo} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

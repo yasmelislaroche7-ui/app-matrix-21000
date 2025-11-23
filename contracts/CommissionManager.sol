@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+import "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
+/**
+ * @title CommissionManager
+ * @dev Manages all commissions from Uniswap V3 interactions
+ * All commissions are automatically sent to the owner's wallet
+ * Can be upgraded via UUPS proxy pattern for security/bug fixes
+ */
+contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgradeable {
+    
+    // Commission rates (basis points: 100 = 1%)
+    uint256 public depositCommissionRate = 100;      // 1%
+    uint256 public swapCommissionRate = 100;         // 1%
+    uint256 public rewardCommissionRate = 200;       // 2%
+    
+    // Pool addresses for Uniswap V3 (World Chain)
+    address public wldUsdcPool;
+    address public sushiWldPool;
+    address public sushiUsdcPool;
+    
+    // Token addresses
+    address public wld;
+    address public usdc;
+    address public sushi;
+    
+    // Owner's commission wallet
+    address public commissionWallet;
+    
+    // Commission tracking
+    struct CommissionRecord {
+        address token;
+        uint256 amount;
+        string commissionType;
+        uint256 timestamp;
+        address poolAddress;
+    }
+    
+    CommissionRecord[] public commissionHistory;
+    
+    // Total commissions by token
+    mapping(address => uint256) public totalCommissionsByToken;
+    
+    // Events
+    event CommissionCollected(address indexed token, uint256 amount, string commissionType, address indexed pool);
+    event CommissionWithdrawn(address indexed token, uint256 amount, address indexed recipient);
+    event CommissionRateUpdated(string rateType, uint256 newRate);
+    event CommissionWalletUpdated(address indexed newWallet);
+    event PoolAddressUpdated(string poolType, address indexed newAddress);
+    
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+    
+    /**
+     * @dev Initialize the contract (called once via proxy)
+     */
+    function initialize(
+        address _wld,
+        address _usdc,
+        address _sushi,
+        address _commissionWallet,
+        address _wldUsdcPool,
+        address _sushiWldPool,
+        address _sushiUsdcPool
+    ) external initializer onlyOwner {
+        wld = _wld;
+        usdc = _usdc;
+        sushi = _sushi;
+        commissionWallet = _commissionWallet;
+        wldUsdcPool = _wldUsdcPool;
+        sushiWldPool = _sushiWldPool;
+        sushiUsdcPool = _sushiUsdcPool;
+    }
+    
+    /**
+     * @dev Collect commission from deposit operation
+     * Automatically sends to owner's wallet
+     */
+    function collectDepositCommission(
+        address token,
+        uint256 amount,
+        address poolAddress
+    ) external nonReentrant returns (uint256 commissionAmount) {
+        require(isValidPool(poolAddress), "Invalid pool address");
+        
+        commissionAmount = (amount * depositCommissionRate) / 10000;
+        require(commissionAmount > 0, "Commission amount is zero");
+        
+        // Transfer commission directly to owner's wallet
+        require(IERC20(token).transferFrom(msg.sender, commissionWallet, commissionAmount), "Transfer failed");
+        
+        // Record the commission
+        totalCommissionsByToken[token] += commissionAmount;
+        commissionHistory.push(CommissionRecord({
+            token: token,
+            amount: commissionAmount,
+            commissionType: "DEPOSIT",
+            timestamp: block.timestamp,
+            poolAddress: poolAddress
+        }));
+        
+        emit CommissionCollected(token, commissionAmount, "DEPOSIT", poolAddress);
+        
+        return commissionAmount;
+    }
+    
+    /**
+     * @dev Collect commission from swap operation
+     * Automatically sends to owner's wallet
+     */
+    function collectSwapCommission(
+        address token,
+        uint256 amount,
+        address poolAddress
+    ) external nonReentrant returns (uint256 commissionAmount) {
+        require(isValidPool(poolAddress), "Invalid pool address");
+        
+        commissionAmount = (amount * swapCommissionRate) / 10000;
+        require(commissionAmount > 0, "Commission amount is zero");
+        
+        // Transfer commission directly to owner's wallet
+        require(IERC20(token).transferFrom(msg.sender, commissionWallet, commissionAmount), "Transfer failed");
+        
+        // Record the commission
+        totalCommissionsByToken[token] += commissionAmount;
+        commissionHistory.push(CommissionRecord({
+            token: token,
+            amount: commissionAmount,
+            commissionType: "SWAP",
+            timestamp: block.timestamp,
+            poolAddress: poolAddress
+        }));
+        
+        emit CommissionCollected(token, commissionAmount, "SWAP", poolAddress);
+        
+        return commissionAmount;
+    }
+    
+    /**
+     * @dev Collect commission from reward claim operation
+     * Automatically sends to owner's wallet
+     */
+    function collectRewardCommission(
+        address token,
+        uint256 amount,
+        address poolAddress
+    ) external nonReentrant returns (uint256 commissionAmount) {
+        require(isValidPool(poolAddress), "Invalid pool address");
+        
+        commissionAmount = (amount * rewardCommissionRate) / 10000;
+        require(commissionAmount > 0, "Commission amount is zero");
+        
+        // Transfer commission directly to owner's wallet
+        require(IERC20(token).transferFrom(msg.sender, commissionWallet, commissionAmount), "Transfer failed");
+        
+        // Record the commission
+        totalCommissionsByToken[token] += commissionAmount;
+        commissionHistory.push(CommissionRecord({
+            token: token,
+            amount: commissionAmount,
+            commissionType: "REWARD",
+            timestamp: block.timestamp,
+            poolAddress: poolAddress
+        }));
+        
+        emit CommissionCollected(token, commissionAmount, "REWARD", poolAddress);
+        
+        return commissionAmount;
+    }
+    
+    /**
+     * @dev Update commission rates
+     * Only owner can modify
+     */
+    function updateCommissionRates(
+        uint256 _depositRate,
+        uint256 _swapRate,
+        uint256 _rewardRate
+    ) external onlyOwner {
+        require(_depositRate <= 10000 && _swapRate <= 10000 && _rewardRate <= 10000, "Rate exceeds 100%");
+        
+        depositCommissionRate = _depositRate;
+        swapCommissionRate = _swapRate;
+        rewardCommissionRate = _rewardRate;
+        
+        emit CommissionRateUpdated("ALL", 0);
+    }
+    
+    /**
+     * @dev Update commission wallet address
+     * Only owner can modify
+     */
+    function updateCommissionWallet(address _newWallet) external onlyOwner {
+        require(_newWallet != address(0), "Invalid wallet address");
+        commissionWallet = _newWallet;
+        emit CommissionWalletUpdated(_newWallet);
+    }
+    
+    /**
+     * @dev Update pool addresses
+     * Only owner can modify
+     */
+    function updatePoolAddresses(
+        address _wldUsdcPool,
+        address _sushiWldPool,
+        address _sushiUsdcPool
+    ) external onlyOwner {
+        wldUsdcPool = _wldUsdcPool;
+        sushiWldPool = _sushiWldPool;
+        sushiUsdcPool = _sushiUsdcPool;
+        
+        emit PoolAddressUpdated("ALL", address(0));
+    }
+    
+    /**
+     * @dev Check if pool address is valid
+     */
+    function isValidPool(address poolAddress) public view returns (bool) {
+        return poolAddress == wldUsdcPool || 
+               poolAddress == sushiWldPool || 
+               poolAddress == sushiUsdcPool;
+    }
+    
+    /**
+     * @dev Get total commissions collected
+     */
+    function getTotalCommissions(address token) external view returns (uint256) {
+        return totalCommissionsByToken[token];
+    }
+    
+    /**
+     * @dev Get commission history length
+     */
+    function getCommissionHistoryLength() external view returns (uint256) {
+        return commissionHistory.length;
+    }
+    
+    /**
+     * @dev Get commission record by index
+     */
+    function getCommissionRecord(uint256 index) external view returns (CommissionRecord memory) {
+        require(index < commissionHistory.length, "Index out of bounds");
+        return commissionHistory[index];
+    }
+    
+    /**
+     * @dev Emergency function to recover stuck tokens
+     * Only owner can call
+     */
+    function recoverStuckTokens(address token, uint256 amount) external onlyOwner nonReentrant {
+        require(amount > 0, "Amount must be greater than zero");
+        require(IERC20(token).transfer(commissionWallet, amount), "Transfer failed");
+        emit CommissionWithdrawn(token, amount, commissionWallet);
+    }
+    
+    /**
+     * @dev Authorize upgrade (UUPS pattern)
+     * Only owner can authorize
+     */
+    function _authorizeUpgrade(address newImplementation) internal override onlyOwner {}
+    
+    /**
+     * @dev Get contract version
+     */
+    function getVersion() external pure returns (string memory) {
+        return "1.0.0";
+    }
+}
