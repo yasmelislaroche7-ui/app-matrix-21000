@@ -10,6 +10,7 @@
  * - @uniswap/v3-periphery
  */
 
+import { isAddress } from 'ethers';
 import {
   ERC20_ABI,
   UNISWAP_V3_POOL_ABI,
@@ -318,7 +319,7 @@ export function validatePoolIntegrity(poolId: string): {
   // Validate pool address
   if (!pool.address || pool.address === "0x" || pool.address === "0x0") {
     errors.push(`Pool ${poolId} address not configured`);
-  } else if (!ethers.isAddress(pool.address)) {
+  } else if (!isAddress(pool.address)) {
     errors.push(`Pool ${poolId} address is invalid: ${pool.address}`);
   }
 
@@ -359,7 +360,7 @@ export function validateTokenIntegrity(tokenSymbol: string): {
   // Validate token address
   if (!token.address || token.address === "0x" || token.address === "0x0") {
     errors.push(`Token ${tokenSymbol} address not configured`);
-  } else if (!ethers.isAddress(token.address)) {
+  } else if (!isAddress(token.address)) {
     errors.push(`Token ${tokenSymbol} address is invalid: ${token.address}`);
   }
 
