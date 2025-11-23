@@ -2,7 +2,6 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertUserTransactionSchema, insertAiMarketAnalysisSchema } from "@shared/schema";
 import { Decimal } from "decimal.js";
 
 let cachedPrices: any = {
@@ -50,6 +49,31 @@ async function fetchCryptoPrices() {
   }
 }
 
+// Calculate user rewards based on pool gains and their share
+function calculateUserRewards(userSharePercentage: Decimal, totalPoolGains: Decimal): Decimal {
+  // 95% of gains go to users, distributed by share
+  const userGainsPool = totalPoolGains.times(0.95);
+  return userGainsPool.times(userSharePercentage.dividedBy(100));
+}
+
+// Recalculate all user shares based on deposits
+async function recalculateShares() {
+  const allShares = await storage.getAllUserShares();
+  const totalDeposits = allShares.reduce((sum, share) => 
+    sum.plus(new Decimal(share.depositAmount)), new Decimal(0)
+  );
+  
+  if (totalDeposits.isZero()) return;
+  
+  for (const share of allShares) {
+    const percentage = new Decimal(share.depositAmount)
+      .dividedBy(totalDeposits)
+      .times(100);
+    
+    await storage.updateUserShare(share.walletAddress, share.depositAmount, percentage.toString());
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
@@ -88,33 +112,153 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   }, 5000);
 
-  // Get or Create Bot
-  app.get("/api/bot/:walletAddress", async (req, res) => {
+  // Get pool info
+  app.get("/api/pool", async (req, res) => {
     try {
-      const { walletAddress } = req.params;
-      const bot = await storage.getOrCreateBot(walletAddress);
-      res.json(bot);
+      const pool = await storage.getOrCreatePool();
+      const allShares = await storage.getAllUserShares();
+      
+      res.json({
+        pool,
+        userCount: allShares.length,
+        totalDeposited: allShares.reduce((sum, s) => 
+          sum.plus(new Decimal(s.depositAmount)), new Decimal(0)).toString()
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  app.get("/api/bot/:botId/details", async (req, res) => {
+  // Deposit - Add to pool
+  app.post("/api/deposit", async (req, res) => {
     try {
-      const { botId } = req.params;
-      const bot = await storage.getBotById(botId);
-      if (!bot) return res.status(404).json({ error: "Bot not found" });
+      const { walletAddress, amount } = req.body;
       
-      const latestAnalysis = await storage.getLatestAnalysis(botId);
-      const openPositions = await storage.getBotOpenPositions(botId);
-      const recentOrders = await storage.getBotOrders(botId, 10);
-      const transactions = await storage.getBotTransactions(botId, 10);
+      if (!amount || parseFloat(amount) <= 0) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+      
+      const pool = await storage.getOrCreatePool();
+      const userShare = await storage.getOrCreateUserShare(walletAddress);
+      
+      // Update user deposit
+      const newDeposit = new Decimal(userShare.depositAmount).plus(amount);
+      
+      // Update pool total
+      const newPoolTotal = new Decimal(pool.totalCapital).plus(amount);
+      await storage.updatePool({
+        totalCapital: newPoolTotal.toString(),
+        currentValue: newPoolTotal.toString()
+      });
+      
+      // Recalculate all shares
+      await storage.updateUserShare(walletAddress, newDeposit.toString(), "0");
+      await recalculateShares();
+      
+      // Record transaction
+      const transaction = await storage.createTransaction({
+        walletAddress,
+        type: "deposit",
+        amount: new Decimal(amount).toString(),
+        status: "completed"
+      });
+      
+      const updatedShare = await storage.getUserShare(walletAddress);
       
       res.json({
-        bot,
-        latestAnalysis,
-        openPositions,
-        recentOrders,
+        transaction,
+        userShare: updatedShare,
+        poolTotal: newPoolTotal.toString()
+      });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Withdraw - Remove from pool
+  app.post("/api/withdraw", async (req, res) => {
+    try {
+      const { walletAddress, amount } = req.body;
+      
+      if (!amount || parseFloat(amount) <= 0) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+      
+      const pool = await storage.getOrCreatePool();
+      const userShare = await storage.getUserShare(walletAddress);
+      
+      if (!userShare) {
+        return res.status(404).json({ error: "No deposits found" });
+      }
+      
+      const withdrawAmount = new Decimal(amount);
+      const userDeposit = new Decimal(userShare.depositAmount);
+      
+      if (withdrawAmount.greaterThan(userDeposit)) {
+        return res.status(400).json({ error: "Insufficient deposit amount" });
+      }
+      
+      // Update user deposit
+      const newDeposit = userDeposit.minus(withdrawAmount);
+      
+      // Update pool total
+      const newPoolTotal = new Decimal(pool.totalCapital).minus(withdrawAmount);
+      await storage.updatePool({
+        totalCapital: newPoolTotal.toString(),
+        currentValue: newPoolTotal.toString()
+      });
+      
+      // Recalculate shares
+      await storage.updateUserShare(walletAddress, newDeposit.toString(), "0");
+      await recalculateShares();
+      
+      // Record transaction
+      const transaction = await storage.createTransaction({
+        walletAddress,
+        type: "withdraw",
+        amount: withdrawAmount.toString(),
+        status: "completed"
+      });
+      
+      const updatedShare = await storage.getUserShare(walletAddress);
+      
+      res.json({
+        transaction,
+        userShare: updatedShare,
+        poolTotal: newPoolTotal.toString()
+      });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Get user info and rewards
+  app.get("/api/user/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      
+      const userShare = await storage.getOrCreateUserShare(walletAddress);
+      const pool = await storage.getOrCreatePool();
+      
+      const userShareDec = new Decimal(userShare.sharePercentage);
+      const poolGains = new Decimal(pool.totalGains);
+      
+      // Calculate rewards: 95% of pool gains, distributed by user share
+      const userRewards = calculateUserRewards(userShareDec, poolGains);
+      const claimedRewards = new Decimal(userShare.claimedRewards);
+      const pendingRewards = userRewards.minus(claimedRewards);
+      
+      const transactions = await storage.getUserTransactions(walletAddress);
+      
+      res.json({
+        userShare,
+        pool,
+        rewards: {
+          totalEarned: userRewards.toString(),
+          claimed: claimedRewards.toString(),
+          pending: pendingRewards.toString(),
+          sharePercentage: userShare.sharePercentage
+        },
         transactions
       });
     } catch (error: any) {
@@ -122,195 +266,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Deposit endpoint
-  app.post("/api/bot/:botId/deposit", async (req, res) => {
+  // Claim rewards
+  app.post("/api/claim-rewards", async (req, res) => {
     try {
-      const { botId } = req.params;
-      const { amount, walletAddress } = req.body;
-      
-      const bot = await storage.getBotById(botId);
-      if (!bot) return res.status(404).json({ error: "Bot not found" });
-      
-      // Create transaction record
-      const transaction = await storage.createTransaction({
-        botId,
-        walletAddress,
-        type: "deposit",
-        amount: new Decimal(amount).toString(),
-        status: "completed"
-      });
-      
-      // Update bot balance
-      const newBalance = new Decimal(bot.currentBalance).plus(amount);
-      const newDeposited = new Decimal(bot.depositedAmount).plus(amount);
-      
-      await storage.updateBotBalance(botId, newBalance.toString(), newDeposited.toString(), bot.profitLoss || "0");
-      
-      res.json({ transaction, bot });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Withdraw endpoint
-  app.post("/api/bot/:botId/withdraw", async (req, res) => {
-    try {
-      const { botId } = req.params;
-      const { amount, walletAddress } = req.body;
-      
-      const bot = await storage.getBotById(botId);
-      if (!bot) return res.status(404).json({ error: "Bot not found" });
-      
-      const withdrawAmount = new Decimal(amount);
-      const currentBalance = new Decimal(bot.currentBalance);
-      
-      if (withdrawAmount.greaterThan(currentBalance)) {
-        return res.status(400).json({ error: "Insufficient balance" });
-      }
-      
-      // Create transaction record
-      const transaction = await storage.createTransaction({
-        botId,
-        walletAddress,
-        type: "withdraw",
-        amount: withdrawAmount.toString(),
-        status: "completed"
-      });
-      
-      // Update bot balance
-      const newBalance = currentBalance.minus(withdrawAmount);
-      const newDeposited = new Decimal(bot.depositedAmount).minus(withdrawAmount);
-      
-      await storage.updateBotBalance(botId, newBalance.toString(), newDeposited.toString(), bot.profitLoss || "0");
-      
-      res.json({ transaction, bot });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Claim Rewards endpoint
-  app.post("/api/bot/:botId/claim-rewards", async (req, res) => {
-    try {
-      const { botId } = req.params;
       const { walletAddress } = req.body;
       
-      const bot = await storage.getBotById(botId);
-      if (!bot) return res.status(404).json({ error: "Bot not found" });
-      
-      const rewardAmount = new Decimal(bot.totalRewards);
-      
-      if (rewardAmount.lessThanOrEqualTo(0)) {
-        return res.status(400).json({ error: "No rewards to claim" });
+      const userShare = await storage.getUserShare(walletAddress);
+      if (!userShare) {
+        return res.status(404).json({ error: "No account found" });
       }
       
-      // Create transaction record
+      const pool = await storage.getOrCreatePool();
+      const userShareDec = new Decimal(userShare.sharePercentage);
+      const poolGains = new Decimal(pool.totalGains);
+      
+      const userRewards = calculateUserRewards(userShareDec, poolGains);
+      const claimedRewards = new Decimal(userShare.claimedRewards);
+      const pendingRewards = userRewards.minus(claimedRewards);
+      
+      if (pendingRewards.lessThanOrEqualTo(0)) {
+        return res.status(400).json({ error: "No pending rewards to claim" });
+      }
+      
+      // Update claimed rewards
+      const newClaimedRewards = claimedRewards.plus(pendingRewards);
+      await storage.updateUserShare(walletAddress, userShare.depositAmount, userShare.sharePercentage);
+      
+      // Record transaction
       const transaction = await storage.createTransaction({
-        botId,
         walletAddress,
         type: "reward_claim",
-        amount: rewardAmount.toString(),
+        amount: pendingRewards.toString(),
         status: "completed"
       });
       
-      // Update bot balance and clear rewards
-      const newBalance = new Decimal(bot.currentBalance).plus(rewardAmount);
-      
-      await storage.updateBotBalance(botId, newBalance.toString(), bot.depositedAmount || "0", bot.profitLoss || "0");
-      await storage.updateBotRewards(botId, "0");
-      
-      res.json({ transaction, bot });
+      res.json({
+        transaction,
+        claimedAmount: pendingRewards.toString(),
+        totalClaimed: newClaimedRewards.toString()
+      });
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
   });
 
-  // Get transactions
-  app.get("/api/bot/:botId/transactions", async (req, res) => {
+  // Simulate bot trading (generates pool gains)
+  app.post("/api/bot/trade", async (req, res) => {
     try {
-      const { botId } = req.params;
-      const { limit } = req.query;
-      const transactions = await storage.getBotTransactions(botId, limit ? parseInt(limit as string) : 50);
-      res.json(transactions);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.get("/api/bot/:botId/analysis", async (req, res) => {
-    try {
-      const { botId } = req.params;
-      const analysis = await storage.getLatestAnalysis(botId);
+      const pool = await storage.getOrCreatePool();
       
-      if (!analysis) {
-        return res.json({
-          marketTrend: "neutral",
-          sentimentScore: 0,
-          confidence: 50,
-          recommendation: "hold",
-          message: "No analysis available yet"
-        });
+      if (new Decimal(pool.totalCapital).isZero()) {
+        return res.status(400).json({ error: "No capital in pool" });
       }
       
-      res.json(analysis);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.post("/api/bot/:botId/analysis/run", async (req, res) => {
-    try {
-      const { botId } = req.params;
-      const { pair, currentPrice } = req.body;
+      // Simulate gains: random 0-5% gain
+      const gainPercentage = Math.random() * 5;
+      const gains = new Decimal(pool.totalCapital).times(gainPercentage / 100);
       
-      const bot = await storage.getBotById(botId);
-      if (!bot) return res.status(404).json({ error: "Bot not found" });
+      // Split gains: 5% owner, 95% users
+      const ownerFee = gains.times(0.05);
+      const userGains = gains.times(0.95);
       
-      const analysis = await storage.createAiAnalysis({
-        botId,
-        tradingPair: pair,
-        marketTrend: Math.random() > 0.5 ? "bullish" : "bearish",
-        sentimentScore: new Decimal(Math.random() * 200 - 100).toString(),
-        momentum: new Decimal(Math.random() * 100).toString(),
-        volatility: new Decimal(Math.random() * 30).toString(),
-        recommendation: ["strong_buy", "buy", "hold", "sell", "strong_sell"][Math.floor(Math.random() * 5)],
-        confidence: new Decimal(Math.random() * 50 + 50).toString(),
-        analysis: `Market analysis for ${pair} at price ${currentPrice}.`
+      const newTotalGains = new Decimal(pool.totalGains).plus(gains);
+      const newOwnerFees = new Decimal(pool.ownerFees).plus(ownerFee);
+      const newUserRewards = new Decimal(pool.userRewards).plus(userGains);
+      
+      const newPoolValue = new Decimal(pool.currentValue).plus(gains);
+      
+      await storage.updatePool({
+        totalGains: newTotalGains.toString(),
+        ownerFees: newOwnerFees.toString(),
+        userRewards: newUserRewards.toString(),
+        currentValue: newPoolValue.toString()
       });
       
-      res.json(analysis);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.get("/api/bot/:botId/orders", async (req, res) => {
-    try {
-      const { botId } = req.params;
-      const { limit } = req.query;
-      const orders = await storage.getBotOrders(botId, limit ? parseInt(limit as string) : 50);
-      res.json(orders);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.get("/api/bot/:botId/positions", async (req, res) => {
-    try {
-      const { botId } = req.params;
-      const positions = await storage.getBotOpenPositions(botId);
-      res.json(positions);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.get("/api/bot/:botId/portfolio", async (req, res) => {
-    try {
-      const { botId } = req.params;
-      const { limit } = req.query;
-      const history = await storage.getBotPortfolioHistory(botId, limit ? parseInt(limit as string) : 100);
-      res.json(history);
+      res.json({
+        simulatedGain: gains.toString(),
+        ownerFee: ownerFee.toString(),
+        userGains: userGains.toString(),
+        gainPercentage: gainPercentage.toFixed(2),
+        newPoolValue: newPoolValue.toString()
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

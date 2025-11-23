@@ -1,137 +1,114 @@
-# Trading Bot AI - Automated Trading on World Chain
+# Trading Bot AI - Automated Trading Pool on World Chain
 
 ## Overview
 
-Trading Bot AI es una aplicación de bot de trading automático impulsada por IA diseñada para ejecutar transacciones automatizadas en World Chain usando USDC como moneda base. La plataforma utiliza análisis de mercado en tiempo real y señales de IA para optimizar estrategias de trading.
+Trading Bot AI es una plataforma de inversión conjunta donde todos los usuarios depositan USDC en un pool común. El bot invierte automáticamente el capital total del pool en múltiples pares de trading. Las ganancias se distribuyen: 5% para el owner, 95% para los usuarios (proporcional a su depósito).
 
 ## Project Structure
 
 ### Frontend Pages
-- **Dashboard**: Vista general de todos los bots de trading con estadísticas resumidas
-- **CreateBot**: Formulario para crear nuevos bots con configuración de riesgo
-- **BotDetails**: Vista detallada de un bot específico con gráficos de rendimiento y análisis de IA
+- **Dashboard**: Vista del pool de inversión, depósitos, retiros, reclamación de recompensas
 
 ### Backend Features
-- RESTful API para gestión completa de bots de trading
+- RESTful API para gestión del pool de inversión
 - WebSocket para actualizaciones en tiempo real de precios (CoinGecko)
-- Análisis de mercado impulsado por IA
-- Gestión de órdenes y posiciones
-- Seguimiento de portafolio e historial de trades
+- Sistema de distribución automática de ganancias (5% owner, 95% usuarios)
+- Cálculo de share basado en depósito
+- Simulación de trading del pool
 
 ### Database Schema
-- **trading_bots**: Configuración y estado de cada bot
-- **trading_orders**: Historial completo de órdenes ejecutadas
-- **ai_market_analysis**: Análisis de mercado generados por IA
-- **trading_positions**: Posiciones abiertas y cerradas
-- **portfolio_history**: Snapshots del portafolio a lo largo del tiempo
+- **investment_pool**: Capital total, ganancias, estado del pool
+- **user_pool_shares**: Share de cada usuario en el pool
+- **user_transactions**: Depósitos, retiros, reclamación de recompensas
+- **trading_orders**: Órdenes ejecutadas por el pool
+- **trading_positions**: Posiciones abiertas del pool
 
 ## Current Status
 
 ✅ **COMPLETADO:**
-- ✅ Estructura de carpetas completa
-- ✅ Schema de base de datos (Trading Bot)
-- ✅ APIs backend para todos los endpoints
-- ✅ Interfaces de usuario responsivas
-- ✅ Sistema de navegación completo
-- ✅ Integración de WebSocket para precios en tiempo real
-- ✅ Meta tags actualizados
-- ✅ App funcionando y compilando correctamente
+- ✅ Pool de inversión compartido
+- ✅ Botones Deposit, Withdraw, Claim Rewards
+- ✅ 5 pares de trading automáticos
+- ✅ Distribución de ganancias (5% owner, 95% usuarios)
+- ✅ Cálculo de share proporcional
+- ✅ APIs backend para transacciones
+- ✅ UI Dashboard responsive
+- ✅ WebSocket para precios en tiempo real
 - ✅ WorldSwap V3 guardado en archived/worldswap-v3/
-
-⚠️ **Próximos Pasos (Opcionales):**
-- Integración de OpenAI API para IA avanzada
-- Conectar a World Chain real (testnet/mainnet)
-- Agregar más pares de trading
-- Historiales y análisis persistentes en BD
 
 ## Technical Stack
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Recharts
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS
 - **Backend**: Express.js, TypeScript, WebSocket (ws)
 - **Database**: PostgreSQL with Drizzle ORM
-- **AI**: OpenAI API (opcional, para análisis avanzado)
 - **Blockchain**: World Chain, USDC como moneda base
 
 ## API Endpoints
 
 ```
-POST /api/bots - Crear nuevo bot
-GET /api/bots/:walletAddress - Obtener bots del usuario
-GET /api/bots/:walletAddress/:botId - Detalles de bot
-PATCH /api/bots/:botId/status - Cambiar estado (active/paused/stopped)
-GET /api/analysis/:botId - Obtener análisis de mercado
-POST /api/analysis/:botId/run - Ejecutar análisis de IA
-GET /api/orders/:botId - Historial de órdenes
-GET /api/positions/:botId - Posiciones abiertas
-GET /api/portfolio/:botId - Historial de portafolio
-GET /api/stats/:botId - Estadísticas del bot
+GET /api/pool - Obtener info del pool
+POST /api/deposit - Depositar USDC al pool
+POST /api/withdraw - Retirar del pool
+GET /api/user/:walletAddress - Obtener info del usuario
+POST /api/claim-rewards - Reclamar recompensas
+POST /api/bot/trade - Simular trading del pool
 ```
 
-## Features Actuales
+## Pool Mechanics
 
-1. **Bot Automation**
-   - Crear múltiples bots con diferentes estrategias
-   - Control de riesgo (bajo/medio/alto)
-   - Configuración de take-profit y stop-loss
+### Cómo Funciona
+1. **Usuario deposita** USDC → Se suma al pool total
+2. **Bot invierte pool total** en los 5 pares automáticamente
+3. **Ganancias se generan** → Se dividen automáticamente
+4. **Distribución**: 5% owner, 95% usuarios (por porcentaje de depósito)
+5. **Usuario reclama recompensas** → Recibe su parte del 95%
 
-2. **AI Market Analysis**
-   - Análisis de sentimiento en tiempo real
-   - Predicción de tendencias de mercado
-   - Recomendaciones automáticas de trading
+### Ejemplo
+```
+Pool total: $100,000 (100 usuarios)
+Usuario A deposita: $5,000 (5% del pool)
+Bot genera ganancias: $1,000 (1% de retorno)
+- Owner recibe: $50 (5% de $1,000)
+- Usuarios comparten: $950 (95% de $1,000)
+- Usuario A recibe: $47.50 (5% de $950)
+```
+
+## Features
+
+1. **Investment Pool**
+   - Todos los depósitos se juntan
+   - Bot invierte el 100% del capital
+   - Sin operaciones separadas
+
+2. **Automatic Distribution**
+   - Cálculo automático de rewards
+   - Distribución proporcional al depósito
+   - Transparencia total
 
 3. **Real-time Updates**
-   - Precios en vivo cada 5 segundos
-   - Conexión WebSocket para actualizaciones
-   - Fallback a REST API si WebSocket falla
+   - Precios en vivo
+   - Saldo del pool actualizado
+   - Recompensas calculadas dinámicamente
 
-4. **Portfolio Tracking**
-   - Gráficos de rendimiento
-   - Win rate y estadísticas
-   - Historial completo de transacciones
+4. **User Share Tracking**
+   - Porcentaje de participación en el pool
+   - Recompensas acumuladas
+   - Historial de transacciones
 
-## Cómo Continuar Desarrollando
-
-### 1. **Agregar OpenAI para IA Real**
-```typescript
-// En server/routes.ts, línea ~127
-const response = await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [...]
-});
-```
-
-### 2. **Conectar a World Chain**
-- Integrar World ID verification
-- Configurar contratos inteligentes
-- Implementar transacciones reales
-
-### 3. **Mejorar UI/UX**
-- Agregar más gráficos
-- Exportar datos a CSV
-- Notificaciones en tiempo real
-- Historiales detallados
-
-### 4. **Persistencia de Datos**
-- Los datos ya se guardan en BD (comentado en código)
-- Descomentar cuando BD esté lista
-- Agregar migraciones automáticas
-
-## App Guardada
-
-**WorldSwap V3** está completamente guardado en:
-```
-/archived/worldswap-v3/
-├── App.tsx
-├── Layout.tsx
-├── schema.ts
-├── routes.ts
-├── storage.ts
-├── README.md
-└── RESTORE_INSTRUCTIONS.md
-```
-
-Para recuperar: Lee RESTORE_INSTRUCTIONS.md
+## Trading Pairs (Automático)
+- USDC/ETH
+- USDC/WBTC
+- USDC/WETH
+- USDC/WLD
+- USDC/SUSHI
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## Próximos Pasos Opcionales
+- Integración con OpenAI para análisis avanzado
+- Conectar a World Chain real (testnet/mainnet)
+- Implementar transacciones reales en blockchain
+- Dashboard de estadísticas avanzadas
+- Historiales y análisis de desempeño

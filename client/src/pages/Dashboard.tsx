@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { BarChart3, ArrowDownUp, Gift, Zap, TrendingUp, AlertCircle } from "lucide-react";
+import { Zap, TrendingUp, Gift, ArrowDownUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,28 +8,36 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const [bot, setBot] = useState<any>(null);
+  const [poolData, setPoolData] = useState<any>(null);
+  const [userInfo, setUserInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showDepositModal, setShowDepositModal] = useState(false);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [processing, setProcessing] = useState(false);
+  const walletAddress = "0x123456789..."; // Mock wallet
 
   useEffect(() => {
-    // Mock bot data - In real app, fetch from API
-    setBot({
-      id: "bot-1",
-      walletAddress: "0x123456789...",
-      status: "active",
-      depositedAmount: "5000.00",
-      currentBalance: "5500.00",
-      totalRewards: "250.00",
-      profitLoss: "500.00",
-      profitLossPercentage: "10.00",
-      totalTrades: 45,
-      winRate: "68.89"
+    // Mock data
+    setPoolData({
+      totalCapital: "150000.00",
+      currentValue: "157500.00",
+      totalGains: "7500.00",
+      userCount: 42,
+      tradingPair: "USDC/ETH"
     });
+
+    setUserInfo({
+      depositAmount: "5000.00",
+      sharePercentage: "3.33",
+      rewards: {
+        totalEarned: "250.00",
+        claimed: "50.00",
+        pending: "200.00"
+      }
+    });
+
     setLoading(false);
   }, []);
 
@@ -46,18 +54,25 @@ export default function Dashboard() {
 
     setProcessing(true);
     try {
-      // Simulate deposit
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      setBot((prev: any) => ({
+      const newDeposit = parseFloat(userInfo.depositAmount) + parseFloat(depositAmount);
+      const newPoolTotal = parseFloat(poolData.totalCapital) + parseFloat(depositAmount);
+      
+      setUserInfo((prev: any) => ({
         ...prev,
-        depositedAmount: (parseFloat(prev.depositedAmount) + parseFloat(depositAmount)).toFixed(2),
-        currentBalance: (parseFloat(prev.currentBalance) + parseFloat(depositAmount)).toFixed(2)
+        depositAmount: newDeposit.toFixed(2)
+      }));
+
+      setPoolData((prev: any) => ({
+        ...prev,
+        totalCapital: newPoolTotal.toFixed(2),
+        currentValue: newPoolTotal.toFixed(2)
       }));
 
       toast({
         title: "Deposit Successful!",
-        description: `$${parseFloat(depositAmount).toFixed(2)} USDC deposited`,
+        description: `$${parseFloat(depositAmount).toFixed(2)} USDC added to pool`,
         className: "border-green-500/50 bg-black/90"
       });
 
@@ -85,10 +100,10 @@ export default function Dashboard() {
       return;
     }
 
-    if (parseFloat(withdrawAmount) > parseFloat(bot.currentBalance)) {
+    if (parseFloat(withdrawAmount) > parseFloat(userInfo.depositAmount)) {
       toast({
         title: "Insufficient Balance",
-        description: `You only have $${parseFloat(bot.currentBalance).toFixed(2)} available`,
+        description: `You only have $${parseFloat(userInfo.depositAmount).toFixed(2)} deposited`,
         className: "border-red-500/50 bg-black/90"
       });
       return;
@@ -96,13 +111,20 @@ export default function Dashboard() {
 
     setProcessing(true);
     try {
-      // Simulate withdrawal
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      setBot((prev: any) => ({
+      const newDeposit = parseFloat(userInfo.depositAmount) - parseFloat(withdrawAmount);
+      const newPoolTotal = parseFloat(poolData.totalCapital) - parseFloat(withdrawAmount);
+      
+      setUserInfo((prev: any) => ({
         ...prev,
-        currentBalance: (parseFloat(prev.currentBalance) - parseFloat(withdrawAmount)).toFixed(2),
-        depositedAmount: Math.max(0, parseFloat(prev.depositedAmount) - parseFloat(withdrawAmount)).toFixed(2)
+        depositAmount: newDeposit.toFixed(2)
+      }));
+
+      setPoolData((prev: any) => ({
+        ...prev,
+        totalCapital: newPoolTotal.toFixed(2),
+        currentValue: newPoolTotal.toFixed(2)
       }));
 
       toast({
@@ -125,20 +147,33 @@ export default function Dashboard() {
   };
 
   const handleClaimRewards = async () => {
+    if (parseFloat(userInfo.rewards.pending) <= 0) {
+      toast({
+        title: "No Rewards",
+        description: "You have no pending rewards to claim",
+        className: "border-yellow-500/50 bg-black/90"
+      });
+      return;
+    }
+
     setProcessing(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      const rewardAmount = parseFloat(bot.totalRewards);
-      setBot((prev: any) => ({
+      const pendingRewards = parseFloat(userInfo.rewards.pending);
+      
+      setUserInfo((prev: any) => ({
         ...prev,
-        currentBalance: (parseFloat(prev.currentBalance) + rewardAmount).toFixed(2),
-        totalRewards: "0.00"
+        rewards: {
+          ...prev.rewards,
+          claimed: (parseFloat(prev.rewards.claimed) + pendingRewards).toFixed(2),
+          pending: "0.00"
+        }
       }));
 
       toast({
         title: "Rewards Claimed!",
-        description: `$${rewardAmount.toFixed(2)} USDC rewards claimed`,
+        description: `$${pendingRewards.toFixed(2)} USDC claimed`,
         className: "border-green-500/50 bg-black/90"
       });
     } catch (error: any) {
@@ -162,52 +197,50 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8 pb-12">
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-4xl font-display font-bold text-primary">Trading Bot Dashboard</h1>
-          <p className="text-primary/60 mt-2">AI-powered automated trading on World Chain</p>
-        </div>
+      <div>
+        <h1 className="text-4xl font-display font-bold text-primary">Trading Pool</h1>
+        <p className="text-primary/60 mt-2">Shared investment pool with automated trading</p>
       </div>
 
-      {/* Main Stats */}
+      {/* Pool Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-primary/20 bg-black/40">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary/70">Deposited</CardTitle>
+            <CardTitle className="text-sm font-medium text-primary/70">Pool Capital</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-primary">${parseFloat(bot.depositedAmount).toFixed(2)}</div>
-            <p className="text-xs text-primary/50 mt-1">Capital</p>
+            <div className="text-3xl font-bold text-primary">${parseFloat(poolData.totalCapital).toFixed(2)}</div>
+            <p className="text-xs text-primary/50 mt-1">{poolData.userCount} investors</p>
           </CardContent>
         </Card>
 
         <Card className="border-primary/20 bg-black/40">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary/70">Current Balance</CardTitle>
+            <CardTitle className="text-sm font-medium text-primary/70">Pool Value</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-primary">${parseFloat(bot.currentBalance).toFixed(2)}</div>
-            <p className="text-xs text-primary/50 mt-1">Available</p>
+            <div className="text-3xl font-bold text-primary">${parseFloat(poolData.currentValue).toFixed(2)}</div>
+            <p className="text-xs text-green-500 mt-1">+${parseFloat(poolData.totalGains).toFixed(2)}</p>
           </CardContent>
         </Card>
 
         <Card className="border-primary/20 bg-black/40">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary/70">Profit</CardTitle>
+            <CardTitle className="text-sm font-medium text-primary/70">Your Deposit</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-green-500">${parseFloat(bot.profitLoss).toFixed(2)}</div>
-            <p className="text-xs text-green-500/50 mt-1">{parseFloat(bot.profitLossPercentage).toFixed(2)}%</p>
+            <div className="text-3xl font-bold text-primary">${parseFloat(userInfo.depositAmount).toFixed(2)}</div>
+            <p className="text-xs text-primary/50 mt-1">{parseFloat(userInfo.sharePercentage).toFixed(2)}% of pool</p>
           </CardContent>
         </Card>
 
         <Card className="border-primary/20 bg-black/40">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary/70">Rewards</CardTitle>
+            <CardTitle className="text-sm font-medium text-primary/70">Your Rewards</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-yellow-500">${parseFloat(bot.totalRewards).toFixed(2)}</div>
-            <p className="text-xs text-yellow-500/50 mt-1">Available</p>
+            <div className="text-3xl font-bold text-yellow-500">${parseFloat(userInfo.rewards.pending).toFixed(2)}</div>
+            <p className="text-xs text-yellow-500/50 mt-1">Pending claim</p>
           </CardContent>
         </Card>
       </div>
@@ -234,7 +267,7 @@ export default function Dashboard() {
         
         <Button
           onClick={handleClaimRewards}
-          disabled={parseFloat(bot.totalRewards) === 0 || processing}
+          disabled={parseFloat(userInfo.rewards.pending) === 0 || processing}
           className="gap-2 bg-yellow-500/20 text-yellow-400 border border-yellow-500/50 hover:bg-yellow-500/30"
           data-testid="button-claim-rewards"
         >
@@ -247,8 +280,8 @@ export default function Dashboard() {
       {showDepositModal && (
         <Card className="border-primary/20 bg-black/40 p-4">
           <CardHeader>
-            <CardTitle className="text-primary">Deposit USDC</CardTitle>
-            <CardDescription className="text-primary/50">Add funds to your trading bot</CardDescription>
+            <CardTitle className="text-primary">Add to Investment Pool</CardTitle>
+            <CardDescription className="text-primary/50">Your deposit will be invested in the pool</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleDeposit} className="space-y-4">
@@ -293,8 +326,8 @@ export default function Dashboard() {
       {showWithdrawModal && (
         <Card className="border-primary/20 bg-black/40 p-4">
           <CardHeader>
-            <CardTitle className="text-primary">Withdraw USDC</CardTitle>
-            <CardDescription className="text-primary/50">Max: ${parseFloat(bot.currentBalance).toFixed(2)}</CardDescription>
+            <CardTitle className="text-primary">Withdraw from Pool</CardTitle>
+            <CardDescription className="text-primary/50">Max: ${parseFloat(userInfo.depositAmount).toFixed(2)}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleWithdraw} className="space-y-4">
@@ -335,17 +368,52 @@ export default function Dashboard() {
         </Card>
       )}
 
-      {/* Trading Pairs Section */}
+      {/* Reward Distribution Info */}
+      <Card className="border-primary/20 bg-black/40 p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 className="text-primary font-bold mb-4 flex items-center gap-2">
+              <Zap className="w-5 h-5" />
+              How It Works
+            </h3>
+            <ul className="text-sm text-primary/70 space-y-2">
+              <li>✓ All deposits join one shared pool</li>
+              <li>✓ Bot invests total pool in trading pairs</li>
+              <li>✓ Gains distributed automatically</li>
+              <li>✓ 5% to platform, 95% to users</li>
+              <li>✓ Your share = your deposit %</li>
+            </ul>
+          </div>
+          
+          <div>
+            <h3 className="text-primary font-bold mb-4 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" />
+              Your Share
+            </h3>
+            <div className="bg-primary/10 rounded-lg p-4 space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-primary/60">Your Deposit</span>
+                <span className="text-primary font-bold">${parseFloat(userInfo.depositAmount).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-primary/60">Pool Share</span>
+                <span className="text-primary font-bold">{parseFloat(userInfo.sharePercentage).toFixed(2)}%</span>
+              </div>
+              <div className="border-t border-primary/20 pt-3 flex justify-between text-sm">
+                <span className="text-primary/60">Your Total Earnings</span>
+                <span className="text-green-400 font-bold">${parseFloat(userInfo.rewards.totalEarned).toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Trading Pairs */}
       <div>
-        <h2 className="text-2xl font-display font-bold text-primary flex items-center gap-2 mb-4">
-          <Zap className="w-6 h-6" />
-          Auto Trading Pairs
-        </h2>
-        <p className="text-primary/60 mb-4">Your bot automatically invests across these verified pairs</p>
-        
+        <h2 className="text-2xl font-display font-bold text-primary mb-4">Trading Pairs</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {["USDC/ETH", "USDC/WBTC", "USDC/WETH", "USDC/WLD", "USDC/SUSHI"].map(pair => (
-            <Card key={pair} className="border-primary/20 bg-black/40 hover:border-primary/50 transition-colors">
+            <Card key={pair} className="border-primary/20 bg-black/40">
               <CardContent className="p-4 text-center">
                 <p className="text-primary font-bold">{pair}</p>
                 <p className="text-xs text-primary/50 mt-1">Active</p>
@@ -353,41 +421,6 @@ export default function Dashboard() {
             </Card>
           ))}
         </div>
-      </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-primary/20 bg-black/40">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary/70">Total Trades</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-primary">{bot.totalTrades}</p>
-            <p className="text-xs text-primary/50 mt-1">Executed</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-primary/20 bg-black/40">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary/70">Win Rate</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-primary">{bot.winRate}%</p>
-            <p className="text-xs text-primary/50 mt-1">Successful</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-primary/20 bg-black/40">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-primary/70">Status</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Badge className={bot.status === "active" ? "bg-green-500/20 text-green-400" : "bg-yellow-500/20 text-yellow-400"}>
-              {bot.status === "active" ? "● Active" : "⏸ Paused"}
-            </Badge>
-            <p className="text-xs text-primary/50 mt-2">Live Trading</p>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );
