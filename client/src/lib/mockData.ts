@@ -10,7 +10,7 @@ export interface PoolData {
   price: string;
   currentPrice: number;
   unclaimedFees: string;
-  chartData: { time: string; value: number }[];
+  chartData: { time: string; open: number; high: number; low: number; close: number }[];
 }
 
 export const POOLS: Record<string, PoolData> = {
@@ -26,13 +26,13 @@ export const POOLS: Record<string, PoolData> = {
     currentPrice: 4.82,
     unclaimedFees: "$12.45",
     chartData: [
-      { time: "00:00", value: 4.5 },
-      { time: "04:00", value: 4.6 },
-      { time: "08:00", value: 4.8 },
-      { time: "12:00", value: 4.75 },
-      { time: "16:00", value: 4.82 },
-      { time: "20:00", value: 4.9 },
-      { time: "24:00", value: 4.82 },
+      { time: "00:00", open: 4.5, high: 4.65, low: 4.45, close: 4.6 },
+      { time: "04:00", open: 4.6, high: 4.75, low: 4.55, close: 4.68 },
+      { time: "08:00", open: 4.68, high: 4.85, low: 4.65, close: 4.8 },
+      { time: "12:00", open: 4.8, high: 4.82, low: 4.7, close: 4.75 },
+      { time: "16:00", open: 4.75, high: 4.85, low: 4.72, close: 4.82 },
+      { time: "20:00", open: 4.82, high: 4.95, low: 4.8, close: 4.9 },
+      { time: "24:00", open: 4.9, high: 4.92, low: 4.8, close: 4.82 },
     ],
   },
   "2": {
@@ -47,13 +47,13 @@ export const POOLS: Record<string, PoolData> = {
     currentPrice: 0.42,
     unclaimedFees: "4.2 WLD",
     chartData: [
-      { time: "00:00", value: 0.38 },
-      { time: "04:00", value: 0.39 },
-      { time: "08:00", value: 0.41 },
-      { time: "12:00", value: 0.42 },
-      { time: "16:00", value: 0.415 },
-      { time: "20:00", value: 0.43 },
-      { time: "24:00", value: 0.42 },
+      { time: "00:00", open: 0.38, high: 0.395, low: 0.375, close: 0.39 },
+      { time: "04:00", open: 0.39, high: 0.405, low: 0.385, close: 0.4 },
+      { time: "08:00", open: 0.4, high: 0.415, low: 0.395, close: 0.41 },
+      { time: "12:00", open: 0.41, high: 0.425, low: 0.408, close: 0.42 },
+      { time: "16:00", open: 0.42, high: 0.422, low: 0.41, close: 0.415 },
+      { time: "20:00", open: 0.415, high: 0.435, low: 0.41, close: 0.43 },
+      { time: "24:00", open: 0.43, high: 0.432, low: 0.41, close: 0.42 },
     ],
   },
   "3": {
@@ -68,13 +68,13 @@ export const POOLS: Record<string, PoolData> = {
     currentPrice: 1.52,
     unclaimedFees: "12.5 USDC",
     chartData: [
-      { time: "00:00", value: 1.45 },
-      { time: "04:00", value: 1.48 },
-      { time: "08:00", value: 1.51 },
-      { time: "12:00", value: 1.54 },
-      { time: "16:00", value: 1.50 },
-      { time: "20:00", value: 1.53 },
-      { time: "24:00", value: 1.52 },
+      { time: "00:00", open: 1.45, high: 1.48, low: 1.42, close: 1.46 },
+      { time: "04:00", open: 1.46, high: 1.52, low: 1.45, close: 1.48 },
+      { time: "08:00", open: 1.48, high: 1.54, low: 1.47, close: 1.51 },
+      { time: "12:00", open: 1.51, high: 1.56, low: 1.50, close: 1.54 },
+      { time: "16:00", open: 1.54, high: 1.55, low: 1.48, close: 1.50 },
+      { time: "20:00", open: 1.50, high: 1.56, low: 1.49, close: 1.53 },
+      { time: "24:00", open: 1.53, high: 1.54, low: 1.50, close: 1.52 },
     ],
   },
 };

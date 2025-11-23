@@ -71,35 +71,51 @@ export function PriceTicker() {
   }, []);
 
   return (
-    <div className="bg-black border-b border-primary/20 py-3 px-4 md:px-8 overflow-x-auto scrollbar-hide">
-      <div className="flex gap-6 md:gap-8 min-w-max md:min-w-full md:justify-center">
-        {prices.map((coin) => (
+    <div className="bg-black border-b border-primary/20 py-2 px-0 overflow-hidden">
+      <style>{`
+        @keyframes scroll {
+          0% {
+            transform: translateX(0);
+          }
+          100% {
+            transform: translateX(-50%);
+          }
+        }
+        .ticker-scroll {
+          animation: scroll 40s linear infinite;
+        }
+        .ticker-scroll:hover {
+          animation-play-state: paused;
+        }
+      `}</style>
+      <div className="ticker-scroll flex gap-8 whitespace-nowrap">
+        {[...prices, ...prices].map((coin, idx) => (
           <div
-            key={coin.symbol}
-            className="flex items-center gap-3 px-4 py-2 rounded-lg bg-black/50 border border-primary/10 hover:border-primary/30 transition-colors"
+            key={`${coin.symbol}-${idx}`}
+            className="flex items-center gap-2 px-3 py-1 rounded bg-black/30 border border-primary/15 flex-shrink-0"
           >
             {coin.loading ? (
               <div className="animate-pulse">
-                <div className="h-4 w-12 bg-primary/20 rounded" />
+                <div className="h-3 w-10 bg-primary/20 rounded" />
               </div>
             ) : (
               <>
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-primary uppercase tracking-wider">
+                <div className="flex flex-col gap-0">
+                  <span className="text-[10px] font-bold text-primary uppercase tracking-wider leading-none">
                     {coin.symbol}
                   </span>
-                  <span className="text-sm text-foreground font-mono font-bold">
+                  <span className="text-[11px] text-foreground font-mono font-bold leading-tight">
                     ${coin.price.toFixed(2)}
                   </span>
                 </div>
-                <div className={`flex items-center gap-1 ml-2 ${coin.change24h >= 0 ? "text-green-400" : "text-red-400"}`}>
+                <div className={`flex items-center gap-0.5 ml-1 ${coin.change24h >= 0 ? "text-green-400" : "text-red-400"}`}>
                   {coin.change24h >= 0 ? (
-                    <TrendingUp className="w-3.5 h-3.5" />
+                    <TrendingUp className="w-2.5 h-2.5" />
                   ) : (
-                    <TrendingDown className="w-3.5 h-3.5" />
+                    <TrendingDown className="w-2.5 h-2.5" />
                   )}
-                  <span className="text-xs font-mono font-bold">
-                    {Math.abs(coin.change24h).toFixed(2)}%
+                  <span className="text-[9px] font-mono font-bold">
+                    {Math.abs(coin.change24h).toFixed(1)}%
                   </span>
                 </div>
               </>

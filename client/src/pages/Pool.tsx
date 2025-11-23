@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowDown, TrendingUp, Activity, Wallet, Info, Plus, Minus, Sparkles, Settings2, AlertCircle, Loader2, Check } from "lucide-react";
-import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -173,7 +173,11 @@ export default function Pool() {
             </CardHeader>
             <CardContent className="p-0 h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={pool.chartData}>
+                <ComposedChart data={pool.chartData.map(d => ({
+                  ...d,
+                  candleSize: Math.abs(d.close - d.open) || 0.1,
+                  candleColor: d.close >= d.open ? '#22c55e' : '#ef4444'
+                }))}>
                   <defs>
                     <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
@@ -187,24 +191,41 @@ export default function Pool() {
                     tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
                     dy={10}
                   />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                    width={45}
+                  />
                   <Tooltip 
                     contentStyle={{ 
-                      backgroundColor: 'rgba(0,0,0,0.8)', 
+                      backgroundColor: 'rgba(0,0,0,0.9)', 
                       border: '1px solid hsl(var(--primary))',
                       borderRadius: '8px',
-                      boxShadow: '0 4px 12px rgba(0,255,0,0.1)',
-                      color: '#fff'
+                      boxShadow: '0 4px 12px rgba(0,255,0,0.2)',
+                      color: '#fff',
+                      padding: '10px',
+                      fontSize: '11px'
                     }}
+                    formatter={(value: number) => value.toFixed(4)}
+                    cursor={{ fill: 'rgba(34,197,94,0.1)' }}
                   />
+                  {/* Candlestick bodies colored by close/open */}
+                  <Bar
+                    dataKey="candleSize"
+                    radius={[2, 2, 0, 0]}
+                    fill="#22c55e"
+                  />
+                  {/* Close price line overlay */}
                   <Line 
                     type="monotone" 
-                    dataKey="value" 
-                    stroke="hsl(var(--primary))" 
-                    strokeWidth={2} 
+                    dataKey="close" 
+                    stroke="#22c55e" 
+                    strokeWidth={2}
                     dot={false}
-                    activeDot={{ r: 6, strokeWidth: 0, fill: "hsl(var(--primary))" }}
+                    isAnimationActive={true}
                   />
-                </LineChart>
+                </ComposedChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
