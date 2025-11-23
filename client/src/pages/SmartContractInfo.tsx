@@ -167,67 +167,178 @@ export default function SmartContractInfo() {
 
         {/* Addresses Tab */}
         <TabsContent value="addresses" className="space-y-4">
-          {[
-            {
-              label: "Commission Manager (Proxy)",
-              value: SMART_CONTRACT_CONFIG.commissionManager.address,
-              type: "critical",
-            },
-            {
-              label: "Adapter",
-              value: SMART_CONTRACT_CONFIG.adapter.address,
-              type: "critical",
-            },
-            {
-              label: "Owner Wallet",
-              value: SMART_CONTRACT_CONFIG.commissionManager.ownerWallet,
-              type: "critical",
-            },
-            {
-              label: "WLD/USDC Pool",
-              value: SMART_CONTRACT_CONFIG.pools["1"].address,
-              type: "pool",
-            },
-            {
-              label: "SUSHI/WLD Pool",
-              value: SMART_CONTRACT_CONFIG.pools["2"].address,
-              type: "pool",
-            },
-            {
-              label: "SUSHI/USDC Pool",
-              value: SMART_CONTRACT_CONFIG.pools["3"].address,
-              type: "pool",
-            },
-          ].map((item, i) => (
-            <Card key={i} className="border-primary/20 bg-black/40">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-white">{item.label}</p>
-                    <p className="text-xs text-muted-foreground font-mono mt-1 break-all">
-                      {item.value === "0x" ? (
-                        <span className="text-yellow-500">Not configured</span>
-                      ) : (
-                        item.value
-                      )}
-                    </p>
+          {/* Official Uniswap V3 Contracts */}
+          <Card className="border-primary/30 bg-gradient-to-br from-primary/5 to-background">
+            <CardHeader>
+              <CardTitle className="text-lg">Official Uniswap V3 Contracts (World Chain)</CardTitle>
+              <CardDescription>Verified deployments from Uniswap governance</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {[
+                  {
+                    label: "UniswapV3Factory",
+                    value: SMART_CONTRACT_CONFIG.uniswap.factory,
+                  },
+                  {
+                    label: "SwapRouter02",
+                    value: SMART_CONTRACT_CONFIG.uniswap.swapRouter,
+                  },
+                  {
+                    label: "UniversalRouter",
+                    value: SMART_CONTRACT_CONFIG.uniswap.universalRouter,
+                  },
+                  {
+                    label: "NonfungiblePositionManager",
+                    value: SMART_CONTRACT_CONFIG.uniswap.positionManager,
+                  },
+                  {
+                    label: "QuoterV2",
+                    value: SMART_CONTRACT_CONFIG.uniswap.quoterV2,
+                  },
+                  {
+                    label: "Permit2",
+                    value: SMART_CONTRACT_CONFIG.uniswap.permit2,
+                  },
+                ].map((item, i) => (
+                  <div key={i} className="bg-black/40 border border-primary/20 p-3 rounded-lg">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-white">{item.label}</p>
+                        <p className="text-xs text-muted-foreground font-mono mt-1 break-all">
+                          {item.value}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="flex-shrink-0"
+                        onClick={() => copyToClipboard(item.value, `uniswap-${i}`)}
+                      >
+                        {copied === `uniswap-${i}` ? (
+                          <Check className="w-4 h-4 text-primary" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="flex-shrink-0"
-                    onClick={() => copyToClipboard(item.value, `addr-${i}`)}
-                  >
-                    {copied === `addr-${i}` ? (
-                      <Check className="w-4 h-4 text-primary" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground mt-3 p-2 bg-primary/5 rounded">
+                Source: <a href="https://docs.uniswap.org/contracts/v3/reference/deployments/WorldChain-deployments" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Uniswap V3 Official Documentation</a>
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Token Addresses */}
+          <Card className="border-primary/30 bg-gradient-to-br from-primary/5 to-background">
+            <CardHeader>
+              <CardTitle className="text-lg">Token Addresses</CardTitle>
+              <CardDescription>Verified token contracts on World Chain</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {[
+                  {
+                    label: "WLD (Worldcoin)",
+                    value: SMART_CONTRACT_CONFIG.tokens.WLD,
+                  },
+                  {
+                    label: "USDC (Circle Native)",
+                    value: SMART_CONTRACT_CONFIG.tokens.USDC,
+                  },
+                  {
+                    label: "SUSHI (Sushi Token)",
+                    value: SMART_CONTRACT_CONFIG.tokens.SUSHI,
+                  },
+                  {
+                    label: "WETH (Wrapped ETH)",
+                    value: SMART_CONTRACT_CONFIG.tokens.WETH,
+                  },
+                ].map((item, i) => (
+                  <div key={i} className="bg-black/40 border border-primary/20 p-3 rounded-lg">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-white">{item.label}</p>
+                        <p className="text-xs text-muted-foreground font-mono mt-1 break-all">
+                          {item.value}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="flex-shrink-0"
+                        onClick={() => copyToClipboard(item.value, `token-${i}`)}
+                      >
+                        {copied === `token-${i}` ? (
+                          <Check className="w-4 h-4 text-primary" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Your Custom Contracts */}
+          <Card className="border-primary/30 bg-gradient-to-br from-primary/5 to-background">
+            <CardHeader>
+              <CardTitle className="text-lg">Your Custom Contracts</CardTitle>
+              <CardDescription>Commission system and integration contracts</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {[
+                  {
+                    label: "Commission Manager (Proxy)",
+                    value: SMART_CONTRACT_CONFIG.commissionManager.address,
+                    type: "critical",
+                  },
+                  {
+                    label: "Adapter",
+                    value: SMART_CONTRACT_CONFIG.adapter.address,
+                    type: "critical",
+                  },
+                  {
+                    label: "Owner Wallet",
+                    value: SMART_CONTRACT_CONFIG.commissionManager.ownerWallet,
+                    type: "critical",
+                  },
+                ].map((item, i) => (
+                  <div key={i} className="bg-black/40 border border-primary/20 p-3 rounded-lg">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-white">{item.label}</p>
+                        <p className="text-xs text-muted-foreground font-mono mt-1 break-all">
+                          {item.value === "0x" ? (
+                            <span className="text-yellow-500">Not configured</span>
+                          ) : (
+                            item.value
+                          )}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="flex-shrink-0"
+                        onClick={() => copyToClipboard(item.value, `addr-${i}`)}
+                      >
+                        {copied === `addr-${i}` ? (
+                          <Check className="w-4 h-4 text-primary" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Security Tab */}

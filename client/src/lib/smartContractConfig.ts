@@ -1,22 +1,38 @@
 /**
  * Smart Contract Configuration
  * Manages integration with CommissionManager and WorldSwapV3Adapter
+ * 
+ * Official Uniswap V3 addresses sourced from:
+ * https://docs.uniswap.org/contracts/v3/reference/deployments/WorldChain-deployments
  */
 
 export const SMART_CONTRACT_CONFIG = {
   // Commission Manager (UUPS Proxy)
+  // TODO: Deploy your CommissionManager contract and update this address
   commissionManager: {
     address: import.meta.env.VITE_COMMISSION_MANAGER_ADDRESS || "0x",
     ownerWallet: import.meta.env.VITE_OWNER_WALLET || "0x",
   },
 
+  // Official Uniswap V3 Contracts on World Chain
+  // These are verified and deployed by Uniswap governance
+  uniswap: {
+    factory: "0x7a5028BDa40e7B173C278C5342087826455ea25a",        // UniswapV3Factory
+    swapRouter: "0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6",    // SwapRouter02 (recommended for compatibility)
+    universalRouter: "0x8ac7bee993bb44dab564ea4bc9ea67bf9eb5e743",  // UniversalRouter (current preferred)
+    positionManager: "0xec12a9F9a09f50550686363766Cc153D03c27b5e",  // NonfungiblePositionManager
+    quoterV2: "0x10158D43e6cc414deE1Bd1eB0EfC6a5cBCfF244c",       // QuoterV2
+    permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",        // Permit2
+  },
+
   // Adapter for Uniswap V3 Integration
   adapter: {
     address: import.meta.env.VITE_ADAPTER_ADDRESS || "0x",
-    swapRouter: import.meta.env.VITE_SWAP_ROUTER || "0x",
+    swapRouter: import.meta.env.VITE_SWAP_ROUTER || "0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6",
   },
 
   // Pool Addresses (all 3 pools)
+  // Note: Pool addresses can be queried from UniswapV3Factory using getPool()
   pools: {
     "1": {
       name: "WLD/USDC",
@@ -41,11 +57,13 @@ export const SMART_CONTRACT_CONFIG = {
     },
   },
 
-  // Token Addresses
+  // Token Addresses on World Chain
+  // Verified from Worldscan and official sources
   tokens: {
-    WLD: import.meta.env.VITE_WLD_ADDRESS || "0x",
-    USDC: import.meta.env.VITE_USDC_ADDRESS || "0x",
-    SUSHI: import.meta.env.VITE_SUSHI_ADDRESS || "0x",
+    WLD: import.meta.env.VITE_WLD_ADDRESS || "0x2cfc85d8E48f8EAB294be644d9E25C3030863003",     // Worldcoin
+    USDC: import.meta.env.VITE_USDC_ADDRESS || "0x79A02482A880bCE3F13E09da970dC34dB4cD24D1",   // Native USDC
+    WETH: "0x4200000000000000000000000000000000000006",  // Wrapped ETH
+    SUSHI: import.meta.env.VITE_SUSHI_ADDRESS || "0xab09a728e53d3d6bc438be95eed46da0bbe7fb38",  // Sushi Token on World Chain
   },
 
   // Commission Rates (basis points: 100 = 1%)
