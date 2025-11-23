@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { TrendingUp, TrendingDown } from "lucide-react";
 
+const DEFAULT_PRICES = {
+  wld: { usd: 3.45, change: 2.5 },
+  sushi: { usd: 0.92, change: 0.8 },
+  usdc: { usd: 1.00, change: 0.1 },
+};
+
 export function PriceTicker() {
-  const [prices, setPrices] = useState({
-    wld: { usd: 3.45, change: 2.5 },
-    sushi: { usd: 0.92, change: 0.8 },
-    usdc: { usd: 1.00, change: 0.1 },
-  });
+  const [prices, setPrices] = useState(DEFAULT_PRICES);
 
   useEffect(() => {
     // Connect to WebSocket for real-time price updates
@@ -18,7 +20,7 @@ export function PriceTicker() {
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        if (data.type === "price_update") {
+        if (data.type === "price_update" && data.prices) {
           setPrices(data.prices);
         }
       } catch (e) {
@@ -34,9 +36,9 @@ export function PriceTicker() {
   }, []);
 
   const pricesList = [
-    { symbol: "WLD", price: prices.wld.usd, change: prices.wld.change },
-    { symbol: "SUSHI", price: prices.sushi.usd, change: prices.sushi.change },
-    { symbol: "USDC", price: prices.usdc.usd, change: prices.usdc.change },
+    { symbol: "WLD", price: prices?.wld?.usd || 0, change: prices?.wld?.change || 0 },
+    { symbol: "SUSHI", price: prices?.sushi?.usd || 0, change: prices?.sushi?.change || 0 },
+    { symbol: "USDC", price: prices?.usdc?.usd || 0, change: prices?.usdc?.change || 0 },
   ];
 
   return (
