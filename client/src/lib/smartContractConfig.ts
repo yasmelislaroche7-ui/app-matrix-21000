@@ -34,7 +34,7 @@ export const SMART_CONTRACT_CONFIG = {
   },
 
   // Pool Addresses (all 3 pools)
-  // Note: Pool addresses can be queried from UniswapV3Factory using getPool()
+  // Verified from Uniswap V3 on World Chain
   pools: {
     "1": {
       name: "WLD/USDC",
@@ -45,7 +45,7 @@ export const SMART_CONTRACT_CONFIG = {
     },
     "2": {
       name: "SUSHI/WLD",
-      address: import.meta.env.VITE_POOL_2_ADDRESS || "0x",
+      address: import.meta.env.VITE_POOL_2_ADDRESS || "0xE2b3BBE86dA7463e3995488ad07D832760906E54",  // Verified pool address
       tokens: ["SUSHI", "WLD"],
       fee: 3000,
       poolId: "sushiWld",
@@ -62,10 +62,10 @@ export const SMART_CONTRACT_CONFIG = {
   // Token Addresses on World Chain
   // Verified from Worldscan and official sources
   tokens: {
-    WLD: import.meta.env.VITE_WLD_ADDRESS || "0x2cfc85d8E48f8EAB294be644d9E25C3030863003",     // Worldcoin
+    WLD: import.meta.env.VITE_WLD_ADDRESS || "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",     // Worldcoin (verified)
     USDC: import.meta.env.VITE_USDC_ADDRESS || "0x79A02482A880bCE3F13E09da970dC34dB4cD24D1",   // Native USDC
     WETH: "0x4200000000000000000000000000000000000006",  // Wrapped ETH
-    SUSHI: import.meta.env.VITE_SUSHI_ADDRESS || "0xab09a728e53d3d6bc438be95eed46da0bbe7fb38",  // Sushi Token on World Chain
+    SUSHI: import.meta.env.VITE_SUSHI_ADDRESS || "0xab09A728E53d3d6BC438BE95eeD46Da0Bbe7FB38",  // Sushi Token on World Chain (verified)
   },
 
   // Commission Rates (basis points: 100 = 1%)
