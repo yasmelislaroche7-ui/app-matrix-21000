@@ -24,8 +24,20 @@ export default function Pool() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [userWallet, setUserWallet] = useState<string | null>(null);
+  const [balance0, setBalance0] = useState("1000.00");
+  const [balance1, setBalance1] = useState("5000.00");
 
   const pool = POOLS[id as keyof typeof POOLS] || POOLS["1"];
+
+  const handlePercentage = (percentage: number, tokenIndex: 0 | 1) => {
+    const balance = tokenIndex === 0 ? parseFloat(balance0) : parseFloat(balance1);
+    const amount = (balance * percentage) / 100;
+    if (tokenIndex === 0) {
+      setAmount0(amount.toFixed(2));
+    } else {
+      setAmount1(amount.toFixed(2));
+    }
+  };
 
   useEffect(() => {
     setUserWallet(localStorage.getItem("userWallet"));
@@ -181,7 +193,10 @@ export default function Pool() {
             <TabsContent value="deposit" className="space-y-4 mt-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="amount0">Cantidad {pool.tokens[0]} *</Label>
+                  <div className="flex justify-between items-center mb-2">
+                    <Label htmlFor="amount0">Cantidad {pool.tokens[0]} *</Label>
+                    <span className="text-xs text-muted-foreground">Saldo: {balance0} {pool.tokens[0]}</span>
+                  </div>
                   <Input
                     id="amount0"
                     data-testid="input-amount0"
@@ -189,10 +204,52 @@ export default function Pool() {
                     placeholder="0.00"
                     value={amount0}
                     onChange={(e) => setAmount0(e.target.value)}
+                    className="mb-2"
                   />
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(25, 0)}
+                      data-testid="button-25-token0"
+                    >
+                      25%
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(50, 0)}
+                      data-testid="button-50-token0"
+                    >
+                      50%
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(75, 0)}
+                      data-testid="button-75-token0"
+                    >
+                      75%
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(100, 0)}
+                      data-testid="button-max-token0"
+                    >
+                      MAX
+                    </Button>
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="amount1">Cantidad {pool.tokens[1]} *</Label>
+                  <div className="flex justify-between items-center mb-2">
+                    <Label htmlFor="amount1">Cantidad {pool.tokens[1]} *</Label>
+                    <span className="text-xs text-muted-foreground">Saldo: {balance1} {pool.tokens[1]}</span>
+                  </div>
                   <Input
                     id="amount1"
                     data-testid="input-amount1"
@@ -200,7 +257,46 @@ export default function Pool() {
                     placeholder="0.00"
                     value={amount1}
                     onChange={(e) => setAmount1(e.target.value)}
+                    className="mb-2"
                   />
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(25, 1)}
+                      data-testid="button-25-token1"
+                    >
+                      25%
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(50, 1)}
+                      data-testid="button-50-token1"
+                    >
+                      50%
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(75, 1)}
+                      data-testid="button-75-token1"
+                    >
+                      75%
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs h-8"
+                      onClick={() => handlePercentage(100, 1)}
+                      data-testid="button-max-token1"
+                    >
+                      MAX
+                    </Button>
+                  </div>
                 </div>
               </div>
 
