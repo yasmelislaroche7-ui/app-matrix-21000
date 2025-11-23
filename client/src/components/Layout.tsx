@@ -1,7 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { WorldIDButton } from "@/components/WorldIDButton";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -44,7 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="p-4 space-y-4 border-t border-border/50">
+        <div className="p-4 border-t border-border/50">
           <div className="p-4 rounded-xl bg-secondary/50 border border-border/50">
             <div className="flex items-center gap-2 text-sm font-medium mb-2">
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
@@ -52,34 +51,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <p className="text-xs text-muted-foreground">Block: 12,492,102</p>
           </div>
-          <WorldIDButton />
         </div>
       </aside>
 
       {/* Mobile/Tablet Navigation (Bottom) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card/80 backdrop-blur-lg border-t border-border z-50 pb-safe">
-        <div className="flex justify-between items-center p-2 px-4">
-          <div className="flex justify-around items-center flex-1">
-            {navItems.map((item) => {
-              const isActive = location === item.href;
-              return (
-                <Link key={item.href} href={item.href}>
-                  <div
-                    className={cn(
-                      "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors cursor-pointer",
-                      isActive ? "text-primary" : "text-muted-foreground"
-                    )}
-                  >
-                    <item.icon className={cn("w-6 h-6", isActive && "fill-current/10")} />
-                    <span className="text-[10px] font-medium">{item.label}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-          <div className="pl-2 border-l border-border/50">
-            <WorldIDButton />
-          </div>
+        <div className="flex justify-around items-center p-2">
+          {navItems.map((item) => {
+            const isActive = location === item.href;
+            return (
+              <Link key={item.href} href={item.href}>
+                <div
+                  className={cn(
+                    "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors cursor-pointer",
+                    isActive ? "text-primary" : "text-muted-foreground"
+                  )}
+                >
+                  <item.icon className={cn("w-6 h-6", isActive && "fill-current/10")} />
+                  <span className="text-[10px] font-medium">{item.label}</span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </nav>
 

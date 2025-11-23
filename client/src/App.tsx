@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { WorldcoinProvider } from "@/lib/worldcoin-context";
+import { FloatingWorldIDButton } from "@/components/FloatingWorldIDButton";
 import NotFound from "@/pages/not-found";
 import Pool from "@/pages/Pool";
 import Profile from "@/pages/Profile";
@@ -30,6 +31,7 @@ function App() {
       <WorldcoinProvider>
         <TooltipProvider>
           <Toaster />
+          <FloatingWorldIDButton />
           <Router />
         </TooltipProvider>
       </WorldcoinProvider>
