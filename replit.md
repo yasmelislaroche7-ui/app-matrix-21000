@@ -41,6 +41,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Core Features
 - **Liquidity Management**: Tracks active Uniswap V3 positions, displays in-range/out-of-range status, allows flexible withdrawal and closing of positions. Full CRUD operations via REST API with automatic commission deduction (1% on deposits).
+- **Complete Transaction Records**: Every deposit, withdrawal, and reward claim is recorded in a permanent audit trail with full details (amounts, commissions, timestamps, status). Users can view complete transaction history via API.
 - **World ID Integration**: Provides World ID verification for user authentication and enables gas-free transactions for verified users.
 - **Commission System**: Automatically calculates and tracks commissions:
   - 1% on BOTH tokens for deposits/swaps (deducted immediately)

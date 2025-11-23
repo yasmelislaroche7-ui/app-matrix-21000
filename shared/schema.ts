@@ -105,6 +105,38 @@ export const emergencyRefunds = pgTable("emergency_refunds", {
   completedAt: timestamp("completed_at"),
 });
 
+// Transaction Records - complete audit trail for deposits, withdrawals, and reward claims
+export const transactionRecords = pgTable("transaction_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  positionId: varchar("position_id").notNull(),
+  transactionType: varchar("transaction_type", { length: 20 }).notNull(), // 'deposit', 'withdraw', 'claim_reward'
+  poolId: text("pool_id").notNull(),
+  pair: text("pair").notNull(),
+  // Deposit details
+  depositAmount0: numeric("deposit_amount0", { precision: 20, scale: 8 }).default('0'),
+  depositAmount1: numeric("deposit_amount1", { precision: 20, scale: 8 }).default('0'),
+  depositCommission0: numeric("deposit_commission0", { precision: 20, scale: 8 }).default('0'),
+  depositCommission1: numeric("deposit_commission1", { precision: 20, scale: 8 }).default('0'),
+  // Withdrawal details
+  withdrawPercentage: numeric("withdraw_percentage", { precision: 5, scale: 2 }).default('0'),
+  withdrawAmount0: numeric("withdraw_amount0", { precision: 20, scale: 8 }).default('0'),
+  withdrawAmount1: numeric("withdraw_amount1", { precision: 20, scale: 8 }).default('0'),
+  // Reward claim details
+  claimedFeesAmount: numeric("claimed_fees_amount", { precision: 20, scale: 8 }).default('0'),
+  claimedFeesCommission: numeric("claimed_fees_commission", { precision: 20, scale: 8 }).default('0'),
+  claimedFeesNet: numeric("claimed_fees_net", { precision: 20, scale: 8 }).default('0'),
+  // Transaction metadata
+  status: varchar("status", { length: 20 }).notNull().default('confirmed'), // 'pending', 'confirmed', 'failed'
+  transactionHash: varchar("transaction_hash"),
+  blockNumber: integer("block_number"),
+  gasUsed: numeric("gas_used", { precision: 20, scale: 8 }),
+  gasCost: numeric("gas_cost", { precision: 20, scale: 8 }),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  confirmedAt: timestamp("confirmed_at"),
+});
+
 // Insert schemas
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   id: true,
@@ -148,6 +180,12 @@ export const insertEmergencyRefundSchema = createInsertSchema(emergencyRefunds).
   completedAt: true,
 });
 
+export const insertTransactionRecordSchema = createInsertSchema(transactionRecords).omit({
+  id: true,
+  createdAt: true,
+  confirmedAt: true,
+});
+
 // Types
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
@@ -172,3 +210,6 @@ export type OpenPosition = typeof openPositions.$inferSelect;
 
 export type InsertEmergencyRefund = z.infer<typeof insertEmergencyRefundSchema>;
 export type EmergencyRefund = typeof emergencyRefunds.$inferSelect;
+
+export type InsertTransactionRecord = z.infer<typeof insertTransactionRecordSchema>;
+export type TransactionRecord = typeof transactionRecords.$inferSelect;

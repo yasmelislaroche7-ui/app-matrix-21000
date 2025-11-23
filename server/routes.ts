@@ -423,6 +423,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const commission0 = amt0 * 0.01;
       const commission1 = amt1 * 0.01;
 
+      // 8️⃣ CREATE TRANSACTION RECORD (complete audit trail)
+      await storage.createTransactionRecord({
+        walletAddress,
+        positionId: position.id,
+        transactionType: 'deposit',
+        poolId,
+        pair,
+        depositAmount0: amt0.toString(),
+        depositAmount1: amt1.toString(),
+        depositCommission0: commission0.toString(),
+        depositCommission1: commission1.toString(),
+        status: 'confirmed',
+        notes: `Deposited ${amt0.toFixed(8)} ${token0Sym} + ${amt1.toFixed(8)} ${token1Sym}`
+      });
+
       res.status(201).json({
         success: true,
         message: "Position created successfully with Uniswap V3 integrity verified",
@@ -437,7 +452,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           token0: `${commission0.toFixed(8)} ${token0Sym} (1%)`,
           token1: `${commission1.toFixed(8)} ${token1Sym} (1%)`,
           totalCommission: `${(commission0 + commission1).toFixed(8)} in commissions`
-        }
+        },
+        transactionId: position.id,
+        savedToAuditTrail: true
       });
     } catch (error) {
       console.error("Error creating deposit:", error);
@@ -472,10 +489,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tokenSymbol: 'LP'
         });
 
+        // Record complete withdrawal transaction
+        await storage.createTransactionRecord({
+          walletAddress: position.walletAddress,
+          positionId,
+          transactionType: 'withdraw',
+          poolId: position.poolId,
+          pair: position.pair,
+          withdrawPercentage: '100',
+          withdrawAmount0: position.amount0,
+          withdrawAmount1: position.amount1,
+          status: 'confirmed',
+          notes: `Full withdrawal: ${position.amount0} ${position.token0Symbol} + ${position.amount1} ${position.token1Symbol}`
+        });
+
         res.json({
           success: true,
           message: "Position closed successfully",
-          withdrawnAmount: (parseFloat(position.amount0) + parseFloat(position.amount1)).toFixed(4)
+          withdrawnAmount: (parseFloat(position.amount0) + parseFloat(position.amount1)).toFixed(4),
+          savedToAuditTrail: true
         });
       } else {
         // Partial withdrawal - update position
@@ -487,12 +519,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
           amount1: (parseFloat(position.amount1) - parseFloat(withdrawAmount1)).toString()
         });
 
+        // Record partial withdrawal transaction
+        await storage.createTransactionRecord({
+          walletAddress: position.walletAddress,
+          positionId,
+          transactionType: 'withdraw',
+          poolId: position.poolId,
+          pair: position.pair,
+          withdrawPercentage: percentage.toString(),
+          withdrawAmount0: withdrawAmount0,
+          withdrawAmount1: withdrawAmount1,
+          status: 'confirmed',
+          notes: `Partial withdrawal ${percentage}%: ${withdrawAmount0} ${position.token0Symbol} + ${withdrawAmount1} ${position.token1Symbol}`
+        });
+
         res.json({
           success: true,
           message: `Withdrawn ${percentage}% of position`,
           withdrawnAmount0: withdrawAmount0,
           withdrawnAmount1: withdrawAmount1,
-          position: updatedPosition
+          position: updatedPosition,
+          savedToAuditTrail: true
         });
       }
     } catch (error) {
@@ -537,6 +584,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tokenSymbol: 'Fees'
       });
 
+      // Record reward claim transaction
+      const totalCommission = (commission0 + commission1).toFixed(8);
+      const totalNetFees = (netFees0 + netFees1).toFixed(8);
+      
+      await storage.createTransactionRecord({
+        walletAddress: position.walletAddress,
+        positionId,
+        transactionType: 'claim_reward',
+        poolId: position.poolId,
+        pair: position.pair,
+        claimedFeesAmount: totalFees.toString(),
+        claimedFeesCommission: totalCommission,
+        claimedFeesNet: totalNetFees,
+        status: 'confirmed',
+        notes: `Claimed ${totalFees.toFixed(8)} fees from ${position.pair} pool`
+      });
+
       res.json({
         success: true,
         message: "Rewards claimed successfully",
@@ -551,7 +615,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             commission: commission1.toFixed(6),
             net: netFees1.toFixed(6)
           }
-        }
+        },
+        savedToAuditTrail: true
       });
     } catch (error) {
       console.error("Error claiming rewards:", error);
@@ -963,6 +1028,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching refund details:", error);
       res.status(500).json({ error: "Failed to fetch refund details" });
+    }
+  });
+
+  // Get user transaction history
+  app.get("/api/transactions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
+      
+      const transactions = await storage.getUserTransactionHistory(walletAddress, limit);
+      
+      res.json({
+        success: true,
+        walletAddress,
+        totalTransactions: transactions.length,
+        transactions
+      });
+    } catch (error) {
+      console.error("Error fetching transaction history:", error);
+      res.status(500).json({ error: "Failed to fetch transaction history" });
+    }
+  });
+
+  // Get position transaction history
+  app.get("/api/positions/:positionId/transactions", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      
+      // Verify position exists
+      const position = await storage.getOpenPosition(positionId);
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+      
+      const transactions = await storage.getPositionTransactionHistory(positionId, limit);
+      
+      res.json({
+        success: true,
+        positionId,
+        pair: position.pair,
+        poolId: position.poolId,
+        totalTransactions: transactions.length,
+        transactions
+      });
+    } catch (error) {
+      console.error("Error fetching position transaction history:", error);
+      res.status(500).json({ error: "Failed to fetch position transaction history" });
+    }
+  });
+
+  // Get all transactions summary (admin)
+  app.get("/api/transactions-summary", async (req, res) => {
+    try {
+      const transactions = await storage.getAllTransactionRecords(1000);
+      
+      // Calculate summary statistics
+      const deposits = transactions.filter((t: any) => t.transactionType === 'deposit');
+      const withdrawals = transactions.filter((t: any) => t.transactionType === 'withdraw');
+      const claims = transactions.filter((t: any) => t.transactionType === 'claim_reward');
+      
+      const totalDepositVolume = deposits.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.depositAmount0 || 0) + parseFloat(t.depositAmount1 || 0), 0);
+      const totalWithdrawalVolume = withdrawals.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.withdrawAmount0 || 0) + parseFloat(t.withdrawAmount1 || 0), 0);
+      const totalClaimedFees = claims.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.claimedFeesAmount || 0), 0);
+      
+      const totalDepositCommission = deposits.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.depositCommission0 || 0) + parseFloat(t.depositCommission1 || 0), 0);
+      const totalClaimCommission = claims.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.claimedFeesCommission || 0), 0);
+      
+      res.json({
+        success: true,
+        summary: {
+          totalTransactions: transactions.length,
+          depositCount: deposits.length,
+          withdrawalCount: withdrawals.length,
+          claimCount: claims.length,
+          volumes: {
+            totalDeposits: totalDepositVolume.toFixed(8),
+            totalWithdrawals: totalWithdrawalVolume.toFixed(8),
+            totalClaimedFees: totalClaimedFees.toFixed(8)
+          },
+          commissions: {
+            depositCommission: totalDepositCommission.toFixed(8),
+            claimCommission: totalClaimCommission.toFixed(8),
+            totalCommission: (totalDepositCommission + totalClaimCommission).toFixed(8)
+          }
+        },
+        recentTransactions: transactions.slice(0, 10)
+      });
+    } catch (error) {
+      console.error("Error fetching transaction summary:", error);
+      res.status(500).json({ error: "Failed to fetch transaction summary" });
     }
   });
 

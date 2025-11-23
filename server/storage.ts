@@ -11,12 +11,15 @@ import {
   type InsertOpenPosition,
   type EmergencyRefund,
   type InsertEmergencyRefund,
+  type TransactionRecord,
+  type InsertTransactionRecord,
   chatMessages,
   userReactions,
   userActivity,
   commissions,
   openPositions,
-  emergencyRefunds
+  emergencyRefunds,
+  transactionRecords
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -53,6 +56,13 @@ export interface IStorage {
   getPendingEmergencyRefunds(): Promise<EmergencyRefund[]>;
   updateEmergencyRefundStatus(refundId: string, status: string, transactionHash?: string): Promise<EmergencyRefund>;
   getUserEmergencyRefunds(walletAddress: string): Promise<EmergencyRefund[]>;
+  
+  // Transaction record operations (complete audit trail)
+  createTransactionRecord(record: InsertTransactionRecord): Promise<TransactionRecord>;
+  getUserTransactionHistory(walletAddress: string, limit?: number): Promise<TransactionRecord[]>;
+  getPositionTransactionHistory(positionId: string, limit?: number): Promise<TransactionRecord[]>;
+  updateTransactionRecordStatus(recordId: string, status: string, transactionHash?: string): Promise<TransactionRecord>;
+  getAllTransactionRecords(limit?: number): Promise<TransactionRecord[]>;
 }
 
 export class DbStorage implements IStorage {
@@ -245,6 +255,53 @@ export class DbStorage implements IStorage {
       .from(emergencyRefunds)
       .where(eq(emergencyRefunds.walletAddress, walletAddress))
       .orderBy(desc(emergencyRefunds.createdAt));
+  }
+
+  async createTransactionRecord(record: InsertTransactionRecord): Promise<TransactionRecord> {
+    const [newRecord] = await db
+      .insert(transactionRecords)
+      .values(record)
+      .returning();
+    return newRecord;
+  }
+
+  async getUserTransactionHistory(walletAddress: string, limit: number = 100): Promise<TransactionRecord[]> {
+    return await db
+      .select()
+      .from(transactionRecords)
+      .where(eq(transactionRecords.walletAddress, walletAddress))
+      .orderBy(desc(transactionRecords.createdAt))
+      .limit(limit);
+  }
+
+  async getPositionTransactionHistory(positionId: string, limit: number = 50): Promise<TransactionRecord[]> {
+    return await db
+      .select()
+      .from(transactionRecords)
+      .where(eq(transactionRecords.positionId, positionId))
+      .orderBy(desc(transactionRecords.createdAt))
+      .limit(limit);
+  }
+
+  async updateTransactionRecordStatus(recordId: string, status: string, transactionHash?: string): Promise<TransactionRecord> {
+    const [updated] = await db
+      .update(transactionRecords)
+      .set({
+        status,
+        transactionHash,
+        confirmedAt: status === 'confirmed' ? new Date() : undefined
+      })
+      .where(eq(transactionRecords.id, recordId))
+      .returning();
+    return updated;
+  }
+
+  async getAllTransactionRecords(limit: number = 1000): Promise<TransactionRecord[]> {
+    return await db
+      .select()
+      .from(transactionRecords)
+      .orderBy(desc(transactionRecords.createdAt))
+      .limit(limit);
   }
 }
 
