@@ -10,6 +10,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { hasAlert } = useOutOfRangeAlert();
   const ownerWallet = "0xf64631733443d6d3c637fef03de7e24088daf12c";
   const isOwner = localStorage.getItem("userWallet")?.toLowerCase() === ownerWallet.toLowerCase();
+  const isProfilePage = location === "/profile";
 
   const navItems = [
     { href: "/pool/1", icon: LayoutDashboard, label: "WLD/USDC" },
@@ -25,6 +26,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-slate-900/20 text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
       {/* Price Ticker */}
       <PriceTicker />
+      
+      {/* Profile Button Top Right */}
+      <div className="fixed top-4 right-4 z-40 md:top-6 md:right-6">
+        <Link href="/profile">
+          <button
+            className={cn(
+              "flex items-center justify-center w-10 h-10 rounded-full transition-all duration-200 border",
+              isProfilePage
+                ? "bg-primary/80 text-primary-foreground border-primary/40 shadow-lg"
+                : "bg-card/80 border-border/40 text-muted-foreground hover:bg-primary/20 hover:text-primary"
+            )}
+            data-testid="button-profile-top-right"
+            title="Profile"
+          >
+            <UserCircle className="w-5 h-5" />
+          </button>
+        </Link>
+      </div>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-72 fixed inset-y-0 left-0 border-r border-border/40 bg-gradient-to-b from-card/80 via-card/60 to-background backdrop-blur-2xl z-50">
         <div className="p-8 border-b border-border/20">

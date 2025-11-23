@@ -11,7 +11,6 @@ export function FloatingNav() {
 
   const navItems = [
     { href: "/pool/1", icon: Home, label: "Pools" },
-    { href: "/profile", icon: User, label: "Profile" },
     { href: "/positions", icon: Layers, label: "Positions" },
     { href: "/chat", icon: MessageCircle, label: "Chat" },
     { href: "/contracts", icon: Code2, label: "Contracts" },
