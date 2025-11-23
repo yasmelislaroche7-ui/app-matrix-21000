@@ -11,6 +11,7 @@ import Profile from "@/pages/Profile";
 import OpenPositions from "@/pages/OpenPositions";
 import SmartContractInfo from "@/pages/SmartContractInfo";
 import EmergencyControl from "@/pages/EmergencyControl";
+import Chat from "@/pages/Chat";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -23,6 +24,7 @@ function Router() {
         <Route path="/positions" component={OpenPositions} />
         <Route path="/contracts" component={SmartContractInfo} />
         <Route path="/emergency" component={EmergencyControl} />
+        <Route path="/chat" component={Chat} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

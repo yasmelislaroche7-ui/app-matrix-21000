@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, AlertCircle, Code2, Shield } from "lucide-react";
+import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, AlertCircle, Code2, Shield, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOutOfRangeAlert } from "@/lib/out-of-range-context";
 import { PriceTicker } from "@/components/PriceTicker";
@@ -15,6 +15,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/pool/2", icon: ArrowRightLeft, label: "SUSHI/WLD" },
     { href: "/pool/3", icon: ArrowRightLeft, label: "SUSHI/USDC" },
     { href: "/positions", icon: Layers, label: "Positions", alert: true },
+    { href: "/chat", icon: MessageCircle, label: "Chat" },
     { href: "/profile", icon: UserCircle, label: "Profile" },
     ...(isOwner ? [{ href: "/emergency", icon: Shield, label: "Emergency", emergency: true }] : []),
   ];
