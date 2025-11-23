@@ -460,25 +460,11 @@ export default function Pool() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   
-                  {/* Fee Tier Selection */}
+                  {/* Fee Tier - Fixed at 1% */}
                   <div className="space-y-2">
                     <label className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Fee Tier</label>
-                    <div className="grid grid-cols-4 gap-2">
-                      {["0.01", "0.05", "0.3", "1.0"].map((tier) => (
-                        <div 
-                          key={tier}
-                          onClick={() => setFeeTier(tier)}
-                          className={cn(
-                            "cursor-pointer p-2 rounded-md border text-center transition-all duration-200 hover:scale-105",
-                            feeTier === tier 
-                              ? "bg-primary/20 border-primary text-primary shadow-[0_0_10px_rgba(34,197,94,0.2)]" 
-                              : "bg-secondary/20 border-white/5 text-muted-foreground hover:border-white/20 hover:bg-white/5"
-                          )}
-                        >
-                          <div className="font-mono font-bold text-sm">{tier}%</div>
-                          <div className="text-[10px] opacity-70">{tier === "0.3" ? "Best fit" : "Volatile"}</div>
-                        </div>
-                      ))}
+                    <div className="p-3 rounded-md border bg-primary/20 border-primary text-primary text-center font-mono font-bold shadow-[0_0_10px_rgba(34,197,94,0.2)]">
+                      1.0%
                     </div>
                   </div>
 

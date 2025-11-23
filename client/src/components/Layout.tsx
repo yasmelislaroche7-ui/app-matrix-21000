@@ -14,7 +14,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/pool/3", icon: ArrowRightLeft, label: "SUSHI/USDC" },
     { href: "/positions", icon: Layers, label: "Positions", alert: true },
     { href: "/profile", icon: UserCircle, label: "Profile" },
-    { href: "/contracts", icon: Code2, label: "Contracts" },
   ];
 
   return (
