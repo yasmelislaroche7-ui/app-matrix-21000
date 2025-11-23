@@ -21,18 +21,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-slate-900/20 text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
       {/* Price Ticker */}
       <PriceTicker />
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 fixed inset-y-0 left-0 border-r border-border bg-card/50 backdrop-blur-xl z-50">
-        <div className="p-6 border-b border-border/50">
-          <h1 className="text-2xl font-display font-bold tracking-tighter">
-            World<span className="text-primary/60">Swap</span>
-            <span className="ml-2 text-xs bg-primary text-primary-foreground px-1.5 py-0.5 rounded-sm align-top font-mono">V3</span>
-          </h1>
+      <aside className="hidden md:flex flex-col w-72 fixed inset-y-0 left-0 border-r border-border/40 bg-gradient-to-b from-card/80 via-card/60 to-background backdrop-blur-2xl z-50">
+        <div className="p-8 border-b border-border/20">
+          <div className="space-y-3">
+            <h1 className="text-3xl font-bold tracking-tighter bg-gradient-to-r from-primary via-primary/80 to-primary/60 bg-clip-text text-transparent">
+              WorldSwap
+            </h1>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono bg-primary/20 text-primary/80 px-2.5 py-1 rounded-lg border border-primary/30">v3.0</span>
+              <span className="text-xs text-muted-foreground">Liquidity Protocol</span>
+            </div>
+          </div>
         </div>
-        <nav className="flex-1 p-4 space-y-2">
+        <nav className="flex-1 p-4 space-y-1">
           {navItems.map((item: any) => {
             const isActive = location === item.href;
             const showAlert = item.alert && hasAlert;
@@ -41,27 +46,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer group relative",
+                    "flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer group relative overflow-hidden",
                     isActive
                       ? isEmergency
-                        ? "bg-red-600/80 text-white shadow-lg shadow-red-600/50"
-                        : "bg-primary text-primary-foreground shadow-lg"
+                        ? "bg-gradient-to-r from-red-600/90 to-red-500/80 text-white shadow-lg shadow-red-600/30"
+                        : "bg-gradient-to-r from-primary/90 to-primary/80 text-primary-foreground shadow-lg shadow-primary/20"
                       : isEmergency
-                        ? "hover:bg-red-600/20 text-red-400 hover:text-red-300"
-                        : "hover:bg-secondary text-muted-foreground hover:text-foreground"
+                        ? "text-red-400/80 hover:bg-red-600/15 hover:text-red-300"
+                        : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                   )}
                 >
-                  <item.icon className={cn("w-5 h-5", isActive ? "stroke-2" : "stroke-1.5")} />
-                  <span className="font-medium">{item.label}</span>
+                  <div className="relative z-10">
+                    <item.icon className={cn("w-5 h-5 transition-transform duration-200", isActive ? "stroke-2 scale-110" : "stroke-1.5 group-hover:scale-105")} />
+                  </div>
+                  <span className="font-medium text-sm tracking-wide relative z-10">{item.label}</span>
                   {showAlert && (
-                    <div className="ml-auto flex items-center gap-1.5">
-                      <AlertCircle className="w-4 h-4 text-red-500 animate-pulse" />
-                      <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400">Alert</span>
+                    <div className="ml-auto flex items-center gap-2 relative z-10">
+                      <div className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
+                      <span className="text-xs font-semibold px-2 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/30">New</span>
                     </div>
                   )}
                   {isEmergency && (
-                    <div className="ml-auto">
-                      <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-red-500/30 text-red-300">Owner</span>
+                    <div className="ml-auto relative z-10">
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-500/25 text-red-200 border border-red-500/40">Owner</span>
                     </div>
                   )}
                 </div>
@@ -69,11 +76,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="p-4 border-t border-border/50">
-          <div className="p-4 rounded-xl bg-secondary/50 border border-border/50">
-            <div className="flex items-center gap-2 text-sm font-medium mb-2">
-              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              World Chain Active
+        <div className="p-4 border-t border-border/20">
+          <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-500/5 border border-emerald-500/20 backdrop-blur-sm">
+            <div className="flex items-center gap-2.5 text-sm font-semibold mb-2">
+              <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-lg shadow-emerald-400/50" />
+              <span className="text-emerald-300">World Chain Live</span>
             </div>
             <p className="text-xs text-muted-foreground">Block: 12,492,102</p>
           </div>
@@ -81,8 +88,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile/Tablet Navigation (Bottom) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card/80 backdrop-blur-lg border-t border-border z-50 pb-safe overflow-x-auto">
-        <div className="flex justify-around items-center p-2 min-w-max md:min-w-0">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-gradient-to-t from-card/95 via-card/90 to-card/70 backdrop-blur-2xl border-t border-border/40 z-50 pb-safe shadow-2xl">
+        <div className="flex justify-around items-center p-3 min-w-max md:min-w-0">
           {navItems.map((item: any) => {
             const isActive = location === item.href;
             const showAlert = item.alert && hasAlert;
@@ -91,23 +98,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
-                    "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors cursor-pointer relative",
+                    "flex flex-col items-center gap-1.5 p-2.5 rounded-xl transition-all duration-200 cursor-pointer relative",
                     isActive 
                       ? isEmergency
                         ? "text-red-400"
-                        : "text-primary"
+                        : "text-primary scale-110"
                       : isEmergency
                         ? "text-red-400/60"
-                        : "text-muted-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <div className="relative">
-                    <item.icon className={cn("w-6 h-6", isActive && "fill-current/10")} />
+                    <item.icon className={cn("w-6 h-6 transition-all", isActive && "drop-shadow-lg")} />
                     {showAlert && (
-                      <AlertCircle className="w-3 h-3 text-red-500 absolute -top-1 -right-1 animate-pulse" />
+                      <div className="w-2 h-2 rounded-full bg-red-500 absolute -top-0.5 -right-0.5 animate-pulse shadow-lg shadow-red-500/50" />
                     )}
                   </div>
-                  <span className="text-[10px] font-medium">{item.label}</span>
+                  <span className="text-[11px] font-semibold tracking-tight">{item.label}</span>
                 </div>
               </Link>
             );
@@ -116,8 +123,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Main Content */}
-      <main className="md:pl-64 min-h-screen pb-20 md:pb-0">
-        <div className="max-w-5xl mx-auto p-4 md:p-8 lg:p-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <main className="md:pl-72 min-h-screen pb-24 md:pb-0">
+        <div className="max-w-6xl mx-auto p-4 md:p-6 lg:p-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {children}
         </div>
       </main>

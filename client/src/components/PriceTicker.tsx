@@ -43,25 +43,27 @@ export function PriceTicker() {
 
   return (
     <div
-      className="hidden md:block fixed top-0 right-0 p-4 z-40"
+      className="hidden md:block fixed top-0 right-0 p-6 z-40"
       data-testid="price-ticker"
     >
-      <div className="flex gap-6 text-sm bg-card/50 backdrop-blur-xl rounded-lg p-3 border border-border/50">
+      <div className="flex gap-5 text-sm bg-gradient-to-br from-card/80 via-card/70 to-background/80 backdrop-blur-2xl rounded-xl p-4 border border-border/30 shadow-2xl">
         {pricesList.map((item) => (
-          <div key={item.symbol} className="flex items-center gap-2">
-            <span className="font-semibold text-foreground min-w-12">
-              {item.symbol}
-            </span>
-            <span className="text-muted-foreground">${item.price.toFixed(2)}</span>
+          <div key={item.symbol} className="flex items-center gap-3 px-2">
+            <div className="flex flex-col items-start">
+              <span className="font-bold text-foreground text-xs tracking-wider uppercase">
+                {item.symbol}
+              </span>
+              <span className="text-base font-semibold text-primary">${item.price.toFixed(2)}</span>
+            </div>
             {item.change >= 0 ? (
-              <div className="flex items-center gap-1 text-green-500">
-                <TrendingUp className="w-4 h-4" />
-                <span className="text-xs">+{item.change.toFixed(2)}%</span>
+              <div className="flex items-center gap-1 text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span className="text-xs font-semibold">+{item.change.toFixed(2)}%</span>
               </div>
             ) : (
-              <div className="flex items-center gap-1 text-red-500">
-                <TrendingDown className="w-4 h-4" />
-                <span className="text-xs">{item.change.toFixed(2)}%</span>
+              <div className="flex items-center gap-1 text-red-500 bg-red-500/10 px-2.5 py-1 rounded-lg border border-red-500/20">
+                <TrendingDown className="w-3.5 h-3.5" />
+                <span className="text-xs font-semibold">{item.change.toFixed(2)}%</span>
               </div>
             )}
           </div>

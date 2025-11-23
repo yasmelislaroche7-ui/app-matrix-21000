@@ -101,15 +101,15 @@ export default function EmergencyControl() {
 
   if (!isOwner) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Control de Emergencia</h1>
-          <p className="text-muted-foreground">Solo el propietario puede acceder</p>
+      <div className="space-y-8">
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight">Control de Emergencia</h1>
+          <p className="text-muted-foreground text-lg">Solo el propietario puede acceder a esta sección</p>
         </div>
 
-        <Alert className="border-red-600/50 bg-red-600/5">
-          <AlertTriangle className="h-4 w-4 text-red-600" />
-          <AlertDescription className="text-red-600">
+        <Alert className="border-red-500/30 bg-red-500/10 rounded-xl">
+          <AlertTriangle className="h-5 w-5 text-red-500" />
+          <AlertDescription className="text-red-500 text-base font-medium ml-2">
             No tienes permisos para acceder a esta sección. Solo el propietario del contrato puede usar estas funciones.
           </AlertDescription>
         </Alert>
@@ -118,10 +118,10 @@ export default function EmergencyControl() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Control de Emergencia</h1>
-        <p className="text-muted-foreground">Funciones de administración de emergencia (Solo propietario)</p>
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-4xl font-bold tracking-tight">Control de Emergencia</h1>
+        <p className="text-muted-foreground text-lg">Funciones avanzadas de administración (Solo propietario)</p>
       </div>
 
       <Alert className="border-yellow-600/50 bg-yellow-600/5">

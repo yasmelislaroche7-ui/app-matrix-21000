@@ -10,9 +10,9 @@ import { useParams } from "wouter";
 import { toast } from "sonner";
 
 const POOLS = {
-  "1": { name: "WLD/USDC", tokens: ["WLD", "USDC"], icon: "💱" },
-  "2": { name: "SUSHI/WLD", tokens: ["SUSHI", "WLD"], icon: "🍣" },
-  "3": { name: "SUSHI/USDC", tokens: ["SUSHI", "USDC"], icon: "🍣" },
+  "1": { name: "WLD/USDC", tokens: ["WLD", "USDC"], icon: "🌍", color: "from-blue-500 to-cyan-500" },
+  "2": { name: "SUSHI/WLD", tokens: ["SUSHI", "WLD"], icon: "🍣", color: "from-orange-500 to-red-500" },
+  "3": { name: "SUSHI/USDC", tokens: ["SUSHI", "USDC"], icon: "🍣", color: "from-purple-500 to-pink-500" },
 };
 
 export default function Pool() {
@@ -114,46 +114,56 @@ export default function Pool() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">{pool.name}</h1>
-        <p className="text-muted-foreground">Administrar liquidez en el pool</p>
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <div className="flex items-center gap-3">
+          <span className="text-5xl">{pool.icon}</span>
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">{pool.name}</h1>
+            <p className="text-muted-foreground text-lg">Administra tu liquidez con precisión</p>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card data-testid="card-tvl">
+        <Card data-testid="card-tvl" className="border-border/30 bg-gradient-to-br from-blue-500/5 to-cyan-500/5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">TVL Total</CardTitle>
+            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">TVL Total</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">$2.4M</div>
-            <p className="text-xs text-muted-foreground mt-1">+2.5% últimas 24h</p>
+          <CardContent className="space-y-2">
+            <div className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">$2.4M</div>
+            <div className="flex items-center gap-1.5">
+              <TrendingUp className="w-4 h-4 text-emerald-500" />
+              <p className="text-xs text-emerald-500 font-semibold">+2.5% últimas 24h</p>
+            </div>
           </CardContent>
         </Card>
-        <Card data-testid="card-fee-tier">
+        <Card data-testid="card-fee-tier" className="border-border/30 bg-gradient-to-br from-purple-500/5 to-pink-500/5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Comisión del Pool</CardTitle>
+            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Comisión del Pool</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">0.05%</div>
-            <p className="text-xs text-muted-foreground mt-1">Estándar Uniswap V3</p>
+          <CardContent className="space-y-2">
+            <div className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">0.05%</div>
+            <p className="text-xs text-muted-foreground font-medium">Estándar Uniswap V3</p>
           </CardContent>
         </Card>
-        <Card data-testid="card-your-liquidity">
+        <Card data-testid="card-your-liquidity" className="border-border/30 bg-gradient-to-br from-emerald-500/5 to-teal-500/5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Tu Liquidez</CardTitle>
+            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Tu Liquidez</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${poolData?.userLiquidity || "0"}</div>
-            <p className="text-xs text-muted-foreground mt-1">En este pool</p>
+          <CardContent className="space-y-2">
+            <div className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">${poolData?.userLiquidity || "0"}</div>
+            <p className="text-xs text-muted-foreground font-medium">En este pool</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Operaciones</CardTitle>
-          <CardDescription>Deposita o retira liquidez del pool</CardDescription>
+      <Card className="border-border/30 bg-card/50 backdrop-blur">
+        <CardHeader className="pb-4">
+          <div className="space-y-1">
+            <CardTitle className="text-2xl">Operaciones de Liquidez</CardTitle>
+            <CardDescription className="text-base">Gestiona tu posición en el pool con transacciones seguras</CardDescription>
+          </div>
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>

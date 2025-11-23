@@ -104,22 +104,22 @@ export default function Chat() {
   const allMessages = [...(chatMessages || []), ...messages].slice(-50); // Show last 50
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Chat Comunitario</h1>
-        <p className="text-muted-foreground">Conversación en tiempo real con otros usuarios</p>
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-4xl font-bold tracking-tight">Chat Comunitario</h1>
+        <p className="text-muted-foreground text-lg">Conecta con otros liquidadores en tiempo real</p>
       </div>
 
-      <div className="flex gap-2">
-        <Badge variant="default" className="bg-green-600" data-testid="badge-online">
-          <MessageCircle className="w-3 h-3 mr-1" />
-          {onlineCount} en línea
+      <div className="flex items-center gap-3">
+        <Badge variant="default" className="bg-gradient-to-r from-emerald-500 to-teal-500 border-0 px-3 py-2 text-sm font-semibold" data-testid="badge-online">
+          <div className="w-2 h-2 rounded-full bg-white mr-2 animate-pulse" />
+          {onlineCount} usuarios en línea
         </Badge>
       </div>
 
-      <Card className="h-96 flex flex-col">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg">Mensajes</CardTitle>
+      <Card className="h-96 flex flex-col border-border/30 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur">
+        <CardHeader className="pb-3 border-b border-border/20">
+          <CardTitle className="text-xl font-bold">Conversación</CardTitle>
         </CardHeader>
         <CardContent className="flex-1 overflow-y-auto space-y-3 pb-4">
           {allMessages.length > 0 ? (

@@ -41,41 +41,43 @@ export default function SmartContractInfo() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Información de Contratos</h1>
-        <p className="text-muted-foreground">Detalles técnicos y direcciones de contratos inteligentes</p>
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-4xl font-bold tracking-tight">Información de Contratos</h1>
+        <p className="text-muted-foreground text-lg">Detalles técnicos y direcciones de contratos inteligentes en World Chain</p>
       </div>
 
-      <div>
-        <h2 className="text-xl font-semibold mb-4">Contratos Inteligentes</h2>
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold">Contratos Inteligentes</h2>
         <div className="grid grid-cols-1 gap-4">
           {contracts.map((contract, idx) => (
-            <Card key={idx} data-testid={`card-contract-${idx}`}>
-              <CardHeader>
+            <Card key={idx} data-testid={`card-contract-${idx}`} className="border-border/30 bg-gradient-to-br from-card/50 to-card/20 hover:border-border/60 transition-colors">
+              <CardHeader className="border-b border-border/20">
                 <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <Code2 className="w-5 h-5" />
+                  <div className="space-y-1">
+                    <CardTitle className="flex items-center gap-2 text-lg font-bold">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <Code2 className="w-4 h-4 text-primary" />
+                      </div>
                       {contract.name}
                     </CardTitle>
-                    <CardDescription>{contract.abi}</CardDescription>
+                    <CardDescription className="text-base">{contract.abi}</CardDescription>
                   </div>
-                  <Badge variant="default" className="bg-green-600">
+                  <Badge variant="default" className="bg-gradient-to-r from-emerald-500 to-teal-500 border-0">
                     {contract.status}
                   </Badge>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <p className="text-xs text-muted-foreground mb-1">Dirección del Contrato</p>
-                  <code className="text-sm font-mono" data-testid={`text-address-${idx}`}>
+              <CardContent className="space-y-3 pt-4">
+                <div className="p-4 rounded-xl bg-muted/30 border border-border/20">
+                  <p className="text-xs text-muted-foreground mb-2 font-semibold uppercase tracking-wider">Dirección del Contrato</p>
+                  <code className="text-sm font-mono break-all" data-testid={`text-address-${idx}`}>
                     {contract.address}
                   </code>
                 </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Red:</span>
-                  <Badge variant="outline">{contract.network}</Badge>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground font-medium">Red:</span>
+                  <Badge variant="outline" className="border-primary/30 bg-primary/5">{contract.network}</Badge>
                 </div>
               </CardContent>
             </Card>
@@ -83,25 +85,39 @@ export default function SmartContractInfo() {
         </div>
       </div>
 
-      <div>
-        <h2 className="text-xl font-semibold mb-4">Comisiones del Sistema</h2>
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold">Comisiones del Sistema</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {commissions.map((comm, idx) => (
-            <Card key={idx} data-testid={`card-commission-${idx}`}>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Zap className="w-5 h-5 text-yellow-500" />
-                  {comm.type}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold text-primary mb-2" data-testid={`text-rate-${idx}`}>
-                  {comm.rate}
-                </div>
-                <p className="text-sm text-muted-foreground">{comm.description}</p>
-              </CardContent>
-            </Card>
-          ))}
+          {commissions.map((comm, idx) => {
+            const gradients = [
+              "from-blue-500/5 to-cyan-500/5",
+              "from-purple-500/5 to-pink-500/5",
+              "from-amber-500/5 to-orange-500/5",
+            ];
+            const colors = [
+              "from-blue-600 to-cyan-600",
+              "from-purple-600 to-pink-600",
+              "from-amber-600 to-orange-600",
+            ];
+            return (
+              <Card key={idx} data-testid={`card-commission-${idx}`} className={`border-border/30 bg-gradient-to-br ${gradients[idx]}`}>
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg font-bold">
+                    <div className="p-2 rounded-lg bg-yellow-500/20">
+                      <Zap className="w-4 h-4 text-yellow-500" />
+                    </div>
+                    {comm.type}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className={`text-4xl font-bold bg-gradient-to-r ${colors[idx]} bg-clip-text text-transparent mb-2`} data-testid={`text-rate-${idx}`}>
+                    {comm.rate}
+                  </div>
+                  <p className="text-sm text-muted-foreground font-medium">{comm.description}</p>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </div>
 

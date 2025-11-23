@@ -104,21 +104,28 @@ export default function Profile() {
 
   if (!userWallet) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Mi Perfil</h1>
-          <p className="text-muted-foreground">Conecta tu cartera para ver tu perfil</p>
+      <div className="space-y-8">
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight">Mi Perfil</h1>
+          <p className="text-muted-foreground text-lg">Conecta tu cartera para ver tu información</p>
         </div>
 
-        <Card className="text-center py-12">
-          <CardContent>
-            <Wallet className="w-16 h-16 mx-auto text-muted-foreground mb-4 opacity-50" />
-            <h2 className="text-xl font-semibold mb-2">Cartera No Conectada</h2>
-            <p className="text-muted-foreground mb-6">Conecta tu cartera para acceder a tu perfil</p>
+        <Card className="text-center py-16 border-border/30 bg-gradient-to-br from-card/50 to-card/20 backdrop-blur">
+          <CardContent className="space-y-6">
+            <div className="flex justify-center">
+              <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
+                <Wallet className="w-12 h-12 text-primary/60" />
+              </div>
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Cartera No Conectada</h2>
+              <p className="text-muted-foreground text-base">Conecta tu cartera de blockchain para acceder a tu perfil y administrar tu liquidez</p>
+            </div>
             <Button
               onClick={() => connectWalletMutation.mutate()}
               disabled={connectWalletMutation.isPending}
               data-testid="button-connect-wallet"
+              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-primary to-primary/80"
             >
               {connectWalletMutation.isPending ? "Conectando..." : "Conectar Cartera"}
             </Button>
@@ -137,64 +144,65 @@ export default function Profile() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold">Mi Perfil</h1>
-          <p className="text-muted-foreground">Administra tu cuenta y visualiza tus datos</p>
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight">Mi Perfil</h1>
+          <p className="text-muted-foreground text-lg">Administra tu cuenta y visualiza tus datos</p>
         </div>
         <Button
           variant="outline"
           onClick={disconnectWallet}
           data-testid="button-disconnect"
+          className="border-red-500/30 text-red-500 hover:bg-red-500/10"
         >
           <LogOut className="w-4 h-4 mr-2" />
           Desconectar
         </Button>
       </div>
 
-      <Card data-testid="card-wallet-info">
-        <CardHeader>
-          <CardTitle>Información de Cartera</CardTitle>
+      <Card data-testid="card-wallet-info" className="border-border/30 bg-gradient-to-br from-card/50 to-card/20">
+        <CardHeader className="border-b border-border/20">
+          <CardTitle className="text-xl">Información de Cartera</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Dirección:</span>
-            <code className="bg-muted p-2 rounded text-sm" data-testid="text-wallet-address">{userWallet}</code>
+        <CardContent className="space-y-4 pt-6">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+            <span className="text-muted-foreground font-medium">Dirección:</span>
+            <code className="bg-background/80 p-2.5 rounded-lg text-xs font-mono border border-border/30" data-testid="text-wallet-address">{userWallet}</code>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Estado:</span>
-            <Badge variant="default" className="bg-green-600" data-testid="badge-connected">Conectada</Badge>
+          <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+            <span className="text-muted-foreground font-medium">Estado:</span>
+            <Badge variant="default" className="bg-gradient-to-r from-emerald-500 to-teal-500 border-0" data-testid="badge-connected">Conectada</Badge>
           </div>
         </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card data-testid="card-total-liquidity">
+        <Card data-testid="card-total-liquidity" className="border-border/30 bg-gradient-to-br from-purple-500/5 to-pink-500/5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Liquidez Total</CardTitle>
+            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Liquidez Total</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${profile?.totalLiquidity || "0"}</div>
-            <p className="text-xs text-muted-foreground mt-1">En todos los pools</p>
+          <CardContent className="space-y-2">
+            <div className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">${profile?.totalLiquidity || "0"}</div>
+            <p className="text-xs text-muted-foreground font-medium">En todos los pools</p>
           </CardContent>
         </Card>
-        <Card data-testid="card-pending-rewards">
+        <Card data-testid="card-pending-rewards" className="border-border/30 bg-gradient-to-br from-emerald-500/5 to-teal-500/5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Recompensas Pendientes</CardTitle>
+            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Recompensas Pendientes</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${profile?.pendingRewards || "0"}</div>
-            <p className="text-xs text-muted-foreground mt-1">Disponibles para reclamar</p>
+          <CardContent className="space-y-2">
+            <div className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">${profile?.pendingRewards || "0"}</div>
+            <p className="text-xs text-muted-foreground font-medium">Disponibles para reclamar</p>
           </CardContent>
         </Card>
-        <Card data-testid="card-total-fees">
+        <Card data-testid="card-total-fees" className="border-border/30 bg-gradient-to-br from-amber-500/5 to-orange-500/5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Comisiones Totales</CardTitle>
+            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Comisiones Totales</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${profile?.totalCommissions || "0"}</div>
-            <p className="text-xs text-muted-foreground mt-1">Acumuladas</p>
+          <CardContent className="space-y-2">
+            <div className="text-3xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">${profile?.totalCommissions || "0"}</div>
+            <p className="text-xs text-muted-foreground font-medium">Acumuladas</p>
           </CardContent>
         </Card>
       </div>
