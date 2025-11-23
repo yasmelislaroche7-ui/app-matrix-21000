@@ -1,10 +1,11 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema, insertCommissionSchema, insertOpenPositionSchema, insertEmergencyRefundSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import { Decimal } from "decimal.js";
+import { isValidWalletAddress, chatLimiter, logSecurityEvent } from "./security";
 
 // Commission percentages
 const COMMISSION_RATES = {
@@ -165,8 +166,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Post a new chat message
-  app.post("/api/chat/messages", async (req, res) => {
+  app.post("/api/chat/messages", chatLimiter, async (req: Request, res: Response) => {
     try {
+      // Validate wallet address
+      if (req.body.wallet_address && !isValidWalletAddress(req.body.wallet_address)) {
+        logSecurityEvent(req, "INVALID_WALLET_ADDRESS", { wallet: req.body.wallet_address });
+        return res.status(400).json({ error: "Invalid wallet address format" });
+      }
+
       const validation = insertChatMessageSchema.safeParse(req.body);
       
       if (!validation.success) {
@@ -185,6 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(newMessage);
     } catch (error) {
+      logSecurityEvent(req, "CHAT_MESSAGE_ERROR", { error: (error as Error).message });
       console.error("Error creating chat message:", error);
       res.status(500).json({ error: "Failed to create message" });
     }
@@ -202,9 +210,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user's reaction
-  app.get("/api/reactions/:walletAddress", async (req, res) => {
+  app.get("/api/reactions/:walletAddress", async (req: Request, res: Response) => {
     try {
       const { walletAddress } = req.params;
+      
+      // Validate wallet address
+      if (!isValidWalletAddress(walletAddress)) {
+        logSecurityEvent(req, "INVALID_WALLET_ADDRESS", { wallet: walletAddress });
+        return res.status(400).json({ error: "Invalid wallet address format" });
+      }
+
       const reaction = await storage.getUserReaction(walletAddress);
       res.json(reaction || null);
     } catch (error) {
@@ -740,12 +755,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Pause contract - Owner only
-  app.post("/api/contract/pause", async (req, res) => {
+  app.post("/api/contract/pause", async (req: Request, res: Response) => {
     try {
       const { walletAddress, reason } = req.body;
 
+      // Validate wallet address format
+      if (!isValidWalletAddress(walletAddress)) {
+        logSecurityEvent(req, "INVALID_WALLET_FORMAT", { wallet: walletAddress });
+        return res.status(400).json({ error: "Invalid wallet address format" });
+      }
+
       // Verify owner
       if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        logSecurityEvent(req, "UNAUTHORIZED_PAUSE_ATTEMPT", { wallet: walletAddress });
         return res.status(403).json({ error: "Only owner can pause contract" });
       }
 
@@ -761,6 +783,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       pauseHistory.push(pauseRecord);
 
+      logSecurityEvent(req, "CONTRACT_PAUSED", { reason: reason.trim() });
       console.log(`🔴 CONTRACT PAUSED - Reason: ${reason}`);
 
       res.json({
@@ -769,18 +792,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         pauseRecord
       });
     } catch (error) {
+      logSecurityEvent(req, "PAUSE_CONTRACT_ERROR", { error: (error as Error).message });
       console.error("Error pausing contract:", error);
       res.status(500).json({ error: "Failed to pause contract" });
     }
   });
 
   // Resume contract - Owner only
-  app.post("/api/contract/unpause", async (req, res) => {
+  app.post("/api/contract/unpause", async (req: Request, res: Response) => {
     try {
       const { walletAddress, reason } = req.body;
 
+      // Validate wallet address format
+      if (!isValidWalletAddress(walletAddress)) {
+        logSecurityEvent(req, "INVALID_WALLET_FORMAT", { wallet: walletAddress });
+        return res.status(400).json({ error: "Invalid wallet address format" });
+      }
+
       // Verify owner
       if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        logSecurityEvent(req, "UNAUTHORIZED_UNPAUSE_ATTEMPT", { wallet: walletAddress });
         return res.status(403).json({ error: "Only owner can resume contract" });
       }
 
@@ -796,6 +827,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       pauseHistory.push(resumeRecord);
 
+      logSecurityEvent(req, "CONTRACT_RESUMED", { reason: reason.trim() });
       console.log(`🟢 CONTRACT RESUMED - Reason: ${reason}`);
 
       res.json({
@@ -804,6 +836,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         resumeRecord
       });
     } catch (error) {
+      logSecurityEvent(req, "UNPAUSE_CONTRACT_ERROR", { error: (error as Error).message });
       console.error("Error resuming contract:", error);
       res.status(500).json({ error: "Failed to resume contract" });
     }
