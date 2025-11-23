@@ -93,6 +93,7 @@ export default function OpenPositions() {
 
   const [closingId, setClosingId] = useState<string | null>(null);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
+  const [claimingId, setClaimingId] = useState<string | null>(null);
 
   const handleClosePosition = (positionId: string) => {
     setClosingId(positionId);
@@ -130,6 +131,33 @@ export default function OpenPositions() {
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 1200);
+  };
+
+  const handleClaimRewards = (positionId: string) => {
+    setClaimingId(positionId);
+    const position = positions.find(p => p.id === positionId);
+    
+    setTimeout(() => {
+      if (position) {
+        const feesAmount = parseFloat(position.feesAccumulated);
+        // Calculate 2% commission on rewards
+        const commissionAmount = feesAmount * 0.02;
+        const netAmount = feesAmount - commissionAmount;
+        
+        setPositions(positions.map(p => 
+          p.id === positionId 
+            ? { ...p, feesAccumulated: "0.00" }
+            : p
+        ));
+      }
+      setClaimingId(null);
+      
+      toast({
+        title: "Rewards Claimed",
+        description: position ? `Claimed ${position.feesAccumulated} · Commission (2%): ${(parseFloat(position.feesAccumulated) * 0.02).toFixed(2)}` : "Rewards claimed successfully",
+        className: "border-primary/50 bg-black/90 text-white"
+      });
+    }, 1500);
   };
 
   return (
@@ -314,11 +342,30 @@ export default function OpenPositions() {
 
               {/* Actions */}
               <div className="flex flex-col gap-3 pt-2">
+                {/* Claim Rewards Button */}
+                <Button 
+                  className="w-full bg-primary/20 text-primary border border-primary/40 hover:bg-primary/30 transition-all font-semibold"
+                  onClick={() => handleClaimRewards(position.id)}
+                  disabled={claimingId === position.id || parseFloat(position.feesAccumulated) === 0}
+                  data-testid={`button-claim-rewards-${position.id}`}
+                >
+                  {claimingId === position.id ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" /> Claiming...
+                    </>
+                  ) : (
+                    <>
+                      <TrendingUp className="w-4 h-4 mr-2" /> Claim Rewards ({position.feesAccumulated})
+                    </>
+                  )}
+                </Button>
+
                 {/* Close Position */}
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button 
                       className="w-full bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 transition-all"
+                      data-testid={`button-close-position-${position.id}`}
                     >
                       <X className="w-4 h-4 mr-2" /> Close Position
                     </Button>
@@ -358,6 +405,7 @@ export default function OpenPositions() {
                       className={`text-xs border-primary/30 hover:bg-primary/10 ${percentage === 100 ? 'col-span-2 md:col-span-1' : ''}`}
                       onClick={() => handleWithdraw(position.id, percentage)}
                       disabled={withdrawingId === `${position.id}-${percentage}`}
+                      data-testid={`button-withdraw-${position.id}-${percentage}`}
                     >
                       {withdrawingId === `${position.id}-${percentage}` ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
