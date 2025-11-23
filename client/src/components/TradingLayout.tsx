@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PriceTicker } from "@/components/PriceTicker";
 
@@ -8,6 +8,7 @@ export function TradingLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/", icon: BarChart3, label: "Dashboard" },
+    { href: "/profile", icon: User, label: "Profile" },
   ];
 
   return (

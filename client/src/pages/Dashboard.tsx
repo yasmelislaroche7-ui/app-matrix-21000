@@ -56,8 +56,12 @@ export default function Dashboard() {
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      const newDeposit = parseFloat(userInfo.depositAmount) + parseFloat(depositAmount);
-      const newPoolTotal = parseFloat(poolData.totalCapital) + parseFloat(depositAmount);
+      const amount = parseFloat(depositAmount);
+      const commission = amount * 0.01;
+      const netDeposit = amount - commission;
+      
+      const newDeposit = parseFloat(userInfo.depositAmount) + netDeposit;
+      const newPoolTotal = parseFloat(poolData.totalCapital) + netDeposit;
       
       setUserInfo((prev: any) => ({
         ...prev,
@@ -72,7 +76,7 @@ export default function Dashboard() {
 
       toast({
         title: "Deposit Successful!",
-        description: `$${parseFloat(depositAmount).toFixed(2)} USDC added to pool`,
+        description: `$${amount.toFixed(2)} USDC added (1% commission: $${commission.toFixed(2)})`,
         className: "border-green-500/50 bg-black/90"
       });
 

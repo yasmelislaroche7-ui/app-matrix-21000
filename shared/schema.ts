@@ -1,10 +1,21 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, numeric, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Trading Pairs - Predefined by the system
 export const TRADING_PAIRS = ["USDC/ETH", "USDC/WBTC", "USDC/WETH", "USDC/WLD", "USDC/SUSHI"];
+
+// User Profiles - Basic user info
+export const userProfiles = pgTable("user_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull().unique(),
+  worldId: varchar("world_id", { length: 255 }),
+  isVerified: boolean("is_verified").notNull().default(false),
+  verificationTx: varchar("verification_tx", { length: 255 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
 
 // Investment Pool - Shared capital for all users
 export const investmentPool = pgTable("investment_pool", {
@@ -13,6 +24,7 @@ export const investmentPool = pgTable("investment_pool", {
   totalInvested: numeric("total_invested", { precision: 20, scale: 8 }).notNull().default("0"),
   totalGains: numeric("total_gains", { precision: 20, scale: 8 }).notNull().default("0"),
   ownerFees: numeric("owner_fees", { precision: 20, scale: 8 }).notNull().default("0"),
+  commissionFees: numeric("commission_fees", { precision: 20, scale: 8 }).notNull().default("0"),
   userRewards: numeric("user_rewards", { precision: 20, scale: 8 }).notNull().default("0"),
   currentValue: numeric("current_value", { precision: 20, scale: 8 }).notNull().default("0"),
   tradingPair: varchar("trading_pair", { length: 50 }).notNull().default("USDC/ETH"),
@@ -37,6 +49,7 @@ export const userTransactions = pgTable("user_transactions", {
   walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
   type: varchar("type", { length: 20 }).notNull(), // 'deposit', 'withdraw', 'reward_claim'
   amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+  commission: numeric("commission", { precision: 20, scale: 8 }).notNull().default("0"),
   status: varchar("status", { length: 20 }).notNull().default("pending"), // 'pending', 'completed', 'failed'
   txHash: varchar("tx_hash", { length: 100 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -78,6 +91,7 @@ export const tradingPositions = pgTable("trading_positions", {
 });
 
 // Insert schemas
+export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertInvestmentPoolSchema = createInsertSchema(investmentPool).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertUserPoolShareSchema = createInsertSchema(userPoolShares).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertUserTransactionSchema = createInsertSchema(userTransactions).omit({ id: true, createdAt: true, completedAt: true });
@@ -85,6 +99,8 @@ export const insertTradingOrderSchema = createInsertSchema(tradingOrders).omit({
 export const insertTradingPositionSchema = createInsertSchema(tradingPositions).omit({ id: true, createdAt: true, closedAt: true });
 
 // Types
+export type UserProfile = typeof userProfiles.$inferSelect;
+export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
 export type InvestmentPool = typeof investmentPool.$inferSelect;
 export type InsertInvestmentPool = z.infer<typeof insertInvestmentPoolSchema>;
 export type UserPoolShare = typeof userPoolShares.$inferSelect;

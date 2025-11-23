@@ -14,6 +14,7 @@ let cachedPrices: any = {
 
 let lastFetchTime = 0;
 const FETCH_COOLDOWN = 30000;
+const DEPOSIT_COMMISSION_PERCENT = 1; // 1% commission on deposits
 
 async function fetchCryptoPrices() {
   try {
@@ -49,14 +50,11 @@ async function fetchCryptoPrices() {
   }
 }
 
-// Calculate user rewards based on pool gains and their share
 function calculateUserRewards(userSharePercentage: Decimal, totalPoolGains: Decimal): Decimal {
-  // 95% of gains go to users, distributed by share
   const userGainsPool = totalPoolGains.times(0.95);
   return userGainsPool.times(userSharePercentage.dividedBy(100));
 }
 
-// Recalculate all user shares based on deposits
 async function recalculateShares() {
   const allShares = await storage.getAllUserShares();
   const totalDeposits = allShares.reduce((sum, share) => 
@@ -112,6 +110,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   }, 5000);
 
+  // Get or create user profile
+  app.get("/api/user/profile/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const profile = await storage.getOrCreateUserProfile(walletAddress);
+      res.json(profile);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Verify World ID
+  app.post("/api/user/verify-world-id", async (req, res) => {
+    try {
+      const { walletAddress, worldId, verificationTx } = req.body;
+      
+      if (!walletAddress || !worldId) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      await storage.updateUserProfile(walletAddress, {
+        worldId,
+        isVerified: true,
+        verificationTx
+      });
+      
+      const profile = await storage.getUserProfile(walletAddress);
+      res.json(profile);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Get pool info
   app.get("/api/pool", async (req, res) => {
     try {
@@ -129,7 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Deposit - Add to pool
+  // Deposit - Add to pool (with 1% commission)
   app.post("/api/deposit", async (req, res) => {
     try {
       const { walletAddress, amount } = req.body;
@@ -138,20 +169,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid amount" });
       }
       
+      // Check if user is verified
+      const profile = await storage.getOrCreateUserProfile(walletAddress);
+      if (!profile.isVerified) {
+        return res.status(403).json({ error: "Must verify World ID first" });
+      }
+      
       const pool = await storage.getOrCreatePool();
       const userShare = await storage.getOrCreateUserShare(walletAddress);
       
+      const depositAmount = new Decimal(amount);
+      const commission = depositAmount.times(DEPOSIT_COMMISSION_PERCENT / 100);
+      const netDeposit = depositAmount.minus(commission);
+      
       // Update user deposit
-      const newDeposit = new Decimal(userShare.depositAmount).plus(amount);
+      const newDeposit = new Decimal(userShare.depositAmount).plus(netDeposit);
       
       // Update pool total
-      const newPoolTotal = new Decimal(pool.totalCapital).plus(amount);
+      const newPoolTotal = new Decimal(pool.totalCapital).plus(netDeposit);
+      const newCommissionFees = new Decimal(pool.commissionFees).plus(commission);
+      
       await storage.updatePool({
         totalCapital: newPoolTotal.toString(),
-        currentValue: newPoolTotal.toString()
+        currentValue: newPoolTotal.toString(),
+        commissionFees: newCommissionFees.toString()
       });
       
-      // Recalculate all shares
+      // Recalculate shares
       await storage.updateUserShare(walletAddress, newDeposit.toString(), "0");
       await recalculateShares();
       
@@ -159,7 +203,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const transaction = await storage.createTransaction({
         walletAddress,
         type: "deposit",
-        amount: new Decimal(amount).toString(),
+        amount: depositAmount.toString(),
+        commission: commission.toString(),
         status: "completed"
       });
       
@@ -168,6 +213,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         transaction,
         userShare: updatedShare,
+        commission: commission.toString(),
+        netDeposit: netDeposit.toString(),
         poolTotal: newPoolTotal.toString()
       });
     } catch (error: any) {
@@ -237,6 +284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { walletAddress } = req.params;
       
+      const profile = await storage.getOrCreateUserProfile(walletAddress);
       const userShare = await storage.getOrCreateUserShare(walletAddress);
       const pool = await storage.getOrCreatePool();
       
@@ -251,6 +299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const transactions = await storage.getUserTransactions(walletAddress);
       
       res.json({
+        profile,
         userShare,
         pool,
         rewards: {
@@ -310,7 +359,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Simulate bot trading (generates pool gains)
+  // Simulate bot trading
   app.post("/api/bot/trade", async (req, res) => {
     try {
       const pool = await storage.getOrCreatePool();
@@ -319,11 +368,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No capital in pool" });
       }
       
-      // Simulate gains: random 0-5% gain
       const gainPercentage = Math.random() * 5;
       const gains = new Decimal(pool.totalCapital).times(gainPercentage / 100);
       
-      // Split gains: 5% owner, 95% users
       const ownerFee = gains.times(0.05);
       const userGains = gains.times(0.95);
       

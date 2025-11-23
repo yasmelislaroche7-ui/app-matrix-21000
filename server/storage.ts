@@ -1,4 +1,6 @@
 import {
+  type UserProfile,
+  type InsertUserProfile,
   type InvestmentPool,
   type InsertInvestmentPool,
   type UserPoolShare,
@@ -9,6 +11,7 @@ import {
   type InsertTradingOrder,
   type TradingPosition,
   type InsertTradingPosition,
+  userProfiles,
   investmentPool,
   userPoolShares,
   userTransactions,
@@ -20,6 +23,11 @@ import { eq, desc } from "drizzle-orm";
 import { Decimal } from "decimal.js";
 
 export interface IStorage {
+  // User profile operations
+  getOrCreateUserProfile(walletAddress: string): Promise<UserProfile>;
+  getUserProfile(walletAddress: string): Promise<UserProfile | undefined>;
+  updateUserProfile(walletAddress: string, updates: Partial<UserProfile>): Promise<void>;
+  
   // Pool operations
   getOrCreatePool(): Promise<InvestmentPool>;
   updatePool(updates: Partial<InvestmentPool>): Promise<void>;
@@ -46,6 +54,39 @@ export interface IStorage {
 }
 
 export class DbStorage implements IStorage {
+  async getOrCreateUserProfile(walletAddress: string): Promise<UserProfile> {
+    const existing = await this.getUserProfile(walletAddress);
+    
+    if (existing) {
+      return existing;
+    }
+    
+    const newProfile = await db.insert(userProfiles).values({
+      walletAddress,
+      isVerified: false
+    }).returning();
+    
+    return newProfile[0];
+  }
+
+  async getUserProfile(walletAddress: string): Promise<UserProfile | undefined> {
+    const result = await db
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.walletAddress, walletAddress));
+    return result[0];
+  }
+
+  async updateUserProfile(walletAddress: string, updates: Partial<UserProfile>): Promise<void> {
+    await db
+      .update(userProfiles)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(userProfiles.walletAddress, walletAddress));
+  }
+
   async getOrCreatePool(): Promise<InvestmentPool> {
     const existing = await db.select().from(investmentPool).limit(1);
     
@@ -58,6 +99,7 @@ export class DbStorage implements IStorage {
       totalInvested: "0",
       totalGains: "0",
       ownerFees: "0",
+      commissionFees: "0",
       userRewards: "0",
       currentValue: "0"
     }).returning();
