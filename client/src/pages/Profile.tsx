@@ -2,13 +2,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp } from "lucide-react";
+import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp, Loader2, LogOut } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import orbTexture from "@assets/generated_images/abstract_digital_iris_orb_texture.png";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Profile() {
+  const { toast } = useToast();
   const [isConnected, setIsConnected] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   
   // Social Features State
   const [onlineUsers, setOnlineUsers] = useState(1243);
@@ -32,11 +36,38 @@ export default function Profile() {
   }, []);
 
   const handleConnect = () => {
-    setIsConnected(true);
+    setIsConnecting(true);
+    setTimeout(() => {
+      setIsConnected(true);
+      setIsConnecting(false);
+      toast({
+         title: "Wallet Connected",
+         description: "Successfully connected to World App Wallet",
+         className: "border-primary/50 bg-black/90 text-white"
+      });
+    }, 1500);
+  };
+
+  const handleDisconnect = () => {
+    setIsConnected(false);
+    toast({
+       title: "Wallet Disconnected",
+       description: "Disconnected from World App Wallet",
+       className: "border-red-500/50 bg-black/90 text-white"
+    });
   };
 
   const handleVerify = () => {
-    setTimeout(() => setIsVerified(true), 1500);
+    setIsVerifying(true);
+    setTimeout(() => {
+      setIsVerified(true);
+      setIsVerifying(false);
+       toast({
+         title: "Verification Complete",
+         description: "You are now a verified human!",
+         className: "border-green-500/50 bg-black/90 text-white"
+      });
+    }, 2000);
   };
 
   const handleLike = () => {
@@ -237,8 +268,14 @@ export default function Profile() {
                   <Wallet className="w-8 h-8 text-primary" />
                 </div>
                 <p className="text-muted-foreground">No wallet connected</p>
-                <Button onClick={handleConnect} className="w-full md:w-auto bg-white text-black hover:bg-gray-200 font-bold" size="lg">
-                  Connect World App
+                <Button 
+                   onClick={handleConnect} 
+                   className="w-full md:w-auto bg-white text-black hover:bg-gray-200 font-bold shadow-[0_0_15px_rgba(255,255,255,0.3)]" 
+                   size="lg"
+                   disabled={isConnecting}
+                >
+                  {isConnecting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                  {isConnecting ? "Connecting..." : "Connect World App"}
                 </Button>
               </div>
             ) : (
@@ -275,6 +312,10 @@ export default function Profile() {
                     <span className="font-mono text-white">1,240.00</span>
                   </div>
                 </div>
+                
+                <Button variant="destructive" size="sm" onClick={handleDisconnect} className="w-full mt-4 bg-red-500/10 border border-red-500/30 text-red-500 hover:bg-red-500/20">
+                  <LogOut className="w-4 h-4 mr-2" /> Disconnect Wallet
+                </Button>
               </div>
             )}
           </CardContent>
@@ -332,8 +373,14 @@ export default function Profile() {
                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">
                   Verify that you are a unique human to access gas-free transactions and exclusive pools.
                 </p>
-                <Button onClick={handleVerify} className="w-full md:w-auto bg-primary text-black hover:bg-primary/80 shadow-[0_0_15px_rgba(34,197,94,0.3)] hover:shadow-[0_0_25px_rgba(34,197,94,0.5)] font-bold" size="lg">
-                  Verify with World ID
+                <Button 
+                  onClick={handleVerify} 
+                  className="w-full md:w-auto bg-primary text-black hover:bg-primary/80 shadow-[0_0_15px_rgba(34,197,94,0.3)] hover:shadow-[0_0_25px_rgba(34,197,94,0.5)] font-bold" 
+                  size="lg"
+                  disabled={isVerifying}
+                >
+                  {isVerifying ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                  {isVerifying ? "Verifying..." : "Verify with World ID"}
                 </Button>
               </div>
             )}

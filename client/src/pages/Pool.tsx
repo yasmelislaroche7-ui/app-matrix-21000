@@ -6,19 +6,22 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowDown, TrendingUp, Activity, Wallet, Info, Plus, Minus, Sparkles, Settings2, AlertCircle } from "lucide-react";
+import { ArrowDown, TrendingUp, Activity, Wallet, Info, Plus, Minus, Sparkles, Settings2, AlertCircle, Loader2, Check } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Pool() {
   const { id } = useParams();
   const pool = POOLS[id as string];
+  const { toast } = useToast();
   
   // Swap State
   const [amount0, setAmount0] = useState("");
   const [amount1, setAmount1] = useState("");
+  const [isSwapping, setIsSwapping] = useState(false);
   
   // Liquidity State
   const [minPrice, setMinPrice] = useState(pool ? (pool.currentPrice * 0.9).toFixed(2) : "0");
@@ -26,10 +29,57 @@ export default function Pool() {
   const [depositAmount0, setDepositAmount0] = useState("");
   const [depositAmount1, setDepositAmount1] = useState("");
   const [feeTier, setFeeTier] = useState("0.3");
+  const [isAddingLiquidity, setIsAddingLiquidity] = useState(false);
+  
+  // Rewards State
+  const [isCollecting, setIsCollecting] = useState(false);
 
   if (!pool) {
     return <div className="p-8 text-center">Pool not found</div>;
   }
+
+  const handleSwap = () => {
+    if (!amount0) return;
+    setIsSwapping(true);
+    // Simulate network transaction
+    setTimeout(() => {
+      setIsSwapping(false);
+      setAmount0("");
+      setAmount1("");
+      toast({
+        title: "Swap Successful",
+        description: `Swapped ${amount0} ${pool.token0.symbol} for ${amount1 || "tokens"}`,
+        className: "border-primary/50 bg-black/90 text-white"
+      });
+    }, 2000);
+  };
+
+  const handleAddLiquidity = () => {
+    if (!depositAmount0 && !depositAmount1) return;
+    setIsAddingLiquidity(true);
+    setTimeout(() => {
+      setIsAddingLiquidity(false);
+      setDepositAmount0("");
+      setDepositAmount1("");
+      toast({
+        title: "Liquidity Added",
+        description: "Position created successfully in V3 pool",
+        className: "border-primary/50 bg-black/90 text-white"
+      });
+    }, 2500);
+  };
+
+  const handleCollectRewards = () => {
+    setIsCollecting(true);
+    setTimeout(() => {
+      setIsCollecting(false);
+      toast({
+        title: "Rewards Collected",
+        description: `${pool.unclaimedFees} sent to your wallet`,
+        className: "border-primary/50 bg-black/90 text-white"
+      });
+    }, 1500);
+  };
 
   return (
     <div className="space-y-8">
@@ -54,7 +104,7 @@ export default function Pool() {
             </span>
           </div>
         </div>
-        <Button variant="outline" className="gap-2 font-mono">
+        <Button variant="outline" className="gap-2 font-mono border-primary/20 hover:bg-primary/10 hover:text-primary transition-all">
           <Wallet className="w-4 h-4" />
           0x3f...9a21
         </Button>
@@ -65,19 +115,19 @@ export default function Pool() {
         <div className="lg:col-span-2 space-y-6">
           {/* Stats Grid */}
           <div className="grid grid-cols-3 gap-4">
-            <Card className="glass-panel border-none">
+            <Card className="glass-panel border-none hover:border-primary/30 transition-colors duration-300">
               <CardContent className="p-6">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">TVL</p>
                 <p className="text-sm md:text-base font-mono text-foreground/80">{pool.tvl}</p>
               </CardContent>
             </Card>
-            <Card className="glass-panel border-none">
+            <Card className="glass-panel border-none hover:border-primary/30 transition-colors duration-300">
               <CardContent className="p-6">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Volume (24h)</p>
                 <p className="text-sm md:text-base font-mono text-foreground/80">{pool.volume24h}</p>
               </CardContent>
             </Card>
-            <Card className="glass-panel border-none">
+            <Card className="glass-panel border-none hover:border-primary/30 transition-colors duration-300">
               <CardContent className="p-6">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">APY</p>
                 <p className="text-lg md:text-xl font-mono font-bold text-green-500">{pool.apy}</p>
@@ -86,7 +136,7 @@ export default function Pool() {
           </div>
 
           {/* Chart */}
-          <Card className="overflow-hidden border-none shadow-lg glass-panel">
+          <Card className="overflow-hidden border-none shadow-lg glass-panel group">
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <span>Price History</span>
@@ -134,9 +184,9 @@ export default function Pool() {
           </Card>
 
           {/* Unclaimed Fees Section */}
-          <Card className="bg-gradient-to-br from-secondary/50 to-background border border-primary/20 relative overflow-hidden">
-             <div className="absolute top-0 right-0 p-3 opacity-20 pointer-events-none">
-               <Sparkles className="w-24 h-24 text-primary" />
+          <Card className="bg-gradient-to-br from-secondary/50 to-background border border-primary/20 relative overflow-hidden group hover:border-primary/40 transition-all duration-500">
+             <div className="absolute top-0 right-0 p-3 opacity-20 pointer-events-none group-hover:opacity-30 transition-opacity duration-500">
+               <Sparkles className="w-24 h-24 text-primary animate-pulse" />
              </div>
             <CardContent className="p-6 flex items-center justify-between relative z-10">
               <div>
@@ -148,8 +198,16 @@ export default function Pool() {
                  </p>
               </div>
               <div className="text-right">
-                 <p className="text-2xl font-mono font-bold text-foreground">{pool.unclaimedFees}</p>
-                 <Button size="sm" className="mt-2 bg-primary text-black hover:bg-primary/80 font-bold">Collect Rewards</Button>
+                 <p className="text-2xl font-mono font-bold text-foreground mb-2">{pool.unclaimedFees}</p>
+                 <Button 
+                    size="sm" 
+                    onClick={handleCollectRewards}
+                    disabled={isCollecting}
+                    className="bg-primary text-black hover:bg-primary/80 font-bold shadow-[0_0_10px_rgba(34,197,94,0.3)] hover:shadow-[0_0_20px_rgba(34,197,94,0.5)] transition-all active:scale-95"
+                  >
+                    {isCollecting ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Check className="w-4 h-4 mr-1" />}
+                    {isCollecting ? "Collecting..." : "Collect Rewards"}
+                 </Button>
               </div>
             </CardContent>
           </Card>
@@ -158,9 +216,9 @@ export default function Pool() {
         {/* Right Column: Tabs for Swap / Liquidity */}
         <div className="space-y-6">
           <Tabs defaultValue="swap" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-4 bg-secondary/50">
-              <TabsTrigger value="swap" className="data-[state=active]:bg-primary data-[state=active]:text-black font-medium">Swap</TabsTrigger>
-              <TabsTrigger value="liquidity" className="data-[state=active]:bg-primary data-[state=active]:text-black font-medium">Add Liquidity</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 mb-4 bg-secondary/50 p-1 rounded-lg border border-white/5">
+              <TabsTrigger value="swap" className="data-[state=active]:bg-primary data-[state=active]:text-black font-medium data-[state=active]:shadow-[0_0_10px_rgba(34,197,94,0.3)] transition-all duration-300">Swap</TabsTrigger>
+              <TabsTrigger value="liquidity" className="data-[state=active]:bg-primary data-[state=active]:text-black font-medium data-[state=active]:shadow-[0_0_10px_rgba(34,197,94,0.3)] transition-all duration-300">Add Liquidity</TabsTrigger>
             </TabsList>
             
             {/* Swap Content */}
@@ -169,7 +227,9 @@ export default function Pool() {
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     Swap
-                    <Settings2 className="w-5 h-5 text-muted-foreground hover:text-primary cursor-pointer" />
+                    <Button variant="ghost" size="icon" className="hover:bg-primary/10 hover:text-primary rounded-full w-8 h-8">
+                      <Settings2 className="w-4 h-4" />
+                    </Button>
                   </CardTitle>
                   <CardDescription>Trade tokens instantly</CardDescription>
                 </CardHeader>
@@ -179,11 +239,11 @@ export default function Pool() {
                       <span className="text-muted-foreground">You pay</span>
                       <span className="font-mono text-muted-foreground text-xs">Bal: {pool.token0.balance}</span>
                     </div>
-                    <div className="relative">
+                    <div className="relative group">
                       <Input 
                         type="number" 
                         placeholder="0.0" 
-                        className="pl-4 pr-24 h-14 text-lg font-mono bg-black/40 border-primary/20 focus:border-primary focus-visible:ring-0"
+                        className="pl-4 pr-24 h-14 text-lg font-mono bg-black/40 border-primary/20 focus:border-primary focus-visible:ring-0 transition-all duration-300 group-hover:border-primary/40"
                         value={amount0}
                         onChange={(e) => setAmount0(e.target.value)}
                       />
@@ -195,7 +255,7 @@ export default function Pool() {
                   </div>
 
                   <div className="flex justify-center -my-2 relative z-10">
-                    <div className="bg-black p-2 rounded-full border border-primary/30 shadow-[0_0_10px_rgba(0,255,0,0.2)]">
+                    <div className="bg-black p-2 rounded-full border border-primary/30 shadow-[0_0_10px_rgba(0,255,0,0.2)] cursor-pointer hover:scale-110 transition-transform duration-300 hover:border-primary">
                       <ArrowDown className="w-4 h-4 text-primary" />
                     </div>
                   </div>
@@ -205,11 +265,11 @@ export default function Pool() {
                       <span className="text-muted-foreground">You receive</span>
                       <span className="font-mono text-muted-foreground text-xs">Bal: {pool.token1.balance}</span>
                     </div>
-                    <div className="relative">
+                    <div className="relative group">
                       <Input 
                         type="number" 
                         placeholder="0.0" 
-                        className="pl-4 pr-24 h-14 text-lg font-mono bg-black/40 border-primary/20 focus:border-primary focus-visible:ring-0"
+                        className="pl-4 pr-24 h-14 text-lg font-mono bg-black/40 border-primary/20 focus:border-primary focus-visible:ring-0 transition-all duration-300 group-hover:border-primary/40"
                         value={amount1}
                         onChange={(e) => setAmount1(e.target.value)}
                       />
@@ -221,8 +281,19 @@ export default function Pool() {
                   </div>
 
                   <div className="pt-4">
-                    <Button className="w-full h-12 text-lg font-medium shadow-[0_0_20px_rgba(0,255,0,0.3)] hover:shadow-[0_0_30px_rgba(0,255,0,0.5)] transition-all bg-primary text-black hover:bg-primary/90">
-                      Swap
+                    <Button 
+                      className="w-full h-14 text-lg font-medium shadow-[0_0_20px_rgba(0,255,0,0.2)] hover:shadow-[0_0_30px_rgba(0,255,0,0.4)] transition-all bg-primary text-black hover:bg-primary/90 active:scale-[0.98] relative overflow-hidden group"
+                      onClick={handleSwap}
+                      disabled={isSwapping || !amount0}
+                    >
+                      {isSwapping ? (
+                        <div className="flex items-center gap-2">
+                           <Loader2 className="w-5 h-5 animate-spin" />
+                           <span>Swapping...</span>
+                        </div>
+                      ) : (
+                        <span className="group-hover:tracking-wide transition-all duration-300">Swap Tokens</span>
+                      )}
                     </Button>
                   </div>
                 </CardContent>
@@ -235,7 +306,7 @@ export default function Pool() {
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
                     Add Liquidity V3
-                    <div className="flex items-center gap-1 text-xs font-normal bg-primary/10 text-primary px-2 py-1 rounded border border-primary/20">
+                    <div className="flex items-center gap-1 text-xs font-normal bg-primary/10 text-primary px-2 py-1 rounded border border-primary/20 shadow-[0_0_5px_rgba(34,197,94,0.2)]">
                       <AlertCircle className="w-3 h-3" /> 
                       Concentrated
                     </div>
@@ -253,10 +324,10 @@ export default function Pool() {
                           key={tier}
                           onClick={() => setFeeTier(tier)}
                           className={cn(
-                            "cursor-pointer p-2 rounded-md border text-center transition-all",
+                            "cursor-pointer p-2 rounded-md border text-center transition-all duration-200 hover:scale-105",
                             feeTier === tier 
                               ? "bg-primary/20 border-primary text-primary shadow-[0_0_10px_rgba(34,197,94,0.2)]" 
-                              : "bg-secondary/20 border-white/5 text-muted-foreground hover:border-white/20"
+                              : "bg-secondary/20 border-white/5 text-muted-foreground hover:border-white/20 hover:bg-white/5"
                           )}
                         >
                           <div className="font-mono font-bold text-sm">{tier}%</div>
@@ -272,7 +343,7 @@ export default function Pool() {
                     <div className="flex gap-4">
                       <div className="space-y-2 flex-1">
                         <label className="text-[10px] text-muted-foreground uppercase">Min Price</label>
-                        <div className="flex items-center gap-1 bg-black/40 p-1 rounded-md border border-primary/20">
+                        <div className="flex items-center gap-1 bg-black/40 p-1 rounded-md border border-primary/20 group hover:border-primary/40 transition-colors">
                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded hover:bg-primary/20 hover:text-primary" onClick={() => setMinPrice((parseFloat(minPrice) * 0.99).toFixed(2))}><Minus className="w-3 h-3"/></Button>
                            <Input 
                             className="h-8 text-center font-mono bg-transparent border-none p-0 focus-visible:ring-0 text-sm" 
@@ -286,7 +357,7 @@ export default function Pool() {
                       
                       <div className="space-y-2 flex-1">
                         <label className="text-[10px] text-muted-foreground uppercase">Max Price</label>
-                         <div className="flex items-center gap-1 bg-black/40 p-1 rounded-md border border-primary/20">
+                         <div className="flex items-center gap-1 bg-black/40 p-1 rounded-md border border-primary/20 group hover:border-primary/40 transition-colors">
                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded hover:bg-primary/20 hover:text-primary" onClick={() => setMaxPrice((parseFloat(maxPrice) * 0.99).toFixed(2))}><Minus className="w-3 h-3"/></Button>
                            <Input 
                             className="h-8 text-center font-mono bg-transparent border-none p-0 focus-visible:ring-0 text-sm" 
@@ -309,11 +380,11 @@ export default function Pool() {
                           <span>{pool.token0.symbol}</span>
                           <span className="font-mono text-muted-foreground">Bal: {pool.token0.balance}</span>
                         </div>
-                        <div className="relative">
+                        <div className="relative group">
                           <Input 
                             type="number" 
                             placeholder="0.0" 
-                            className="pl-3 pr-20 h-12 font-mono bg-black/40 border-primary/20 focus:border-primary"
+                            className="pl-3 pr-20 h-12 font-mono bg-black/40 border-primary/20 focus:border-primary transition-colors group-hover:border-primary/40"
                             value={depositAmount0}
                             onChange={(e) => setDepositAmount0(e.target.value)}
                           />
@@ -328,11 +399,11 @@ export default function Pool() {
                           <span>{pool.token1.symbol}</span>
                           <span className="font-mono text-muted-foreground">Bal: {pool.token1.balance}</span>
                         </div>
-                        <div className="relative">
+                        <div className="relative group">
                           <Input 
                             type="number" 
                             placeholder="0.0" 
-                            className="pl-3 pr-20 h-12 font-mono bg-black/40 border-primary/20 focus:border-primary"
+                            className="pl-3 pr-20 h-12 font-mono bg-black/40 border-primary/20 focus:border-primary transition-colors group-hover:border-primary/40"
                             value={depositAmount1}
                             onChange={(e) => setDepositAmount1(e.target.value)}
                           />
@@ -344,8 +415,19 @@ export default function Pool() {
                   </div>
 
                   <div className="pt-2">
-                    <Button className="w-full h-10 font-medium bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(34,197,94,0.3)]">
-                      Add Liquidity
+                    <Button 
+                      className="w-full h-10 font-medium bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(34,197,94,0.3)] hover:shadow-[0_0_25px_rgba(34,197,94,0.5)] transition-all active:scale-95"
+                      onClick={handleAddLiquidity}
+                      disabled={isAddingLiquidity || (!depositAmount0 && !depositAmount1)}
+                    >
+                      {isAddingLiquidity ? (
+                        <div className="flex items-center gap-2">
+                           <Loader2 className="w-4 h-4 animate-spin" />
+                           <span>Adding Liquidity...</span>
+                        </div>
+                      ) : (
+                        "Add Liquidity"
+                      )}
                     </Button>
                   </div>
                 </CardContent>
