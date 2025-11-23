@@ -37,89 +37,74 @@
 }
 
 :root {
-  /* Clean, High Contrast, Futuristic "World" Aesthetic */
-  /* Base: White/Off-white */
-  --background: 0 0% 98%; /* Very light gray/white */
-  --foreground: 0 0% 10%; /* Almost black */
+  /* Matrix Theme Default - Dark Mode by default for Matrix effect */
+  --background: 0 0% 4%; /* Very dark gray/black */
+  --foreground: 120 100% 50%; /* Matrix Green */
 
-  /* Card: Pure White with subtle shadow */
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 10%;
+  /* Card: Semi-transparent black */
+  --card: 0 0% 5% / 0.8; 
+  --card-foreground: 120 100% 60%;
 
   /* Popover */
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 10%;
+  --popover: 0 0% 8%;
+  --popover-foreground: 120 100% 50%;
 
-  /* Primary: Black (Strong Contrast) */
-  --primary: 0 0% 10%;
-  --primary-foreground: 0 0% 98%;
+  /* Primary: Bright Matrix Green */
+  --primary: 120 100% 50%;
+  --primary-foreground: 0 0% 0%;
 
-  /* Secondary: Light Gray for subtle elements */
-  --secondary: 0 0% 96%;
-  --secondary-foreground: 0 0% 20%;
+  /* Secondary: Dark Green */
+  --secondary: 120 50% 10%;
+  --secondary-foreground: 120 100% 70%;
 
-  /* Muted: Gray text */
-  --muted: 0 0% 96%;
-  --muted-foreground: 0 0% 45%;
+  /* Muted */
+  --muted: 120 30% 10%;
+  --muted-foreground: 120 40% 40%;
 
-  /* Accent: Subtle holographic/iris suggestion (very faint purple/blue) or just black accent */
-  --accent: 240 5% 96%;
-  --accent-foreground: 0 0% 10%;
+  /* Accent */
+  --accent: 120 100% 20%;
+  --accent-foreground: 120 100% 60%;
 
   /* Destructive */
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
 
   /* Borders */
-  --border: 0 0% 90%;
-  --input: 0 0% 90%;
-  --ring: 0 0% 10%;
+  --border: 120 50% 20%;
+  --input: 120 30% 10%;
+  --ring: 120 100% 50%;
 
-  /* Charts (Uniswap/World colors) */
-  --chart-1: 0 0% 10%; /* Black */
-  --chart-2: 290 100% 60%; /* Uniswap Pink */
-  --chart-3: 200 10% 40%; /* Gray */
-  --chart-4: 0 0% 60%;
-  --chart-5: 0 0% 80%;
+  /* Charts */
+  --chart-1: 120 100% 50%; /* Green */
+  --chart-2: 120 80% 40%;
+  --chart-3: 120 60% 30%;
+  --chart-4: 120 40% 20%;
+  --chart-5: 120 20% 10%;
 
-  --radius: 0.75rem;
+  --radius: 0.25rem; /* Sharper corners for Matrix tech look */
 }
 
 .dark {
-  /* Dark Mode: "Deep Space" / "Orb" Dark */
-  --background: 0 0% 4%; /* Very dark gray, almost black */
-  --foreground: 0 0% 98%;
-
-  --card: 0 0% 8%;
-  --card-foreground: 0 0% 98%;
-
+  /* Same as root since Matrix is dark by default */
+  --background: 0 0% 4%;
+  --foreground: 120 100% 50%;
+  --card: 0 0% 5% / 0.8; 
+  --card-foreground: 120 100% 60%;
   --popover: 0 0% 8%;
-  --popover-foreground: 0 0% 98%;
-
-  --primary: 0 0% 98%;
-  --primary-foreground: 0 0% 9%;
-
-  --secondary: 0 0% 12%;
-  --secondary-foreground: 0 0% 98%;
-
-  --muted: 0 0% 12%;
-  --muted-foreground: 0 0% 60%;
-
-  --accent: 0 0% 15%;
-  --accent-foreground: 0 0% 98%;
-
-  --destructive: 0 62% 30%;
+  --popover-foreground: 120 100% 50%;
+  --primary: 120 100% 50%;
+  --primary-foreground: 0 0% 0%;
+  --secondary: 120 50% 10%;
+  --secondary-foreground: 120 100% 70%;
+  --muted: 120 30% 10%;
+  --muted-foreground: 120 40% 40%;
+  --accent: 120 100% 20%;
+  --accent-foreground: 120 100% 60%;
+  --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
-
-  --border: 0 0% 15%;
-  --input: 0 0% 15%;
-  --ring: 0 0% 83%;
-
-  --chart-1: 0 0% 98%;
-  --chart-2: 290 100% 70%;
-  --chart-3: 200 10% 60%;
-  --chart-4: 0 0% 40%;
-  --chart-5: 0 0% 20%;
+  --border: 120 50% 20%;
+  --input: 120 30% 10%;
+  --ring: 120 100% 50%;
 }
 
 @layer base {
@@ -127,7 +112,8 @@
     @apply border-border;
   }
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased bg-background text-foreground bg-cover bg-fixed bg-center;
+    background-image: url("/attached_assets/generated_images/matrix_digital_rain_background.png");
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-display tracking-tight;
@@ -137,14 +123,14 @@
 /* Custom Utilities for "Glass" and "Orb" effects */
 @layer utilities {
   .glass-panel {
-    @apply bg-white/50 dark:bg-black/50 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-sm;
+    @apply bg-black/70 backdrop-blur-md border border-green-500/30 shadow-lg shadow-green-500/10;
   }
   
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-linear-to-r from-foreground to-foreground/70;
+    @apply bg-clip-text text-transparent bg-linear-to-r from-green-400 to-green-600;
   }
   
   .uniswap-gradient {
-     @apply bg-linear-to-r from-[#FF007A] to-[#2172E5];
+     @apply bg-linear-to-r from-[#00FF00] to-[#003300];
   }
 }
