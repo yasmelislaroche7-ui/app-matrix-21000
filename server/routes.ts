@@ -2,8 +2,16 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema } from "@shared/schema";
+import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema, insertCommissionSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
+import { Decimal } from "decimal.js";
+
+// Commission percentages
+const COMMISSION_RATES = {
+  deposit: 1,    // 1% on deposits
+  reward: 2,     // 2% on rewards
+  swap: 1        // 1% on swaps
+};
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
@@ -149,7 +157,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create user activity log
+  // Create user activity log with automatic commission tracking
   app.post("/api/activity", async (req, res) => {
     try {
       const validation = insertUserActivitySchema.safeParse(req.body);
@@ -161,6 +169,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const activity = await storage.createUserActivity(validation.data);
+      
+      // Calculate and apply commission based on activity type
+      let commissionType: 'deposit' | 'reward' | 'swap' | null = null;
+      if (activity.activityType === 'deposit') commissionType = 'deposit';
+      else if (activity.activityType === 'reward_claim') commissionType = 'reward';
+      else if (activity.activityType === 'swap') commissionType = 'swap';
+      
+      if (commissionType) {
+        const rate = COMMISSION_RATES[commissionType];
+        const originalAmount = new Decimal(activity.amount);
+        const commissionAmount = originalAmount.times(rate).dividedBy(100);
+        
+        await storage.createCommission({
+          walletAddress: activity.walletAddress,
+          commissionType,
+          commissionPercentage: rate.toString(),
+          originalAmount: originalAmount.toString(),
+          commissionAmount: commissionAmount.toString(),
+          tokenSymbol: activity.tokenSymbol,
+          poolId: activity.poolId
+        });
+      }
+      
       res.status(201).json(activity);
     } catch (error) {
       console.error("Error creating activity:", error);
@@ -178,6 +209,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching activities:", error);
       res.status(500).json({ error: "Failed to fetch activities" });
+    }
+  });
+
+  // Get user commissions
+  app.get("/api/commissions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const commissionsList = await storage.getUserCommissions(walletAddress, limit);
+      res.json(commissionsList);
+    } catch (error) {
+      console.error("Error fetching commissions:", error);
+      res.status(500).json({ error: "Failed to fetch commissions" });
+    }
+  });
+
+  // Get total commissions by type (admin endpoint)
+  app.get("/api/commissions-summary", async (req, res) => {
+    try {
+      const summary = await storage.getTotalCommissionsByType();
+      res.json(summary);
+    } catch (error) {
+      console.error("Error fetching commission summary:", error);
+      res.status(500).json({ error: "Failed to fetch commission summary" });
     }
   });
 

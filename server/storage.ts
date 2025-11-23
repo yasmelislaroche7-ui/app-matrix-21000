@@ -5,9 +5,12 @@ import {
   type InsertUserReaction,
   type UserActivity,
   type InsertUserActivity,
+  type Commission,
+  type InsertCommission,
   chatMessages,
   userReactions,
-  userActivity
+  userActivity,
+  commissions
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -25,6 +28,11 @@ export interface IStorage {
   // Activity operations
   createUserActivity(activity: InsertUserActivity): Promise<UserActivity>;
   getUserActivities(walletAddress: string, limit?: number): Promise<UserActivity[]>;
+  
+  // Commission operations
+  createCommission(commission: InsertCommission): Promise<Commission>;
+  getUserCommissions(walletAddress: string, limit?: number): Promise<Commission[]>;
+  getTotalCommissionsByType(): Promise<{ deposits: string; rewards: string; swaps: string }>;
 }
 
 export class DbStorage implements IStorage {
@@ -94,6 +102,45 @@ export class DbStorage implements IStorage {
       .where(eq(userActivity.walletAddress, walletAddress))
       .orderBy(desc(userActivity.timestamp))
       .limit(limit);
+  }
+
+  async createCommission(commission: InsertCommission): Promise<Commission> {
+    const [newCommission] = await db
+      .insert(commissions)
+      .values(commission)
+      .returning();
+    return newCommission;
+  }
+
+  async getUserCommissions(walletAddress: string, limit: number = 50): Promise<Commission[]> {
+    return await db
+      .select()
+      .from(commissions)
+      .where(eq(commissions.walletAddress, walletAddress))
+      .orderBy(desc(commissions.timestamp))
+      .limit(limit);
+  }
+
+  async getTotalCommissionsByType(): Promise<{ deposits: string; rewards: string; swaps: string }> {
+    const allCommissions = await db.select().from(commissions);
+    
+    const deposits = allCommissions
+      .filter((c: Commission) => c.commissionType === 'deposit')
+      .reduce((sum: number, c: Commission) => sum + parseFloat(c.commissionAmount.toString()), 0);
+    
+    const rewards = allCommissions
+      .filter((c: Commission) => c.commissionType === 'reward')
+      .reduce((sum: number, c: Commission) => sum + parseFloat(c.commissionAmount.toString()), 0);
+    
+    const swaps = allCommissions
+      .filter((c: Commission) => c.commissionType === 'swap')
+      .reduce((sum: number, c: Commission) => sum + parseFloat(c.commissionAmount.toString()), 0);
+    
+    return {
+      deposits: deposits.toFixed(8),
+      rewards: rewards.toFixed(8),
+      swaps: swaps.toFixed(8)
+    };
   }
 }
 

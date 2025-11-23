@@ -2,10 +2,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp, Loader2, LogOut } from "lucide-react";
+import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp, Loader2, LogOut, Percent } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import orbTexture from "@assets/generated_images/abstract_digital_iris_orb_texture.png";
 import { useToast } from "@/hooks/use-toast";
+
+interface Commission {
+  id: string;
+  walletAddress: string;
+  commissionType: 'deposit' | 'reward' | 'swap';
+  commissionPercentage: string;
+  originalAmount: string;
+  commissionAmount: string;
+  tokenSymbol: string;
+  poolId: string | null;
+  timestamp: string;
+}
 
 export default function Profile() {
   const { toast } = useToast();
@@ -26,6 +38,11 @@ export default function Profile() {
     { id: 3, user: "0x3c...8f12", text: "How do I verify my World ID?", isCreator: false },
   ]);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  
+  // Commission State
+  const [commissions, setCommissions] = useState<Commission[]>([]);
+  const [commissionSummary, setCommissionSummary] = useState({ deposits: '0', rewards: '0', swaps: '0' });
+  const walletAddress = "0x3f...9a21";
 
   useEffect(() => {
     // Simulate fluctuating online users
@@ -34,6 +51,34 @@ export default function Profile() {
     }, 3000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (isConnected) {
+      // Fetch user commissions and summary when wallet is connected
+      const fetchCommissionData = async () => {
+        try {
+          const [commissionsRes, summaryRes] = await Promise.all([
+            fetch(`/api/commissions/${walletAddress}`),
+            fetch('/api/commissions-summary')
+          ]);
+          
+          if (commissionsRes.ok) {
+            const data = await commissionsRes.json();
+            setCommissions(data || []);
+          }
+          
+          if (summaryRes.ok) {
+            const data = await summaryRes.json();
+            setCommissionSummary(data);
+          }
+        } catch (error) {
+          console.error('Error fetching commission data:', error);
+        }
+      };
+      
+      fetchCommissionData();
+    }
+  }, [isConnected]);
 
   const handleConnect = () => {
     setIsConnecting(true);
@@ -249,6 +294,75 @@ export default function Profile() {
             <div className="text-xs text-primary/70 mt-1 relative z-10">Global Liquidity</div>
           </div>
         </div>
+      </div>
+
+      {/* Commission Fee Tracker */}
+      <div className="glass-panel rounded-xl p-6 border border-primary/20 shadow-[0_0_20px_rgba(0,255,0,0.05)]">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-display font-bold text-primary flex items-center gap-2">
+            <Percent className="w-5 h-5" /> Commission Tracker
+          </h3>
+          <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5">Fee Structure</Badge>
+        </div>
+        
+        <p className="text-sm text-muted-foreground mb-4">
+          Platform fees: 1% deposits · 2% rewards · 1% swaps
+        </p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="bg-black/40 p-4 rounded-lg border border-white/5 hover:border-primary/30 transition-colors">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground uppercase">Deposit Fees</span>
+              <Badge variant="secondary" className="bg-blue-500/10 text-blue-400 border-blue-500/30 text-[10px]">1%</Badge>
+            </div>
+            <div className="font-mono text-xl font-bold text-white">
+              {commissionSummary.deposits}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">Total collected</div>
+          </div>
+          
+          <div className="bg-black/40 p-4 rounded-lg border border-white/5 hover:border-primary/30 transition-colors">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground uppercase">Reward Fees</span>
+              <Badge variant="secondary" className="bg-purple-500/10 text-purple-400 border-purple-500/30 text-[10px]">2%</Badge>
+            </div>
+            <div className="font-mono text-xl font-bold text-white">
+              {commissionSummary.rewards}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">Total collected</div>
+          </div>
+          
+          <div className="bg-black/40 p-4 rounded-lg border border-white/5 hover:border-primary/30 transition-colors">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground uppercase">Swap Fees</span>
+              <Badge variant="secondary" className="bg-orange-500/10 text-orange-400 border-orange-500/30 text-[10px]">1%</Badge>
+            </div>
+            <div className="font-mono text-xl font-bold text-white">
+              {commissionSummary.swaps}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">Total collected</div>
+          </div>
+        </div>
+
+        {isConnected && commissions.length > 0 && (
+          <div className="border-t border-white/10 pt-4">
+            <p className="text-xs text-muted-foreground uppercase mb-3">Recent Commissions</p>
+            <div className="space-y-2 max-h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-primary/20">
+              {commissions.slice(0, 5).map((c) => (
+                <div key={c.id} className="p-2 bg-black/40 rounded border border-white/5 text-xs">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <span className="capitalize text-primary font-mono">{c.commissionType}</span>
+                      <span className="text-muted-foreground ml-2">{c.commissionPercentage}% of {c.originalAmount}</span>
+                    </div>
+                    <span className="font-mono text-foreground">{c.commissionAmount}</span>
+                  </div>
+                  <div className="text-muted-foreground mt-1">{c.tokenSymbol}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

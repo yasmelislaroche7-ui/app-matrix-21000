@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -32,6 +32,19 @@ export const userActivity = pgTable("user_activity", {
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
+// Commission tracking - 1% deposits, 2% rewards, 1% swaps
+export const commissions = pgTable("commissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  commissionType: varchar("commission_type", { length: 20 }).notNull(), // 'deposit', 'reward', 'swap'
+  commissionPercentage: numeric("commission_percentage", { precision: 5, scale: 2 }).notNull(),
+  originalAmount: numeric("original_amount", { precision: 20, scale: 8 }).notNull(),
+  commissionAmount: numeric("commission_amount", { precision: 20, scale: 8 }).notNull(),
+  tokenSymbol: text("token_symbol").notNull(),
+  poolId: text("pool_id"),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   id: true,
@@ -48,6 +61,11 @@ export const insertUserActivitySchema = createInsertSchema(userActivity).omit({
   timestamp: true,
 });
 
+export const insertCommissionSchema = createInsertSchema(commissions).omit({
+  id: true,
+  timestamp: true,
+});
+
 // Types
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
@@ -57,3 +75,6 @@ export type UserReaction = typeof userReactions.$inferSelect;
 
 export type InsertUserActivity = z.infer<typeof insertUserActivitySchema>;
 export type UserActivity = typeof userActivity.$inferSelect;
+
+export type InsertCommission = z.infer<typeof insertCommissionSchema>;
+export type Commission = typeof commissions.$inferSelect;
