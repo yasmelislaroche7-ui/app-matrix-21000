@@ -168,6 +168,37 @@ Preferred communication style: Simple, everyday language.
 - All commissions tracked in database with timestamp and transaction details
 - Commission summary endpoint for user statistics
 
+## Licenses & Permissions (Session 5)
+
+### License Compliance ✅
+- **Project License**: MIT (open source, commercially usable)
+- **Smart Contracts**: MIT (CommissionManager.sol, ExampleIntegration.sol)
+- **OpenZeppelin**: MIT (Ownable, ReentrancyGuard, Proxy patterns)
+- **Uniswap V3**: GPL-2.0+ (interface-only usage - compatible)
+- **MiniKit-JS**: MIT (Worldcoin World App SDK)
+- **Ethers.js**: MIT (Web3 library)
+
+### Worldcoin Integration Permissions ✅
+- **MiniKit-JS**: v1.9.8 - Full permissions implemented
+  - Environment detection: `MiniKit.isInstalled()`
+  - Permission checking: `getPermissions()` integrated
+  - World ID verification: Enforced for gas-free transactions
+  - Notifications permission: Available (optional)
+
+### Deployment Requirements ✅
+- App registration in World Developer Portal: ⏳ Pending setup
+- Redirect URLs configuration: ⏳ Pending World Dev Portal
+- HTTPS endpoint: ✅ Ready for production
+- Environment detection: ✅ Implemented
+- Permission handling: ✅ Implemented
+- Gas-free transaction verification: ✅ Implemented
+
+### GPL Compliance Note ✅
+- Only using Uniswap V3 through public interfaces (no code modification)
+- Standard DeFi pattern (compatible with MIT licensing)
+- All dependencies checked and verified for compatibility
+- License verification script available: `verify-licenses.sh`
+
 ## Recent Implementation (Session 5)
 
 ### Smart Contract ABIs Integration
