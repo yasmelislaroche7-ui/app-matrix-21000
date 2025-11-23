@@ -1,6 +1,8 @@
 import {
   type TradingBot,
   type InsertTradingBot,
+  type UserTransaction,
+  type InsertUserTransaction,
   type TradingOrder,
   type InsertTradingOrder,
   type AiMarketAnalysis,
@@ -10,6 +12,7 @@ import {
   type PortfolioHistory,
   type InsertPortfolioHistory,
   tradingBots,
+  userTransactions,
   tradingOrders,
   aiMarketAnalysis,
   tradingPositions,
@@ -19,35 +22,57 @@ import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
 
 export interface IStorage {
-  createTradingBot(bot: InsertTradingBot): Promise<TradingBot>;
-  getUserBots(walletAddress: string): Promise<TradingBot[]>;
+  // Bot operations
+  getOrCreateBot(walletAddress: string): Promise<TradingBot>;
   getBotById(botId: string): Promise<TradingBot | undefined>;
-  updateBotStatus(botId: string, status: string): Promise<TradingBot>;
-  updateBotBalance(botId: string, balance: string, profitLoss: string): Promise<void>;
+  updateBotBalance(botId: string, balance: string, depositedAmount: string, profitLoss: string): Promise<void>;
+  updateBotRewards(botId: string, rewards: string): Promise<void>;
+  
+  // Transaction operations
+  createTransaction(transaction: InsertUserTransaction): Promise<UserTransaction>;
+  getUserTransactions(walletAddress: string, limit?: number): Promise<UserTransaction[]>;
+  getBotTransactions(botId: string, limit?: number): Promise<UserTransaction[]>;
+  completeTransaction(transactionId: string, txHash?: string): Promise<void>;
+  
+  // Trading operations
   createTradingOrder(order: InsertTradingOrder): Promise<TradingOrder>;
   getBotOrders(botId: string, limit?: number): Promise<TradingOrder[]>;
+  
+  // Analysis operations
   createAiAnalysis(analysis: InsertAiMarketAnalysis): Promise<AiMarketAnalysis>;
   getLatestAnalysis(botId: string): Promise<AiMarketAnalysis | undefined>;
   getBotAnalysisHistory(botId: string, limit?: number): Promise<AiMarketAnalysis[]>;
+  
+  // Position operations
   createPosition(position: InsertTradingPosition): Promise<TradingPosition>;
   getBotOpenPositions(botId: string): Promise<TradingPosition[]>;
   closePosition(positionId: string, closingOrderId: string, pnl: string, pnlPercentage: string): Promise<void>;
+  
+  // Portfolio operations
   recordPortfolioSnapshot(history: InsertPortfolioHistory): Promise<PortfolioHistory>;
   getBotPortfolioHistory(botId: string, limit?: number): Promise<PortfolioHistory[]>;
 }
 
 export class DbStorage implements IStorage {
-  async createTradingBot(bot: InsertTradingBot): Promise<TradingBot> {
-    const result = await db.insert(tradingBots).values(bot).returning();
-    return result[0];
-  }
-
-  async getUserBots(walletAddress: string): Promise<TradingBot[]> {
-    return await db
+  async getOrCreateBot(walletAddress: string): Promise<TradingBot> {
+    const existing = await db
       .select()
       .from(tradingBots)
-      .where(eq(tradingBots.walletAddress, walletAddress))
-      .orderBy(desc(tradingBots.createdAt));
+      .where(eq(tradingBots.walletAddress, walletAddress));
+    
+    if (existing.length > 0) {
+      return existing[0];
+    }
+    
+    const newBot = await db.insert(tradingBots).values({
+      walletAddress,
+      status: "active",
+      depositedAmount: "0",
+      currentBalance: "0",
+      totalRewards: "0"
+    }).returning();
+    
+    return newBot[0];
   }
 
   async getBotById(botId: string): Promise<TradingBot | undefined> {
@@ -58,24 +83,60 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
-  async updateBotStatus(botId: string, status: string): Promise<TradingBot> {
-    const result = await db
-      .update(tradingBots)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(tradingBots.id, botId))
-      .returning();
-    return result[0];
-  }
-
-  async updateBotBalance(botId: string, balance: string, profitLoss: string): Promise<void> {
+  async updateBotBalance(botId: string, balance: string, depositedAmount: string, profitLoss: string): Promise<void> {
     await db
       .update(tradingBots)
       .set({
         currentBalance: balance,
+        depositedAmount: depositedAmount,
         profitLoss: profitLoss,
         updatedAt: new Date()
       })
       .where(eq(tradingBots.id, botId));
+  }
+
+  async updateBotRewards(botId: string, rewards: string): Promise<void> {
+    await db
+      .update(tradingBots)
+      .set({
+        totalRewards: rewards,
+        updatedAt: new Date()
+      })
+      .where(eq(tradingBots.id, botId));
+  }
+
+  async createTransaction(transaction: InsertUserTransaction): Promise<UserTransaction> {
+    const result = await db.insert(userTransactions).values(transaction).returning();
+    return result[0];
+  }
+
+  async getUserTransactions(walletAddress: string, limit: number = 50): Promise<UserTransaction[]> {
+    return await db
+      .select()
+      .from(userTransactions)
+      .where(eq(userTransactions.walletAddress, walletAddress))
+      .orderBy(desc(userTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async getBotTransactions(botId: string, limit: number = 50): Promise<UserTransaction[]> {
+    return await db
+      .select()
+      .from(userTransactions)
+      .where(eq(userTransactions.botId, botId))
+      .orderBy(desc(userTransactions.createdAt))
+      .limit(limit);
+  }
+
+  async completeTransaction(transactionId: string, txHash?: string): Promise<void> {
+    await db
+      .update(userTransactions)
+      .set({
+        status: "completed",
+        txHash: txHash,
+        completedAt: new Date()
+      })
+      .where(eq(userTransactions.id, transactionId));
   }
 
   async createTradingOrder(order: InsertTradingOrder): Promise<TradingOrder> {

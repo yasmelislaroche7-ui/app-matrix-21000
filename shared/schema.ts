@@ -1,27 +1,38 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, boolean, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Trading Bots - Automated trading strategies
+// Trading Pairs - Predefined by the system
+export const TRADING_PAIRS = ["USDC/ETH", "USDC/WBTC", "USDC/WETH", "USDC/WLD", "USDC/SUSHI"];
+
+// Trading Bots - Simplified, no configuration needed
 export const tradingBots = pgTable("trading_bots", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
-  name: text("name").notNull(),
-  status: varchar("status", { length: 20 }).notNull().default("active"), // 'active', 'paused', 'stopped'
-  tradingPair: varchar("trading_pair", { length: 50 }).notNull(),
-  baseAmount: numeric("base_amount", { precision: 20, scale: 8 }).notNull(),
-  currentBalance: numeric("current_balance", { precision: 20, scale: 8 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("active"), // 'active', 'paused'
+  depositedAmount: numeric("deposited_amount", { precision: 20, scale: 8 }).notNull().default("0"),
+  currentBalance: numeric("current_balance", { precision: 20, scale: 8 }).notNull().default("0"),
+  totalRewards: numeric("total_rewards", { precision: 20, scale: 8 }).notNull().default("0"),
   profitLoss: numeric("profit_loss", { precision: 20, scale: 8 }).default("0"),
   profitLossPercentage: numeric("profit_loss_percentage", { precision: 10, scale: 2 }).default("0"),
-  riskLevel: varchar("risk_level", { length: 20 }).notNull().default("medium"),
-  maxTradeSize: numeric("max_trade_size", { precision: 20, scale: 8 }).notNull(),
-  minProfitTarget: numeric("min_profit_target", { precision: 10, scale: 2 }).notNull(),
-  stopLossLevel: numeric("stop_loss_level", { precision: 10, scale: 2 }).notNull(),
-  aiAnalysisFrequency: integer("ai_analysis_frequency").default(300),
+  totalTrades: integer("total_trades").default(0),
+  winRate: numeric("win_rate", { precision: 5, scale: 2 }).default("0"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  lastAnalysis: timestamp("last_analysis"),
+});
+
+// User Transactions - Deposits, Withdrawals, Rewards
+export const userTransactions = pgTable("user_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  botId: varchar("bot_id").notNull(),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  type: varchar("type", { length: 20 }).notNull(), // 'deposit', 'withdraw', 'reward_claim'
+  amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // 'pending', 'completed', 'failed'
+  txHash: varchar("tx_hash", { length: 100 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  completedAt: timestamp("completed_at"),
 });
 
 // Trading Orders
@@ -90,6 +101,7 @@ export const portfolioHistory = pgTable("portfolio_history", {
 
 // Insert schemas
 export const insertTradingBotSchema = createInsertSchema(tradingBots).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertUserTransactionSchema = createInsertSchema(userTransactions).omit({ id: true, createdAt: true, completedAt: true });
 export const insertTradingOrderSchema = createInsertSchema(tradingOrders).omit({ id: true, createdAt: true, executedAt: true });
 export const insertAiMarketAnalysisSchema = createInsertSchema(aiMarketAnalysis).omit({ id: true, createdAt: true });
 export const insertTradingPositionSchema = createInsertSchema(tradingPositions).omit({ id: true, createdAt: true, closedAt: true });
@@ -98,6 +110,8 @@ export const insertPortfolioHistorySchema = createInsertSchema(portfolioHistory)
 // Types
 export type TradingBot = typeof tradingBots.$inferSelect;
 export type InsertTradingBot = z.infer<typeof insertTradingBotSchema>;
+export type UserTransaction = typeof userTransactions.$inferSelect;
+export type InsertUserTransaction = z.infer<typeof insertUserTransactionSchema>;
 export type TradingOrder = typeof tradingOrders.$inferSelect;
 export type InsertTradingOrder = z.infer<typeof insertTradingOrderSchema>;
 export type AiMarketAnalysis = typeof aiMarketAnalysis.$inferSelect;

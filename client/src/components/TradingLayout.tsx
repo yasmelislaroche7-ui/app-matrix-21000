@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BarChart3, Plus } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PriceTicker } from "@/components/PriceTicker";
 
@@ -8,7 +8,6 @@ export function TradingLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/", icon: BarChart3, label: "Dashboard" },
-    { href: "/create", icon: Plus, label: "Create Bot" },
   ];
 
   return (
@@ -50,7 +49,7 @@ export function TradingLayout({ children }: { children: React.ReactNode }) {
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               World Chain
             </div>
-            <p className="text-[10px] text-primary/50">Live Trading</p>
+            <p className="text-[10px] text-primary/50">Auto Trading</p>
           </div>
         </div>
       </aside>
