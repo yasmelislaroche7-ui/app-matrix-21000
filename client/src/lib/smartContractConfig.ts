@@ -8,10 +8,10 @@
 
 export const SMART_CONTRACT_CONFIG = {
   // Commission Manager (UUPS Proxy)
-  // TODO: Deploy your CommissionManager contract and update this address
+  // Official deployment on World Chain
   commissionManager: {
-    address: import.meta.env.VITE_COMMISSION_MANAGER_ADDRESS || "0x",
-    ownerWallet: import.meta.env.VITE_OWNER_WALLET || "0x",
+    address: import.meta.env.VITE_COMMISSION_MANAGER_ADDRESS || "0x5474c309e985c6b4fc623acf01ade604da781e52",
+    ownerWallet: import.meta.env.VITE_OWNER_WALLET || "0xf64631733443d6d3c637fef03de7e24088daf12c",
   },
 
   // Official Uniswap V3 Contracts on World Chain
