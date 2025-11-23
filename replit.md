@@ -167,3 +167,50 @@ Preferred communication style: Simple, everyday language.
 - Automatic calculation using Decimal.js for precision
 - All commissions tracked in database with timestamp and transaction details
 - Commission summary endpoint for user statistics
+
+## Recent Implementation (Session 5)
+
+### Smart Contract ABIs Integration
+**New Files Created:**
+- `client/src/lib/contractAbis.ts`: Complete ABIs for all Uniswap V3 contracts and ERC20 tokens
+  - ERC20_ABI: Standard token interface
+  - UNISWAP_V3_POOL_ABI: Pool contract interface with read/write functions
+  - UNISWAP_V3_FACTORY_ABI: Factory contract for pool management
+  - SWAP_ROUTER_ABI: Router for executing swaps
+  - QUOTER_V2_ABI: Quote contract for price predictions
+  - NONFUNGIBLE_POSITION_MANAGER_ABI: NFT position management
+
+**APY Calculation Utilities**
+- `client/src/lib/apyCalculations.ts`: Complete APY/APR calculation system using Decimal.js for precision
+  - calculateDailyFees(): Daily fee earnings from trading volume
+  - calculatePoolAPR(): Annual percentage return for entire pool
+  - calculateUserAPY(): User-specific APY based on liquidity share
+  - calculateImpermanentLoss(): IL risk assessment for price movements
+  - calculateNetReturn(): Net return after IL consideration
+  - assessILRisk(): Risk classification system
+  - classifyAPY(): APY performance classification
+
+**Updated Configuration**
+- `client/src/lib/smartContractConfig.ts`: Enhanced with:
+  - Integrated ABIs for all Uniswap contracts
+  - Token information includes address, ABI, decimals, symbol
+  - Pool configuration includes ABI and token symbols
+  - All Uniswap contract addresses have corresponding ABIs
+
+### Pool Data Specifications
+- **WLD/USDC (1%)**: 0x610E319b3A3Ab56A0eD5562927D37c233774ba39
+  - Current liquidity: ~$942,860
+  - 24h volume: ~$116,870
+  - Estimated APR: ~45.2%
+- **SUSHI/WLD (1%)**: 0xE2b3BBE86dA7463e3995488ad07D832760906E54
+- **SUSHI/USDC (1%)**: 0x7236180784E5F17a18F9B3f7c321abfD4fd4FcDE
+
+### UI Improvements
+- Removed fee tier selection buttons (0.01%, 0.05%, 0.3%)
+- Fixed fee tier display to show 1.0% only (standardized across all pools)
+- Removed "Contracts" button from mobile/bottom navigation
+
+### Dependencies Added
+- @uniswap/v3-core: Core Uniswap V3 contract definitions
+- @uniswap/v3-periphery: Periphery contracts (router, position manager, quoter)
+- ethers: Web3 library already installed

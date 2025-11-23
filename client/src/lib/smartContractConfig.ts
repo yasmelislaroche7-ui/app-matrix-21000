@@ -4,7 +4,20 @@
  * 
  * Official Uniswap V3 addresses sourced from:
  * https://docs.uniswap.org/contracts/v3/reference/deployments/WorldChain-deployments
+ * 
+ * ABIs from:
+ * - @uniswap/v3-core
+ * - @uniswap/v3-periphery
  */
+
+import {
+  ERC20_ABI,
+  UNISWAP_V3_POOL_ABI,
+  UNISWAP_V3_FACTORY_ABI,
+  SWAP_ROUTER_ABI,
+  QUOTER_V2_ABI,
+  NONFUNGIBLE_POSITION_MANAGER_ABI,
+} from './contractAbis';
 
 export const SMART_CONTRACT_CONFIG = {
   // Commission Manager (UUPS Proxy)
@@ -17,12 +30,30 @@ export const SMART_CONTRACT_CONFIG = {
   // Official Uniswap V3 Contracts on World Chain
   // These are verified and deployed by Uniswap governance
   uniswap: {
-    factory: "0x7a5028BDa40e7B173C278C5342087826455ea25a",        // UniswapV3Factory
-    swapRouter: "0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6",    // SwapRouter02 (recommended for compatibility)
-    universalRouter: "0x8ac7bee993bb44dab564ea4bc9ea67bf9eb5e743",  // UniversalRouter (current preferred)
-    positionManager: "0xec12a9F9a09f50550686363766Cc153D03c27b5e",  // NonfungiblePositionManager
-    quoterV2: "0x10158D43e6cc414deE1Bd1eB0EfC6a5cBCfF244c",       // QuoterV2
-    permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",        // Permit2
+    factory: {
+      address: "0x7a5028BDa40e7B173C278C5342087826455ea25a",
+      abi: UNISWAP_V3_FACTORY_ABI,
+    },
+    swapRouter: {
+      address: "0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6",
+      abi: SWAP_ROUTER_ABI,
+    },
+    universalRouter: {
+      address: "0x8ac7bee993bb44dab564ea4bc9ea67bf9eb5e743",
+      abi: SWAP_ROUTER_ABI,
+    },
+    positionManager: {
+      address: "0xec12a9F9a09f50550686363766Cc153D03c27b5e",
+      abi: NONFUNGIBLE_POSITION_MANAGER_ABI,
+    },
+    quoterV2: {
+      address: "0x10158D43e6cc414deE1Bd1eB0EfC6a5cBCfF244c",
+      abi: QUOTER_V2_ABI,
+    },
+    permit2: {
+      address: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      abi: [], // Standard ERC20 Permit2 interface
+    },
   },
 
   // Adapter for Uniswap V3 Integration
@@ -39,33 +70,65 @@ export const SMART_CONTRACT_CONFIG = {
     "1": {
       name: "WLD/USDC",
       address: import.meta.env.VITE_POOL_1_ADDRESS || "0x610E319b3A3Ab56A0eD5562927D37c233774ba39",
+      abi: UNISWAP_V3_POOL_ABI,
       tokens: ["WLD", "USDC"],
       fee: 10000,  // 1% fee tier for all pools
+      feeBasisPoints: 10000,
       poolId: "wldUsdc",
+      token0Symbol: "WLD",
+      token1Symbol: "USDC",
     },
     "2": {
       name: "SUSHI/WLD",
-      address: import.meta.env.VITE_POOL_2_ADDRESS || "0xE2b3BBE86dA7463e3995488ad07D832760906E54",  // Verified pool address
+      address: import.meta.env.VITE_POOL_2_ADDRESS || "0xE2b3BBE86dA7463e3995488ad07D832760906E54",
+      abi: UNISWAP_V3_POOL_ABI,
       tokens: ["SUSHI", "WLD"],
       fee: 10000,  // 1% fee tier for all pools
+      feeBasisPoints: 10000,
       poolId: "sushiWld",
+      token0Symbol: "SUSHI",
+      token1Symbol: "WLD",
     },
     "3": {
       name: "SUSHI/USDC",
       address: import.meta.env.VITE_POOL_3_ADDRESS || "0x7236180784E5F17a18F9B3f7c321abfD4fd4FcDE",
+      abi: UNISWAP_V3_POOL_ABI,
       tokens: ["SUSHI", "USDC"],
       fee: 10000,  // 1% fee tier for all pools
+      feeBasisPoints: 10000,
       poolId: "sushiUsdc",
+      token0Symbol: "SUSHI",
+      token1Symbol: "USDC",
     },
   },
 
   // Token Addresses on World Chain
   // Verified from Worldscan and official sources
   tokens: {
-    WLD: import.meta.env.VITE_WLD_ADDRESS || "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",     // Worldcoin (verified)
-    USDC: import.meta.env.VITE_USDC_ADDRESS || "0x79A02482A880bCE3F13E09da970dC34dB4cD24D1",   // Native USDC
-    WETH: "0x4200000000000000000000000000000000000006",  // Wrapped ETH
-    SUSHI: import.meta.env.VITE_SUSHI_ADDRESS || "0xab09A728E53d3d6BC438BE95eeD46Da0Bbe7FB38",  // Sushi Token on World Chain (verified)
+    WLD: {
+      address: import.meta.env.VITE_WLD_ADDRESS || "0x2cFc85d8E48F8EAB294be644d9E25C3030863003",
+      abi: ERC20_ABI,
+      decimals: 18,
+      symbol: "WLD",
+    },
+    USDC: {
+      address: import.meta.env.VITE_USDC_ADDRESS || "0x79A02482A880bCE3F13E09da970dC34dB4cD24D1",
+      abi: ERC20_ABI,
+      decimals: 6,
+      symbol: "USDC",
+    },
+    WETH: {
+      address: "0x4200000000000000000000000000000000000006",
+      abi: ERC20_ABI,
+      decimals: 18,
+      symbol: "WETH",
+    },
+    SUSHI: {
+      address: import.meta.env.VITE_SUSHI_ADDRESS || "0xab09A728E53d3d6BC438BE95eeD46Da0Bbe7FB38",
+      abi: ERC20_ABI,
+      decimals: 18,
+      symbol: "SUSHI",
+    },
   },
 
   // Commission Rates (basis points: 100 = 1%)
@@ -154,8 +217,8 @@ export function validateSmartContractConfig(): {
   });
 
   // Check token addresses
-  Object.entries(SMART_CONTRACT_CONFIG.tokens).forEach(([symbol, address]) => {
-    if (!address || address === "0x") {
+  Object.entries(SMART_CONTRACT_CONFIG.tokens).forEach(([symbol, token]) => {
+    if (!token.address || token.address === "0x") {
       errors.push(`Token ${symbol} address not configured`);
     }
   });
