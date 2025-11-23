@@ -3,6 +3,7 @@ import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, 
 import { cn } from "@/lib/utils";
 import { useOutOfRangeAlert } from "@/lib/out-of-range-context";
 import { PriceTicker } from "@/components/PriceTicker";
+import { FloatingNav } from "@/components/FloatingNav";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -128,6 +129,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+
+      {/* Floating Navigation */}
+      <FloatingNav />
     </div>
   );
 }
