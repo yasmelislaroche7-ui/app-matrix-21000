@@ -8,8 +8,30 @@ export const chatMessages = pgTable("chat_messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   walletAddress: varchar("wallet_address", { length: 42 }),
   username: text("username").notNull(),
-  message: text("message").notNull(),
+  message: text("message"),
   isCreator: boolean("is_creator").notNull().default(false),
+  isPoll: boolean("is_poll").notNull().default(false),
+  pollId: varchar("poll_id"),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+// Polls for community voting
+export const polls = pgTable("polls", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  question: text("question").notNull(),
+  optionA: text("option_a").notNull(),
+  optionB: text("option_b").notNull(),
+  creatorAddress: varchar("creator_address", { length: 42 }).notNull(),
+  creatorUsername: text("creator_username").notNull(),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+// Poll votes
+export const pollVotes = pgTable("poll_votes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pollId: varchar("poll_id").notNull(),
+  voterAddress: varchar("voter_address", { length: 42 }).notNull(),
+  vote: varchar("vote", { length: 1 }).notNull(), // 'A' or 'B'
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
@@ -72,6 +94,16 @@ export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   timestamp: true,
 });
 
+export const insertPollSchema = createInsertSchema(polls).omit({
+  id: true,
+  timestamp: true,
+});
+
+export const insertPollVoteSchema = createInsertSchema(pollVotes).omit({
+  id: true,
+  timestamp: true,
+});
+
 export const insertUserReactionSchema = createInsertSchema(userReactions).omit({
   id: true,
   timestamp: true,
@@ -96,6 +128,12 @@ export const insertOpenPositionSchema = createInsertSchema(openPositions).omit({
 // Types
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
+
+export type InsertPoll = z.infer<typeof insertPollSchema>;
+export type Poll = typeof polls.$inferSelect;
+
+export type InsertPollVote = z.infer<typeof insertPollVoteSchema>;
+export type PollVote = typeof pollVotes.$inferSelect;
 
 export type InsertUserReaction = z.infer<typeof insertUserReactionSchema>;
 export type UserReaction = typeof userReactions.$inferSelect;

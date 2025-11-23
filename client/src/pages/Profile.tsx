@@ -2,10 +2,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp, Loader2, LogOut, Percent } from "lucide-react";
+import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp, Loader2, LogOut, Percent, BarChart3, X } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import orbTexture from "@assets/generated_images/abstract_digital_iris_orb_texture.png";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 interface Commission {
   id: string;
@@ -17,6 +18,28 @@ interface Commission {
   tokenSymbol: string;
   poolId: string | null;
   timestamp: string;
+}
+
+interface Poll {
+  id: string;
+  question: string;
+  optionA: string;
+  optionB: string;
+  creatorAddress: string;
+  creatorUsername: string;
+  votesA: number;
+  votesB: number;
+  timestamp: string;
+}
+
+interface Message {
+  id: number;
+  user: string;
+  text?: string;
+  isCreator: boolean;
+  isPoll?: boolean;
+  pollId?: string;
+  poll?: Poll;
 }
 
 export default function Profile() {
@@ -32,12 +55,19 @@ export default function Profile() {
   const [dislikes, setDislikes] = useState(14);
   const [hasReacted, setHasReacted] = useState<'like' | 'dislike' | null>(null);
   const [chatMessage, setChatMessage] = useState("");
-  const [messages, setMessages] = useState([
-    { id: 1, user: "Creator", text: "Welcome to WorldSwap V3! Let me know if you have any feedback.", isCreator: true },
-    { id: 2, user: "0x7a...2b91", text: "Love the new matrix theme!", isCreator: false },
-    { id: 3, user: "0x3c...8f12", text: "How do I verify my World ID?", isCreator: false },
+  const [messages, setMessages] = useState<Message[]>([
+    { id: 1, user: "Creator", text: "Welcome to WorldSwap V3! Let me know if you have any feedback.", isCreator: true, isPoll: false },
+    { id: 2, user: "0x7a...2b91", text: "Love the new matrix theme!", isCreator: false, isPoll: false },
+    { id: 3, user: "0x3c...8f12", text: "How do I verify my World ID?", isCreator: false, isPoll: false },
   ]);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  
+  // Poll State
+  const [showPollDialog, setShowPollDialog] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptionA, setPollOptionA] = useState("");
+  const [pollOptionB, setPollOptionB] = useState("");
+  const [userVotes, setUserVotes] = useState<Record<string, 'A' | 'B'>>({});
   
   // Commission State
   const [commissions, setCommissions] = useState<Commission[]>([]);
@@ -137,11 +167,12 @@ export default function Profile() {
     e.preventDefault();
     if (!chatMessage.trim()) return;
     
-    const newMessage = {
+    const newMessage: Message = {
       id: messages.length + 1,
       user: isConnected ? "0x3f...9a21" : "Guest",
       text: chatMessage,
-      isCreator: false
+      isCreator: false,
+      isPoll: false
     };
     
     setMessages([...messages, newMessage]);
@@ -153,6 +184,80 @@ export default function Profile() {
         chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
       }
     }, 100);
+  };
+
+  const handleCreatePoll = () => {
+    if (!pollQuestion.trim() || !pollOptionA.trim() || !pollOptionB.trim()) {
+      toast({
+        title: "All fields required",
+        description: "Please fill in the question and both options",
+        className: "border-yellow-500/50 bg-black/90 text-white"
+      });
+      return;
+    }
+
+    const newPoll: Poll = {
+      id: `poll-${Date.now()}`,
+      question: pollQuestion,
+      optionA: pollOptionA,
+      optionB: pollOptionB,
+      creatorAddress: isConnected ? walletAddress : "Guest",
+      creatorUsername: isConnected ? walletAddress : "Guest",
+      votesA: 0,
+      votesB: 0,
+      timestamp: new Date().toISOString()
+    };
+
+    const newMessage: Message = {
+      id: messages.length + 1,
+      user: isConnected ? walletAddress : "Guest",
+      isCreator: false,
+      isPoll: true,
+      pollId: newPoll.id,
+      poll: newPoll
+    };
+
+    setMessages([...messages, newMessage]);
+    setPollQuestion("");
+    setPollOptionA("");
+    setPollOptionB("");
+    setShowPollDialog(false);
+
+    setTimeout(() => {
+      if (chatContainerRef.current) {
+        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      }
+    }, 100);
+  };
+
+  const handleVote = (pollId: string, option: 'A' | 'B') => {
+    if (!isConnected) {
+      toast({
+        title: "Connect wallet to vote",
+        description: "You need to connect your wallet to vote",
+        className: "border-yellow-500/50 bg-black/90 text-white"
+      });
+      return;
+    }
+
+    setUserVotes({ ...userVotes, [pollId]: option });
+
+    // Update poll votes
+    setMessages(messages.map(msg => {
+      if (msg.isPoll && msg.poll?.id === pollId) {
+        const updatedPoll = { ...msg.poll };
+        if (option === 'A') updatedPoll.votesA += 1;
+        if (option === 'B') updatedPoll.votesB += 1;
+        return { ...msg, poll: updatedPoll };
+      }
+      return msg;
+    }));
+
+    toast({
+      title: "Vote recorded",
+      description: `You voted for option ${option}`,
+      className: "border-primary/50 bg-black/90 text-white"
+    });
   };
 
   return (
@@ -209,30 +314,98 @@ export default function Profile() {
            </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 h-[400px]">
+        <div className="grid grid-cols-1 lg:grid-cols-3 h-[500px]">
           {/* Chat Area */}
           <div className="lg:col-span-3 flex flex-col h-full bg-black/40">
              <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent" ref={chatContainerRef}>
                {messages.map((msg) => (
-                 <div key={msg.id} className={`flex gap-3 ${msg.isCreator ? 'bg-primary/10 border border-primary/20' : ''} p-3 rounded-lg max-w-3xl backdrop-blur-sm`}>
-                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 
-                     ${msg.isCreator ? 'bg-primary text-black shadow-[0_0_10px_rgba(34,197,94,0.4)]' : 'bg-secondary text-muted-foreground'}`}>
-                     {msg.isCreator ? 'C' : msg.user.substring(0, 1)}
-                   </div>
-                   <div>
-                     <div className="flex items-center gap-2">
-                       <span className={`text-sm font-mono font-bold ${msg.isCreator ? 'text-primary' : 'text-foreground'}`}>
-                         {msg.user}
-                         {msg.isCreator && <Badge variant="outline" className="ml-2 text-[10px] border-primary/30 text-primary h-4 px-1 bg-primary/5">Creator</Badge>}
-                       </span>
-                       <span className="text-[10px] text-muted-foreground">{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                 <div key={msg.id}>
+                   {msg.isPoll && msg.poll ? (
+                     <div className={`bg-primary/10 border border-primary/30 p-4 rounded-lg max-w-2xl backdrop-blur-sm`}>
+                       <div className="flex items-center gap-2 mb-3">
+                         <BarChart3 className="w-4 h-4 text-primary" />
+                         <span className="text-xs font-mono text-muted-foreground">{msg.user}</span>
+                       </div>
+                       <h4 className="text-sm font-bold text-foreground mb-3">{msg.poll.question}</h4>
+                       
+                       <div className="space-y-2">
+                         {/* Option A */}
+                         <div className="space-y-1">
+                           <div className="flex items-center justify-between gap-2 mb-1">
+                             <Button
+                               size="sm"
+                               variant={userVotes[msg.poll?.id!] === 'A' ? 'default' : 'outline'}
+                               onClick={() => msg.poll && handleVote(msg.poll.id, 'A')}
+                               className="flex-1 text-xs py-1.5"
+                               disabled={isConnected === false}
+                             >
+                               {msg.poll?.optionA}
+                             </Button>
+                             <span className="text-xs font-bold text-primary whitespace-nowrap min-w-[50px] text-right">
+                               {msg.poll ? ((msg.poll.votesA / (msg.poll.votesA + msg.poll.votesB)) * 100 || 0).toFixed(1) : '0'}%
+                             </span>
+                           </div>
+                           <div className="w-full bg-black/40 rounded-full h-2 overflow-hidden">
+                             <div 
+                               className="bg-primary h-full transition-all duration-300"
+                               style={{ width: msg.poll ? `${(msg.poll.votesA / (msg.poll.votesA + msg.poll.votesB)) * 100 || 0}%` : '0%' }}
+                             />
+                           </div>
+                           <p className="text-[10px] text-muted-foreground">{msg.poll?.votesA} votes</p>
+                         </div>
+
+                         {/* Option B */}
+                         <div className="space-y-1">
+                           <div className="flex items-center justify-between gap-2 mb-1">
+                             <Button
+                               size="sm"
+                               variant={userVotes[msg.poll?.id!] === 'B' ? 'default' : 'outline'}
+                               onClick={() => msg.poll && handleVote(msg.poll.id, 'B')}
+                               className="flex-1 text-xs py-1.5"
+                               disabled={isConnected === false}
+                             >
+                               {msg.poll?.optionB}
+                             </Button>
+                             <span className="text-xs font-bold text-primary whitespace-nowrap min-w-[50px] text-right">
+                               {msg.poll ? ((msg.poll.votesB / (msg.poll.votesA + msg.poll.votesB)) * 100 || 0).toFixed(1) : '0'}%
+                             </span>
+                           </div>
+                           <div className="w-full bg-black/40 rounded-full h-2 overflow-hidden">
+                             <div 
+                               className="bg-primary h-full transition-all duration-300"
+                               style={{ width: msg.poll ? `${(msg.poll.votesB / (msg.poll.votesA + msg.poll.votesB)) * 100 || 0}%` : '0%' }}
+                             />
+                           </div>
+                           <p className="text-[10px] text-muted-foreground">{msg.poll?.votesB} votes</p>
+                         </div>
+                       </div>
+
+                       <div className="mt-2 pt-2 border-t border-primary/20">
+                         <p className="text-[10px] text-muted-foreground">Total votes: {msg.poll ? msg.poll.votesA + msg.poll.votesB : 0}</p>
+                       </div>
                      </div>
-                     <p className="text-sm text-gray-300 mt-0.5">{msg.text}</p>
-                   </div>
+                   ) : (
+                     <div className={`flex gap-3 ${msg.isCreator ? 'bg-primary/10 border border-primary/20' : ''} p-3 rounded-lg max-w-3xl backdrop-blur-sm`}>
+                       <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 
+                         ${msg.isCreator ? 'bg-primary text-black shadow-[0_0_10px_rgba(34,197,94,0.4)]' : 'bg-secondary text-muted-foreground'}`}>
+                         {msg.isCreator ? 'C' : msg.user.substring(0, 1)}
+                       </div>
+                       <div>
+                         <div className="flex items-center gap-2">
+                           <span className={`text-sm font-mono font-bold ${msg.isCreator ? 'text-primary' : 'text-foreground'}`}>
+                             {msg.user}
+                             {msg.isCreator && <Badge variant="outline" className="ml-2 text-[10px] border-primary/30 text-primary h-4 px-1 bg-primary/5">Creator</Badge>}
+                           </span>
+                           <span className="text-[10px] text-muted-foreground">{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                         </div>
+                         <p className="text-sm text-gray-300 mt-0.5">{msg.text}</p>
+                       </div>
+                     </div>
+                   )}
                  </div>
                ))}
              </div>
-             <div className="p-4 border-t border-white/10 bg-black/60 backdrop-blur-md">
+             <div className="p-4 border-t border-white/10 bg-black/60 backdrop-blur-md space-y-3">
                <form onSubmit={handleSendMessage} className="flex gap-2">
                  <Input 
                    value={chatMessage}
@@ -245,6 +418,60 @@ export default function Profile() {
                    <Send className="w-4 h-4" />
                  </Button>
                </form>
+               
+               {/* Poll Dialog */}
+               <Dialog open={showPollDialog} onOpenChange={setShowPollDialog}>
+                 <DialogTrigger asChild>
+                   <Button 
+                     variant="outline" 
+                     className="w-full gap-2 border-primary/30 hover:bg-primary/10 text-primary disabled:opacity-50"
+                     disabled={!isConnected}
+                   >
+                     <BarChart3 className="w-4 h-4" />
+                     Create Poll
+                   </Button>
+                 </DialogTrigger>
+                 <DialogContent className="bg-black border border-primary/20">
+                   <DialogHeader>
+                     <DialogTitle className="text-primary">Create a Poll</DialogTitle>
+                   </DialogHeader>
+                   <div className="space-y-4">
+                     <div>
+                       <label className="text-xs text-muted-foreground uppercase mb-1 block">Question</label>
+                       <Input
+                         value={pollQuestion}
+                         onChange={(e) => setPollQuestion(e.target.value)}
+                         placeholder="What's your question?"
+                         className="bg-black/40 border-white/10 focus-visible:ring-primary/50"
+                       />
+                     </div>
+                     <div>
+                       <label className="text-xs text-muted-foreground uppercase mb-1 block">Option A</label>
+                       <Input
+                         value={pollOptionA}
+                         onChange={(e) => setPollOptionA(e.target.value)}
+                         placeholder="First option"
+                         className="bg-black/40 border-white/10 focus-visible:ring-primary/50"
+                       />
+                     </div>
+                     <div>
+                       <label className="text-xs text-muted-foreground uppercase mb-1 block">Option B</label>
+                       <Input
+                         value={pollOptionB}
+                         onChange={(e) => setPollOptionB(e.target.value)}
+                         placeholder="Second option"
+                         className="bg-black/40 border-white/10 focus-visible:ring-primary/50"
+                       />
+                     </div>
+                     <Button 
+                       onClick={handleCreatePoll} 
+                       className="w-full bg-primary text-black hover:bg-primary/80"
+                     >
+                       Create Poll
+                     </Button>
+                   </div>
+                 </DialogContent>
+               </Dialog>
              </div>
           </div>
         </div>
