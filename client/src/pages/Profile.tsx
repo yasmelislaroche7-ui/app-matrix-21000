@@ -97,6 +97,83 @@ export default function Profile() {
         </div>
       </div>
 
+      {/* Community & Social Section - Moved Up */}
+      <div className="glass-panel rounded-xl overflow-hidden">
+        <div className="p-6 border-b border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+           <div>
+             <h2 className="text-2xl font-display font-bold flex items-center gap-2">
+               Community Hub <Users className="w-6 h-6 text-primary" />
+             </h2>
+             <p className="text-muted-foreground text-sm">Connect with other WorldSwap users</p>
+           </div>
+           <div className="flex items-center gap-6">
+             <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-primary/20">
+               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_#22c55e]" />
+               <span className="font-mono font-bold text-primary">{onlineUsers.toLocaleString()}</span>
+               <span className="text-xs text-muted-foreground">Online</span>
+             </div>
+             <div className="flex items-center gap-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className={`gap-2 hover:text-green-400 ${hasReacted === 'like' ? 'text-green-400 bg-green-400/10' : ''}`}
+                  onClick={handleLike}
+                >
+                  <ThumbsUp className="w-4 h-4" /> {likes}
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className={`gap-2 hover:text-red-400 ${hasReacted === 'dislike' ? 'text-red-400 bg-red-400/10' : ''}`}
+                  onClick={handleDislike}
+                >
+                  <ThumbsDown className="w-4 h-4" /> {dislikes}
+                </Button>
+             </div>
+           </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 h-[400px]">
+          {/* Chat Area */}
+          <div className="lg:col-span-3 flex flex-col h-full bg-black/20">
+             <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={chatContainerRef}>
+               {messages.map((msg) => (
+                 <div key={msg.id} className={`flex gap-3 ${msg.isCreator ? 'bg-primary/5 border-primary/10' : ''} p-2 rounded-lg max-w-3xl`}>
+                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 
+                     ${msg.isCreator ? 'bg-primary text-black shadow-[0_0_10px_rgba(34,197,94,0.4)]' : 'bg-secondary text-muted-foreground'}`}>
+                     {msg.isCreator ? 'C' : msg.user.substring(0, 1)}
+                   </div>
+                   <div>
+                     <div className="flex items-center gap-2">
+                       <span className={`text-sm font-mono font-bold ${msg.isCreator ? 'text-primary' : 'text-foreground'}`}>
+                         {msg.user}
+                         {msg.isCreator && <Badge variant="outline" className="ml-2 text-[10px] border-primary/30 text-primary h-4 px-1">Creator</Badge>}
+                       </span>
+                       <span className="text-[10px] text-muted-foreground">{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                     </div>
+                     <p className="text-sm text-gray-300 mt-0.5">{msg.text}</p>
+                   </div>
+                 </div>
+               ))}
+             </div>
+             <div className="p-4 border-t border-white/10 bg-black/40">
+               <form onSubmit={handleSendMessage} className="flex gap-2">
+                 <Input 
+                   value={chatMessage}
+                   onChange={(e) => setChatMessage(e.target.value)}
+                   placeholder={isConnected ? "Type a message..." : "Connect wallet to chat"}
+                   className="bg-secondary/20 border-white/10 focus-visible:ring-primary/50"
+                   disabled={!isConnected}
+                 />
+                 <Button type="submit" disabled={!isConnected} className="shadow-none">
+                   <Send className="w-4 h-4" />
+                 </Button>
+               </form>
+             </div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Wallet Connection Card */}
         <Card className="h-full glass-panel border-none">
@@ -216,83 +293,6 @@ export default function Profile() {
             )}
           </CardContent>
         </Card>
-      </div>
-
-      {/* Community & Social Section */}
-      <div className="mt-8 glass-panel rounded-xl overflow-hidden">
-        <div className="p-6 border-b border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-           <div>
-             <h2 className="text-2xl font-display font-bold flex items-center gap-2">
-               Community Hub <Users className="w-6 h-6 text-primary" />
-             </h2>
-             <p className="text-muted-foreground text-sm">Connect with other WorldSwap users</p>
-           </div>
-           <div className="flex items-center gap-6">
-             <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-primary/20">
-               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_#22c55e]" />
-               <span className="font-mono font-bold text-primary">{onlineUsers.toLocaleString()}</span>
-               <span className="text-xs text-muted-foreground">Online</span>
-             </div>
-             <div className="flex items-center gap-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className={`gap-2 hover:text-green-400 ${hasReacted === 'like' ? 'text-green-400 bg-green-400/10' : ''}`}
-                  onClick={handleLike}
-                >
-                  <ThumbsUp className="w-4 h-4" /> {likes}
-                </Button>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className={`gap-2 hover:text-red-400 ${hasReacted === 'dislike' ? 'text-red-400 bg-red-400/10' : ''}`}
-                  onClick={handleDislike}
-                >
-                  <ThumbsDown className="w-4 h-4" /> {dislikes}
-                </Button>
-             </div>
-           </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 h-[400px]">
-          {/* Chat Area */}
-          <div className="lg:col-span-3 flex flex-col h-full bg-black/20">
-             <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={chatContainerRef}>
-               {messages.map((msg) => (
-                 <div key={msg.id} className={`flex gap-3 ${msg.isCreator ? 'bg-primary/5 border-primary/10' : ''} p-2 rounded-lg max-w-3xl`}>
-                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 
-                     ${msg.isCreator ? 'bg-primary text-black shadow-[0_0_10px_rgba(34,197,94,0.4)]' : 'bg-secondary text-muted-foreground'}`}>
-                     {msg.isCreator ? 'C' : msg.user.substring(0, 1)}
-                   </div>
-                   <div>
-                     <div className="flex items-center gap-2">
-                       <span className={`text-sm font-mono font-bold ${msg.isCreator ? 'text-primary' : 'text-foreground'}`}>
-                         {msg.user}
-                         {msg.isCreator && <Badge variant="outline" className="ml-2 text-[10px] border-primary/30 text-primary h-4 px-1">Creator</Badge>}
-                       </span>
-                       <span className="text-[10px] text-muted-foreground">{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                     </div>
-                     <p className="text-sm text-gray-300 mt-0.5">{msg.text}</p>
-                   </div>
-                 </div>
-               ))}
-             </div>
-             <div className="p-4 border-t border-white/10 bg-black/40">
-               <form onSubmit={handleSendMessage} className="flex gap-2">
-                 <Input 
-                   value={chatMessage}
-                   onChange={(e) => setChatMessage(e.target.value)}
-                   placeholder={isConnected ? "Type a message..." : "Connect wallet to chat"}
-                   className="bg-secondary/20 border-white/10 focus-visible:ring-primary/50"
-                   disabled={!isConnected}
-                 />
-                 <Button type="submit" disabled={!isConnected} className="shadow-none">
-                   <Send className="w-4 h-4" />
-                 </Button>
-               </form>
-             </div>
-          </div>
-        </div>
       </div>
     </div>
   );
