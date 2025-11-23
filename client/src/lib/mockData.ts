@@ -10,6 +10,10 @@ export interface PoolData {
   price: string;
   currentPrice: number;
   unclaimedFees: string;
+  userDeposit: string;
+  depositInToken0: string;
+  depositInToken1: string;
+  feesBreakdown: { deposit: string; swap: string; reward: string };
   chartData: { time: string; open: number; high: number; low: number; close: number }[];
 }
 
@@ -25,6 +29,10 @@ export const POOLS: Record<string, PoolData> = {
     price: "4.82 USDC",
     currentPrice: 4.82,
     unclaimedFees: "$12.45",
+    userDeposit: "$1,002.41",
+    depositInToken0: "100.5 WLD",
+    depositInToken1: "500.00 USDC",
+    feesBreakdown: { deposit: "$10.02", swap: "$5.01", reward: "$12.45" },
     chartData: [
       { time: "00:00", open: 4.5, high: 4.65, low: 4.45, close: 4.6 },
       { time: "04:00", open: 4.6, high: 4.75, low: 4.55, close: 4.68 },
@@ -46,6 +54,10 @@ export const POOLS: Record<string, PoolData> = {
     price: "0.42 WLD",
     currentPrice: 0.42,
     unclaimedFees: "4.2 WLD",
+    userDeposit: "$835.50",
+    depositInToken0: "250.0 SUSHI",
+    depositInToken1: "85.5 WLD",
+    feesBreakdown: { deposit: "$8.36", swap: "$4.18", reward: "$4.20" },
     chartData: [
       { time: "00:00", open: 0.38, high: 0.395, low: 0.375, close: 0.39 },
       { time: "04:00", open: 0.39, high: 0.405, low: 0.385, close: 0.4 },
@@ -67,6 +79,10 @@ export const POOLS: Record<string, PoolData> = {
     price: "1.52 USDC",
     currentPrice: 1.52,
     unclaimedFees: "12.5 USDC",
+    userDeposit: "$1,954.40",
+    depositInToken0: "520.0 SUSHI",
+    depositInToken1: "850.00 USDC",
+    feesBreakdown: { deposit: "$19.54", swap: "$9.77", reward: "$12.50" },
     chartData: [
       { time: "00:00", open: 1.45, high: 1.48, low: 1.42, close: 1.46 },
       { time: "04:00", open: 1.46, high: 1.52, low: 1.45, close: 1.48 },

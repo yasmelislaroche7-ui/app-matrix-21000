@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowDown, TrendingUp, Activity, Wallet, Info, Plus, Minus, Sparkles, Settings2, AlertCircle, Loader2, Check } from "lucide-react";
+import { ArrowDown, TrendingUp, Activity, Wallet, Info, Plus, Minus, Sparkles, Settings2, AlertCircle, Loader2, Check, Percent } from "lucide-react";
 import { ComposedChart, Bar, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -136,6 +136,44 @@ export default function Pool() {
         </Button>
       </div>
 
+      {/* USER DEPOSIT CARD - PROMINENT */}
+      <Card className="border-2 border-primary/50 bg-gradient-to-br from-primary/10 to-background relative overflow-hidden shadow-[0_0_30px_rgba(34,197,94,0.2)]">
+        <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
+          <Wallet className="w-32 h-32 text-primary" />
+        </div>
+        <CardContent className="p-8 relative z-10">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2 font-bold">Your Total Deposit in This Pool</p>
+              <p className="text-5xl font-mono font-bold text-primary glow-text mb-4">{pool.userDeposit}</p>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="bg-black/40 p-3 rounded-lg border border-primary/20">
+                  <p className="text-muted-foreground text-xs mb-1">Token 0</p>
+                  <p className="font-mono text-foreground">{pool.depositInToken0}</p>
+                </div>
+                <div className="bg-black/40 p-3 rounded-lg border border-primary/20">
+                  <p className="text-muted-foreground text-xs mb-1">Token 1</p>
+                  <p className="font-mono text-foreground">{pool.depositInToken1}</p>
+                </div>
+              </div>
+            </div>
+            <div className="w-full md:w-auto flex flex-col gap-3">
+              <Link href="/positions">
+                <Button 
+                  size="lg" 
+                  className="w-full bg-primary text-black hover:bg-primary/80 font-bold shadow-[0_0_15px_rgba(34,197,94,0.3)] hover:shadow-[0_0_25px_rgba(34,197,94,0.5)] transition-all active:scale-95 uppercase tracking-wider"
+                  data-testid="button-manage-positions"
+                >
+                  <TrendingUp className="w-5 h-5 mr-2" />
+                  Manage Position
+                </Button>
+              </Link>
+              <p className="text-xs text-muted-foreground text-center">View your open liquidity</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Stats & Chart */}
         <div className="lg:col-span-2 space-y-6">
@@ -230,38 +268,131 @@ export default function Pool() {
             </CardContent>
           </Card>
 
-          {/* Unclaimed Fees Section */}
-          <Card className="bg-gradient-to-br from-secondary/50 to-background border border-primary/20 relative overflow-hidden group hover:border-primary/40 transition-all duration-500">
-             <div className="absolute top-0 right-0 p-3 opacity-20 pointer-events-none group-hover:opacity-30 transition-opacity duration-500">
-               <Sparkles className="w-24 h-24 text-primary animate-pulse" />
-             </div>
-            <CardContent className="p-6 flex items-center justify-between relative z-10">
-              <div>
-                 <h3 className="font-display font-semibold text-lg flex items-center gap-2 text-primary">
-                   <Sparkles className="w-4 h-4" /> Unclaimed Fees
-                 </h3>
-                 <p className="text-muted-foreground text-sm mt-1">
-                   Rewards earned from your liquidity positions.
-                 </p>
-              </div>
-              <div className="text-right">
-                 <p className="text-2xl font-mono font-bold text-foreground mb-2">{pool.unclaimedFees}</p>
-                 <Button 
-                    size="sm" 
-                    onClick={handleCollectRewards}
-                    disabled={isCollecting}
-                    className="bg-primary text-black hover:bg-primary/80 font-bold shadow-[0_0_10px_rgba(34,197,94,0.3)] hover:shadow-[0_0_20px_rgba(34,197,94,0.5)] transition-all active:scale-95"
-                  >
-                    {isCollecting ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Check className="w-4 h-4 mr-1" />}
-                    {isCollecting ? "Collecting..." : "Collect Rewards"}
-                 </Button>
+          {/* Fees & Rewards Section */}
+          <div className="space-y-4">
+            {/* Unclaimed Rewards Card */}
+            <Card className="bg-gradient-to-br from-primary/15 to-background border-2 border-primary/40 relative overflow-hidden group hover:border-primary/60 transition-all duration-500 shadow-[0_0_20px_rgba(34,197,94,0.15)]">
+               <div className="absolute top-0 right-0 p-3 opacity-15 pointer-events-none group-hover:opacity-25 transition-opacity duration-500">
+                 <Sparkles className="w-24 h-24 text-primary animate-pulse" />
+               </div>
+              <CardContent className="p-6 relative z-10">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-display font-semibold text-lg flex items-center gap-2 text-primary">
+                    <Sparkles className="w-5 h-5" /> Unclaimed Rewards
+                  </h3>
+                  <Button 
+                     size="sm" 
+                     onClick={handleCollectRewards}
+                     disabled={isCollecting}
+                     className="bg-primary text-black hover:bg-primary/80 font-bold shadow-[0_0_10px_rgba(34,197,94,0.3)] hover:shadow-[0_0_20px_rgba(34,197,94,0.5)] transition-all active:scale-95"
+                     data-testid="button-collect-rewards"
+                   >
+                     {isCollecting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
+                     {isCollecting ? "Collecting..." : "Claim"}
+                   </Button>
+                </div>
+                <p className="text-3xl font-mono font-bold text-foreground mb-4 glow-text">{pool.unclaimedFees}</p>
+                <p className="text-xs text-muted-foreground">Fees earned from your active liquidity position</p>
+              </CardContent>
+            </Card>
+
+            {/* Fees Breakdown Card */}
+            <Card className="border border-primary/20 bg-black/20 relative overflow-hidden group hover:border-primary/30 transition-all duration-300">
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Percent className="w-4 h-4 text-primary" />
+                  Fee Breakdown
+                </CardTitle>
+                <CardDescription className="text-xs">Commission structure for your activities</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="bg-black/40 border border-primary/20 p-3 rounded-lg">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Plus className="w-3 h-3 text-primary" />
+                      <p className="text-xs text-muted-foreground uppercase">Deposit Fee</p>
+                    </div>
+                    <p className="font-mono text-sm font-bold text-foreground">{pool.feesBreakdown.deposit}</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">1% commission</p>
+                  </div>
+                  <div className="bg-black/40 border border-primary/20 p-3 rounded-lg">
+                    <div className="flex items-center gap-2 mb-2">
+                      <ArrowDown className="w-3 h-3 text-primary" />
+                      <p className="text-xs text-muted-foreground uppercase">Swap Fee</p>
+                    </div>
+                    <p className="font-mono text-sm font-bold text-foreground">{pool.feesBreakdown.swap}</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">1% commission</p>
+                  </div>
+                  <div className="bg-black/40 border border-primary/20 p-3 rounded-lg">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Sparkles className="w-3 h-3 text-primary" />
+                      <p className="text-xs text-muted-foreground uppercase">Reward Fee</p>
+                    </div>
+                    <p className="font-mono text-sm font-bold text-foreground">{pool.feesBreakdown.reward}</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">2% commission</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Right Column: Tabs for Swap / Liquidity + Fund Locations */}
+        <div className="space-y-6">
+          {/* Fund Locations Card */}
+          <Card className="border border-primary/30 bg-gradient-to-br from-primary/5 to-black/20 hover:border-primary/50 transition-all duration-300">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Info className="w-4 h-4 text-primary" />
+                Fund Locations
+              </CardTitle>
+              <CardDescription className="text-xs">Where your capital is allocated</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Link href="/pool/1">
+                <div className="bg-black/40 border border-primary/20 p-3 rounded-lg hover:border-primary/40 cursor-pointer transition-all group">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">⚫💲</span>
+                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">WLD / USDC</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground">$1,002.41</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">100.5 WLD + 500 USDC</p>
+                </div>
+              </Link>
+              <Link href="/pool/2">
+                <div className="bg-black/40 border border-primary/20 p-3 rounded-lg hover:border-primary/40 cursor-pointer transition-all group">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">🍣⚫</span>
+                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">SUSHI / WLD</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground">$835.50</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">250 SUSHI + 85.5 WLD</p>
+                </div>
+              </Link>
+              <Link href="/pool/3">
+                <div className="bg-black/40 border border-primary/20 p-3 rounded-lg hover:border-primary/40 cursor-pointer transition-all group">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">🍣💲</span>
+                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">SUSHI / USDC</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground">$1,954.40</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">520 SUSHI + 850 USDC</p>
+                </div>
+              </Link>
+              <div className="bg-primary/5 border border-primary/20 p-3 rounded-lg mt-4 pt-3 border-t-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground uppercase font-bold">Total Invested</p>
+                  <p className="font-mono font-bold text-primary">$3,792.31</p>
+                </div>
               </div>
             </CardContent>
           </Card>
-        </div>
-
-        {/* Right Column: Tabs for Swap / Liquidity */}
-        <div className="space-y-6">
           <Tabs defaultValue="swap" className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-4 bg-secondary/50 p-1 rounded-lg border border-white/5">
               <TabsTrigger value="swap" className="data-[state=active]:bg-primary data-[state=active]:text-black font-medium data-[state=active]:shadow-[0_0_10px_rgba(34,197,94,0.3)] transition-all duration-300">Swap</TabsTrigger>
