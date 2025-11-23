@@ -15,6 +15,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/pool/2", icon: ArrowRightLeft, label: "SUSHI/WLD" },
     { href: "/pool/3", icon: ArrowRightLeft, label: "SUSHI/USDC" },
     { href: "/positions", icon: Layers, label: "Positions", alert: true },
+    { href: "/contracts", icon: Code2, label: "Contracts" },
     { href: "/chat", icon: MessageCircle, label: "Chat" },
     { href: "/profile", icon: UserCircle, label: "Profile" },
     ...(isOwner ? [{ href: "/emergency", icon: Shield, label: "Emergency", emergency: true }] : []),
