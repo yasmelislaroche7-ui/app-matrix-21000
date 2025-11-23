@@ -140,9 +140,11 @@ export default function OpenPositions() {
     setTimeout(() => {
       if (position) {
         const feesAmount = parseFloat(position.feesAccumulated);
-        // Calculate 2% commission on rewards
-        const commissionAmount = feesAmount * 0.02;
-        const netAmount = feesAmount - commissionAmount;
+        // Split fees equally between both tokens
+        const feeEachToken = feesAmount / 2;
+        // Calculate 2% commission on each token's fees
+        const commission0 = (feeEachToken * 0.02).toFixed(4);
+        const commission1 = (feeEachToken * 0.02).toFixed(4);
         
         setPositions(positions.map(p => 
           p.id === positionId 
@@ -152,11 +154,20 @@ export default function OpenPositions() {
       }
       setClaimingId(null);
       
-      toast({
-        title: "Rewards Claimed",
-        description: position ? `Claimed ${position.feesAccumulated} · Commission (2%): ${(parseFloat(position.feesAccumulated) * 0.02).toFixed(2)}` : "Rewards claimed successfully",
-        className: "border-primary/50 bg-black/90 text-white"
-      });
+      if (position) {
+        const feesAmount = parseFloat(position.feesAccumulated);
+        const feeEachToken = feesAmount / 2;
+        const commission0 = (feeEachToken * 0.02).toFixed(4);
+        const commission1 = (feeEachToken * 0.02).toFixed(4);
+        const claimed0 = (feeEachToken - parseFloat(commission0)).toFixed(4);
+        const claimed1 = (feeEachToken - parseFloat(commission1)).toFixed(4);
+        
+        toast({
+          title: "Rewards Claimed",
+          description: `Claimed ${claimed0} ${position.token0Symbol} + ${claimed1} ${position.token1Symbol} • Commission (2% each): ${commission0} + ${commission1}`,
+          className: "border-primary/50 bg-black/90 text-white"
+        });
+      }
     }, 1500);
   };
 
@@ -355,7 +366,7 @@ export default function OpenPositions() {
                     </>
                   ) : (
                     <>
-                      <TrendingUp className="w-4 h-4 mr-2" /> Claim Rewards ({position.feesAccumulated})
+                      <TrendingUp className="w-4 h-4 mr-2" /> Claim Both Tokens • {(parseFloat(position.feesAccumulated) / 2).toFixed(4)} {position.token0Symbol} + {(parseFloat(position.feesAccumulated) / 2).toFixed(4)} {position.token1Symbol}
                     </>
                   )}
                 </Button>

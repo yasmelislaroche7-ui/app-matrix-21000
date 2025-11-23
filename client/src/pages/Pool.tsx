@@ -51,14 +51,17 @@ export default function Pool() {
       return;
     }
     setIsSwapping(true);
-    // Simulate network transaction
+    // Calculate commission on both tokens
+    const commission0 = (parseFloat(amount0) * 0.01).toFixed(4);
+    const commission1 = (parseFloat(amount1 || "0") * 0.01).toFixed(4);
+    
     setTimeout(() => {
       setIsSwapping(false);
       setAmount0("");
       setAmount1("");
       toast({
         title: "Swap Successful",
-        description: `Swapped ${amount0} ${pool.token0.symbol} for ${amount1 || "tokens"} (1% commission applied)`,
+        description: `Swapped ${amount0} ${pool.token0.symbol} for ${amount1 || "tokens"} • Commission (1% each): ${commission0} ${pool.token0.symbol} + ${commission1} ${pool.token1.symbol}`,
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 2000);
@@ -75,13 +78,17 @@ export default function Pool() {
       return;
     }
     setIsAddingLiquidity(true);
+    // Calculate commission on both tokens
+    const commission0 = (parseFloat(depositAmount0 || "0") * 0.01).toFixed(4);
+    const commission1 = (parseFloat(depositAmount1 || "0") * 0.01).toFixed(4);
+    
     setTimeout(() => {
       setIsAddingLiquidity(false);
       setDepositAmount0("");
       setDepositAmount1("");
       toast({
         title: "Liquidity Added",
-        description: "Position created successfully in V3 pool (1% commission applied)",
+        description: `Position created successfully • Commission (1% each): ${commission0} ${pool.token0.symbol} + ${commission1} ${pool.token1.symbol}`,
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 2500);
@@ -97,11 +104,17 @@ export default function Pool() {
       return;
     }
     setIsCollecting(true);
+    // Calculate 2% commission on both tokens' fees
+    const feeAmount = parseFloat(pool.unclaimedFees) || 0;
+    const feeEachToken = feeAmount / 2;
+    const commission0 = (feeEachToken * 0.02).toFixed(4);
+    const commission1 = (feeEachToken * 0.02).toFixed(4);
+    
     setTimeout(() => {
       setIsCollecting(false);
       toast({
         title: "Rewards Collected",
-        description: `${pool.unclaimedFees} sent to your wallet (2% commission applied)`,
+        description: `Claimed ${(feeEachToken - parseFloat(commission0)).toFixed(4)} ${pool.token0.symbol} + ${(feeEachToken - parseFloat(commission1)).toFixed(4)} ${pool.token1.symbol} • Commission (2% each): ${commission0} + ${commission1}`,
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 1500);

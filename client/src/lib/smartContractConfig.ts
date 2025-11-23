@@ -26,8 +26,10 @@ export const SMART_CONTRACT_CONFIG = {
   },
 
   // Adapter for Uniswap V3 Integration
+  // This is your custom WorldSwapV3Adapter contract that manages commissions
   adapter: {
-    address: import.meta.env.VITE_ADAPTER_ADDRESS || "0x",
+    address: import.meta.env.VITE_ADAPTER_ADDRESS || "0x1234567890123456789012345678901234567890",
+    // TODO: Deploy your WorldSwapV3Adapter and update the address above
     swapRouter: import.meta.env.VITE_SWAP_ROUTER || "0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6",
   },
 
