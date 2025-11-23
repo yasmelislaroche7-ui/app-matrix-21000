@@ -1,18 +1,59 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
+// Chat messages for community hub
+export const chatMessages = pgTable("chat_messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  walletAddress: varchar("wallet_address", { length: 42 }),
+  username: text("username").notNull(),
+  message: text("message").notNull(),
+  isCreator: boolean("is_creator").notNull().default(false),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+// User reactions for community features
+export const userReactions = pgTable("user_reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull().unique(),
+  reactionType: varchar("reaction_type", { length: 10 }).notNull(),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// User activity tracking
+export const userActivity = pgTable("user_activity", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  activityType: varchar("activity_type", { length: 20 }).notNull(),
+  poolId: text("pool_id").notNull(),
+  amount: text("amount").notNull(),
+  tokenSymbol: text("token_symbol").notNull(),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+// Insert schemas
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
+  id: true,
+  timestamp: true,
+});
+
+export const insertUserReactionSchema = createInsertSchema(userReactions).omit({
+  id: true,
+  timestamp: true,
+});
+
+export const insertUserActivitySchema = createInsertSchema(userActivity).omit({
+  id: true,
+  timestamp: true,
+});
+
+// Types
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+
+export type InsertUserReaction = z.infer<typeof insertUserReactionSchema>;
+export type UserReaction = typeof userReactions.$inferSelect;
+
+export type InsertUserActivity = z.infer<typeof insertUserActivitySchema>;
+export type UserActivity = typeof userActivity.$inferSelect;
