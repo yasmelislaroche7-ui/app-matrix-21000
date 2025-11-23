@@ -8,7 +8,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/pool/1", icon: LayoutDashboard, label: "WLD/USDC" },
     { href: "/pool/2", icon: ArrowRightLeft, label: "SUSHI/WLD" },
-    { href: "/pool/3", icon: ArrowRightLeft, label: "WLD/GOLD" },
+    { href: "/pool/3", icon: ArrowRightLeft, label: "SUSHI/USDC" },
     { href: "/profile", icon: UserCircle, label: "Profile" },
   ];
 

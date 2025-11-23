@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send } from "lucide-react";
+import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import orbTexture from "@assets/generated_images/abstract_digital_iris_orb_texture.png";
 
@@ -81,14 +81,14 @@ export default function Profile() {
 
   return (
     <div className="space-y-8 pb-12">
-      <div className="relative overflow-hidden rounded-2xl bg-black text-white min-h-[200px] flex items-center p-8 md:p-12">
-        <div className="absolute inset-0 z-0 opacity-50">
+      <div className="relative overflow-hidden rounded-2xl bg-black text-white min-h-[200px] flex items-center p-8 md:p-12 border border-white/10 shadow-[0_0_50px_rgba(0,255,0,0.1)]">
+        <div className="absolute inset-0 z-0 opacity-40">
           <img src={orbTexture} alt="World ID Background" className="w-full h-full object-cover" />
         </div>
         <div className="absolute inset-0 bg-linear-to-r from-black via-black/80 to-transparent z-0" />
         
         <div className="relative z-10 space-y-2">
-          <h1 className="text-3xl md:text-4xl font-display font-bold tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-display font-bold tracking-tight text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">
             World ID Profile
           </h1>
           <p className="text-gray-300 max-w-md">
@@ -97,18 +97,18 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Community & Social Section - Moved Up */}
-      <div className="glass-panel rounded-xl overflow-hidden">
+      {/* Community & Social Section */}
+      <div className="glass-panel rounded-xl overflow-hidden border border-primary/20 shadow-[0_0_20px_rgba(0,255,0,0.05)]">
         <div className="p-6 border-b border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
            <div>
-             <h2 className="text-2xl font-display font-bold flex items-center gap-2">
-               Community Hub <Users className="w-6 h-6 text-primary" />
+             <h2 className="text-2xl font-display font-bold flex items-center gap-2 text-primary">
+               Community Hub <Users className="w-6 h-6" />
              </h2>
              <p className="text-muted-foreground text-sm">Connect with other WorldSwap users</p>
            </div>
            <div className="flex items-center gap-6">
-             <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-primary/20">
-               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_#22c55e]" />
+             <div className="flex items-center gap-2 bg-black/60 px-3 py-1.5 rounded-full border border-primary/30">
+               <div className="w-2 h-2 bg-primary rounded-full animate-pulse shadow-[0_0_8px_#22c55e]" />
                <span className="font-mono font-bold text-primary">{onlineUsers.toLocaleString()}</span>
                <span className="text-xs text-muted-foreground">Online</span>
              </div>
@@ -116,7 +116,7 @@ export default function Profile() {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className={`gap-2 hover:text-green-400 ${hasReacted === 'like' ? 'text-green-400 bg-green-400/10' : ''}`}
+                  className={`gap-2 hover:text-green-400 hover:bg-green-400/10 transition-all ${hasReacted === 'like' ? 'text-green-400 bg-green-400/10' : ''}`}
                   onClick={handleLike}
                 >
                   <ThumbsUp className="w-4 h-4" /> {likes}
@@ -124,7 +124,7 @@ export default function Profile() {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className={`gap-2 hover:text-red-400 ${hasReacted === 'dislike' ? 'text-red-400 bg-red-400/10' : ''}`}
+                  className={`gap-2 hover:text-red-400 hover:bg-red-400/10 transition-all ${hasReacted === 'dislike' ? 'text-red-400 bg-red-400/10' : ''}`}
                   onClick={handleDislike}
                 >
                   <ThumbsDown className="w-4 h-4" /> {dislikes}
@@ -135,10 +135,10 @@ export default function Profile() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 h-[400px]">
           {/* Chat Area */}
-          <div className="lg:col-span-3 flex flex-col h-full bg-black/20">
-             <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={chatContainerRef}>
+          <div className="lg:col-span-3 flex flex-col h-full bg-black/40">
+             <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent" ref={chatContainerRef}>
                {messages.map((msg) => (
-                 <div key={msg.id} className={`flex gap-3 ${msg.isCreator ? 'bg-primary/5 border-primary/10' : ''} p-2 rounded-lg max-w-3xl`}>
+                 <div key={msg.id} className={`flex gap-3 ${msg.isCreator ? 'bg-primary/10 border border-primary/20' : ''} p-3 rounded-lg max-w-3xl backdrop-blur-sm`}>
                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 
                      ${msg.isCreator ? 'bg-primary text-black shadow-[0_0_10px_rgba(34,197,94,0.4)]' : 'bg-secondary text-muted-foreground'}`}>
                      {msg.isCreator ? 'C' : msg.user.substring(0, 1)}
@@ -147,7 +147,7 @@ export default function Profile() {
                      <div className="flex items-center gap-2">
                        <span className={`text-sm font-mono font-bold ${msg.isCreator ? 'text-primary' : 'text-foreground'}`}>
                          {msg.user}
-                         {msg.isCreator && <Badge variant="outline" className="ml-2 text-[10px] border-primary/30 text-primary h-4 px-1">Creator</Badge>}
+                         {msg.isCreator && <Badge variant="outline" className="ml-2 text-[10px] border-primary/30 text-primary h-4 px-1 bg-primary/5">Creator</Badge>}
                        </span>
                        <span className="text-[10px] text-muted-foreground">{new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                      </div>
@@ -156,16 +156,16 @@ export default function Profile() {
                  </div>
                ))}
              </div>
-             <div className="p-4 border-t border-white/10 bg-black/40">
+             <div className="p-4 border-t border-white/10 bg-black/60 backdrop-blur-md">
                <form onSubmit={handleSendMessage} className="flex gap-2">
                  <Input 
                    value={chatMessage}
                    onChange={(e) => setChatMessage(e.target.value)}
                    placeholder={isConnected ? "Type a message..." : "Connect wallet to chat"}
-                   className="bg-secondary/20 border-white/10 focus-visible:ring-primary/50"
+                   className="bg-black/40 border-white/10 focus-visible:ring-primary/50 text-white placeholder:text-white/30"
                    disabled={!isConnected}
                  />
-                 <Button type="submit" disabled={!isConnected} className="shadow-none">
+                 <Button type="submit" disabled={!isConnected} className="shadow-none bg-primary text-black hover:bg-primary/80">
                    <Send className="w-4 h-4" />
                  </Button>
                </form>
@@ -173,13 +173,59 @@ export default function Profile() {
           </div>
         </div>
       </div>
+      
+      {/* Activity Stats Section (New) */}
+      <div className="glass-panel rounded-xl p-6 border border-primary/20 shadow-[0_0_20px_rgba(0,255,0,0.05)]">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-display font-bold text-primary flex items-center gap-2">
+            <TrendingUp className="w-5 h-5" /> Pool Activity
+          </h3>
+          <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5">Live V3 Stats</Badge>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-black/40 p-4 rounded-lg border border-white/5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground uppercase">My Deposits</span>
+              <ArrowUpRight className="w-4 h-4 text-green-500" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-white">
+              {isConnected ? "$1,240.50" : "$0.00"}
+            </div>
+            <div className="text-xs text-green-500 mt-1">+2.4% this week</div>
+          </div>
+          
+          <div className="bg-black/40 p-4 rounded-lg border border-white/5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground uppercase">My Withdrawals</span>
+              <ArrowDownLeft className="w-4 h-4 text-red-500" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-white">
+              {isConnected ? "$450.00" : "$0.00"}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">Last: 2 days ago</div>
+          </div>
+          
+          <div className="bg-black/40 p-4 rounded-lg border border-white/5 relative overflow-hidden">
+             <div className="absolute inset-0 bg-primary/5 z-0" />
+            <div className="flex items-center justify-between mb-2 relative z-10">
+              <span className="text-xs text-muted-foreground uppercase">Total V3 Deposits</span>
+              <Users className="w-4 h-4 text-primary" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-primary relative z-10">
+              $65,921,402
+            </div>
+            <div className="text-xs text-primary/70 mt-1 relative z-10">Global Liquidity</div>
+          </div>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Wallet Connection Card */}
-        <Card className="h-full glass-panel border-none">
+        <Card className="h-full glass-panel border-none shadow-lg">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle>Wallet Status</CardTitle>
+              <CardTitle className="text-primary">Wallet Status</CardTitle>
               <Wallet className="w-5 h-5 text-primary" />
             </div>
             <CardDescription>Connect your World App wallet</CardDescription>
@@ -187,46 +233,46 @@ export default function Profile() {
           <CardContent className="space-y-6">
             {!isConnected ? (
               <div className="text-center py-8 space-y-4">
-                <div className="w-16 h-16 bg-secondary/50 rounded-full flex items-center justify-center mx-auto border border-primary/20">
-                  <Wallet className="w-8 h-8 text-muted-foreground" />
+                <div className="w-16 h-16 bg-black/50 rounded-full flex items-center justify-center mx-auto border border-primary/30 shadow-[0_0_20px_rgba(34,197,94,0.2)]">
+                  <Wallet className="w-8 h-8 text-primary" />
                 </div>
                 <p className="text-muted-foreground">No wallet connected</p>
-                <Button onClick={handleConnect} className="w-full md:w-auto" size="lg">
+                <Button onClick={handleConnect} className="w-full md:w-auto bg-white text-black hover:bg-gray-200 font-bold" size="lg">
                   Connect World App
                 </Button>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-secondary/30 rounded-lg border border-primary/20">
+                <div className="flex items-center justify-between p-4 bg-black/40 rounded-lg border border-primary/20 shadow-inner">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-primary text-black rounded-full flex items-center justify-center font-bold shadow-lg shadow-primary/20">
                       W
                     </div>
                     <div>
-                      <p className="font-mono font-medium">0x3f...9a21</p>
+                      <p className="font-mono font-medium text-white">0x3f...9a21</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
                         World Chain <span className="w-1.5 h-1.5 bg-green-500 rounded-full inline-block ml-1 shadow-[0_0_5px_#22c55e]" />
                       </p>
                     </div>
                   </div>
-                  <Button variant="ghost" size="icon">
-                    <Copy className="w-4 h-4" />
+                  <Button variant="ghost" size="icon" className="hover:bg-white/5">
+                    <Copy className="w-4 h-4 text-white" />
                   </Button>
                 </div>
                 
                 <div className="space-y-2">
-                  <p className="text-sm font-medium">Assets</p>
-                  <div className="flex justify-between items-center p-3 hover:bg-secondary/30 rounded-md transition-colors border border-transparent hover:border-primary/10">
+                  <p className="text-sm font-medium text-primary">Assets</p>
+                  <div className="flex justify-between items-center p-3 hover:bg-white/5 rounded-md transition-colors border border-transparent hover:border-primary/10">
                     <span className="flex items-center gap-2"><span className="text-lg">⚫</span> WLD</span>
-                    <span className="font-mono">245.50</span>
+                    <span className="font-mono text-white">245.50</span>
                   </div>
-                  <div className="flex justify-between items-center p-3 hover:bg-secondary/30 rounded-md transition-colors border border-transparent hover:border-primary/10">
+                  <div className="flex justify-between items-center p-3 hover:bg-white/5 rounded-md transition-colors border border-transparent hover:border-primary/10">
                     <span className="flex items-center gap-2"><span className="text-lg">Ξ</span> ETH</span>
-                    <span className="font-mono">1.42</span>
+                    <span className="font-mono text-white">1.42</span>
                   </div>
-                  <div className="flex justify-between items-center p-3 hover:bg-secondary/30 rounded-md transition-colors border border-transparent hover:border-primary/10">
+                  <div className="flex justify-between items-center p-3 hover:bg-white/5 rounded-md transition-colors border border-transparent hover:border-primary/10">
                     <span className="flex items-center gap-2"><span className="text-lg">💲</span> USDC</span>
-                    <span className="font-mono">1,240.00</span>
+                    <span className="font-mono text-white">1,240.00</span>
                   </div>
                 </div>
               </div>
@@ -235,17 +281,17 @@ export default function Profile() {
         </Card>
 
         {/* World ID Verification Card */}
-        <Card className="h-full glass-panel border-none overflow-hidden relative">
+        <Card className="h-full glass-panel border-none overflow-hidden relative shadow-lg">
            {isVerified && (
-             <div className="absolute top-0 right-0 p-4">
-               <div className="bg-green-500/10 text-green-500 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 uppercase tracking-wider border border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.2)]">
+             <div className="absolute top-0 right-0 p-4 z-20">
+               <div className="bg-green-500/10 text-green-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 uppercase tracking-wider border border-green-500/30 shadow-[0_0_15px_rgba(34,197,94,0.3)] backdrop-blur-md">
                  Verified <CheckCircle2 className="w-3 h-3" />
                </div>
              </div>
            )}
           <CardHeader>
              <div className="flex items-center justify-between">
-              <CardTitle>Human Verification</CardTitle>
+              <CardTitle className="text-primary">Human Verification</CardTitle>
               <ShieldCheck className="w-5 h-5 text-primary" />
             </div>
             <CardDescription>Verify with World ID to unlock perks</CardDescription>
@@ -258,7 +304,7 @@ export default function Profile() {
             ) : isVerified ? (
               <div className="space-y-6">
                 <div className="flex flex-col items-center justify-center py-6 text-center">
-                  <div className="w-20 h-20 bg-primary text-black rounded-full flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(34,197,94,0.4)]">
+                  <div className="w-20 h-20 bg-primary text-black rounded-full flex items-center justify-center mb-4 shadow-[0_0_30px_rgba(34,197,94,0.5)] animate-pulse">
                     <ShieldCheck className="w-10 h-10" />
                   </div>
                   <h3 className="text-xl font-bold text-primary">Verified Human</h3>
@@ -266,17 +312,17 @@ export default function Profile() {
                 </div>
                 
                 <div className="space-y-3">
-                  <div className="p-3 bg-secondary/30 rounded-lg border border-primary/20 flex items-center gap-3">
+                  <div className="p-3 bg-black/30 rounded-lg border border-primary/20 flex items-center gap-3">
                      <CheckCircle2 className="w-5 h-5 text-primary" />
                      <div className="text-sm">
-                       <p className="font-medium">Gas-free transactions</p>
+                       <p className="font-medium text-white">Gas-free transactions</p>
                        <p className="text-muted-foreground text-xs">Up to 5 per month</p>
                      </div>
                   </div>
-                  <div className="p-3 bg-secondary/30 rounded-lg border border-primary/20 flex items-center gap-3">
+                  <div className="p-3 bg-black/30 rounded-lg border border-primary/20 flex items-center gap-3">
                      <CheckCircle2 className="w-5 h-5 text-primary" />
                      <div className="text-sm">
-                       <p className="font-medium">Priority Support</p>
+                       <p className="font-medium text-white">Priority Support</p>
                      </div>
                   </div>
                 </div>
@@ -286,7 +332,7 @@ export default function Profile() {
                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">
                   Verify that you are a unique human to access gas-free transactions and exclusive pools.
                 </p>
-                <Button onClick={handleVerify} className="w-full md:w-auto shadow-[0_0_15px_rgba(34,197,94,0.3)] hover:shadow-[0_0_25px_rgba(34,197,94,0.5)]" size="lg">
+                <Button onClick={handleVerify} className="w-full md:w-auto bg-primary text-black hover:bg-primary/80 shadow-[0_0_15px_rgba(34,197,94,0.3)] hover:shadow-[0_0_25px_rgba(34,197,94,0.5)] font-bold" size="lg">
                   Verify with World ID
                 </Button>
               </div>
