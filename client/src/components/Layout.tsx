@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, AlertCircle, Code2 } from "lucide-react";
+import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, AlertCircle, Code2, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOutOfRangeAlert } from "@/lib/out-of-range-context";
 import { PriceTicker } from "@/components/PriceTicker";
@@ -7,6 +7,8 @@ import { PriceTicker } from "@/components/PriceTicker";
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { hasAlert } = useOutOfRangeAlert();
+  const ownerWallet = "0xf64631733443d6d3c637fef03de7e24088daf12c";
+  const isOwner = localStorage.getItem("userWallet")?.toLowerCase() === ownerWallet.toLowerCase();
 
   const navItems = [
     { href: "/pool/1", icon: LayoutDashboard, label: "WLD/USDC" },
@@ -14,6 +16,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/pool/3", icon: ArrowRightLeft, label: "SUSHI/USDC" },
     { href: "/positions", icon: Layers, label: "Positions", alert: true },
     { href: "/profile", icon: UserCircle, label: "Profile" },
+    ...(isOwner ? [{ href: "/emergency", icon: Shield, label: "Emergency", emergency: true }] : []),
   ];
 
   return (
@@ -32,14 +35,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {navItems.map((item: any) => {
             const isActive = location === item.href;
             const showAlert = item.alert && hasAlert;
+            const isEmergency = item.emergency;
             return (
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
                     "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer group relative",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-lg"
-                      : "hover:bg-secondary text-muted-foreground hover:text-foreground"
+                      ? isEmergency
+                        ? "bg-red-600/80 text-white shadow-lg shadow-red-600/50"
+                        : "bg-primary text-primary-foreground shadow-lg"
+                      : isEmergency
+                        ? "hover:bg-red-600/20 text-red-400 hover:text-red-300"
+                        : "hover:bg-secondary text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <item.icon className={cn("w-5 h-5", isActive ? "stroke-2" : "stroke-1.5")} />
@@ -48,6 +56,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <div className="ml-auto flex items-center gap-1.5">
                       <AlertCircle className="w-4 h-4 text-red-500 animate-pulse" />
                       <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400">Alert</span>
+                    </div>
+                  )}
+                  {isEmergency && (
+                    <div className="ml-auto">
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-red-500/30 text-red-300">Owner</span>
                     </div>
                   )}
                 </div>
@@ -67,17 +80,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile/Tablet Navigation (Bottom) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card/80 backdrop-blur-lg border-t border-border z-50 pb-safe">
-        <div className="flex justify-around items-center p-2">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card/80 backdrop-blur-lg border-t border-border z-50 pb-safe overflow-x-auto">
+        <div className="flex justify-around items-center p-2 min-w-max md:min-w-0">
           {navItems.map((item: any) => {
             const isActive = location === item.href;
             const showAlert = item.alert && hasAlert;
+            const isEmergency = item.emergency;
             return (
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
                     "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors cursor-pointer relative",
-                    isActive ? "text-primary" : "text-muted-foreground"
+                    isActive 
+                      ? isEmergency
+                        ? "text-red-400"
+                        : "text-primary"
+                      : isEmergency
+                        ? "text-red-400/60"
+                        : "text-muted-foreground"
                   )}
                 >
                   <div className="relative">

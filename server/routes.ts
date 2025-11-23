@@ -315,5 +315,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Emergency Controls - Owner Only
+  const OWNER_WALLET = process.env.VITE_OWNER_WALLET || "0xf64631733443d6d3c637fef03de7e24088daf12c";
+  let contractPaused = false;
+  let pauseHistory: Array<{ timestamp: string; reason: string; action: "pause" | "unpause" }> = [];
+
+  // Get contract status
+  app.get("/api/contract-status", async (req, res) => {
+    try {
+      res.json({
+        isPaused: contractPaused,
+        owner: OWNER_WALLET,
+        lastUpdateTime: pauseHistory.length > 0 ? pauseHistory[pauseHistory.length - 1].timestamp : null
+      });
+    } catch (error) {
+      console.error("Error fetching contract status:", error);
+      res.status(500).json({ error: "Failed to fetch status" });
+    }
+  });
+
+  // Pause contract - Owner only
+  app.post("/api/contract/pause", async (req, res) => {
+    try {
+      const { walletAddress, reason } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can pause contract" });
+      }
+
+      if (!reason || reason.trim() === "") {
+        return res.status(400).json({ error: "Reason is required" });
+      }
+
+      contractPaused = true;
+      const pauseRecord = {
+        timestamp: new Date().toISOString(),
+        reason: reason.trim(),
+        action: "pause" as const
+      };
+      pauseHistory.push(pauseRecord);
+
+      console.log(`🔴 CONTRACT PAUSED - Reason: ${reason}`);
+
+      res.json({
+        success: true,
+        message: "Contract paused successfully",
+        pauseRecord
+      });
+    } catch (error) {
+      console.error("Error pausing contract:", error);
+      res.status(500).json({ error: "Failed to pause contract" });
+    }
+  });
+
+  // Resume contract - Owner only
+  app.post("/api/contract/unpause", async (req, res) => {
+    try {
+      const { walletAddress, reason } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can resume contract" });
+      }
+
+      if (!reason || reason.trim() === "") {
+        return res.status(400).json({ error: "Reason is required" });
+      }
+
+      contractPaused = false;
+      const resumeRecord = {
+        timestamp: new Date().toISOString(),
+        reason: reason.trim(),
+        action: "unpause" as const
+      };
+      pauseHistory.push(resumeRecord);
+
+      console.log(`🟢 CONTRACT RESUMED - Reason: ${reason}`);
+
+      res.json({
+        success: true,
+        message: "Contract resumed successfully",
+        resumeRecord
+      });
+    } catch (error) {
+      console.error("Error resuming contract:", error);
+      res.status(500).json({ error: "Failed to resume contract" });
+    }
+  });
+
+  // Get pause history - Owner only
+  app.get("/api/contract/history", async (req, res) => {
+    try {
+      const { walletAddress } = req.query;
+
+      // Verify owner
+      if (walletAddress && walletAddress.toString().toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can view history" });
+      }
+
+      res.json({
+        isPaused: contractPaused,
+        history: pauseHistory
+      });
+    } catch (error) {
+      console.error("Error fetching history:", error);
+      res.status(500).json({ error: "Failed to fetch history" });
+    }
+  });
+
   return httpServer;
 }
