@@ -236,6 +236,200 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Deposit/Add Liquidity Handler
+  app.post("/api/positions/deposit", async (req, res) => {
+    try {
+      const { walletAddress, poolId, amount0, amount1, tokenSymbol0, tokenSymbol1 } = req.body;
+      
+      if (!walletAddress || !poolId || (!amount0 && !amount1)) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const pair = tokenSymbol0 && tokenSymbol1 ? `${tokenSymbol0}/${tokenSymbol1}` : "UNKNOWN/UNKNOWN";
+      const token0Sym = tokenSymbol0 || "TOKEN0";
+      const token1Sym = tokenSymbol1 || "TOKEN1";
+
+      // Create position
+      const position = await storage.createOpenPosition({
+        walletAddress,
+        poolId,
+        pair,
+        token0Symbol: token0Sym,
+        token1Symbol: token1Sym,
+        minPrice: "0",
+        maxPrice: "0",
+        currentPrice: "0",
+        amount0: parseFloat(amount0 || "0").toFixed(8),
+        amount1: parseFloat(amount1 || "0").toFixed(8),
+        totalValue: (parseFloat(amount0 || "0") + parseFloat(amount1 || "0")).toFixed(8),
+        feeTier: "1.0",
+        feesAccumulated: "0",
+        inRange: true
+      });
+
+      // Log activity
+      await storage.createUserActivity({
+        walletAddress,
+        activityType: 'deposit',
+        amount: (parseFloat(amount0 || "0") + parseFloat(amount1 || "0")).toString(),
+        poolId,
+        tokenSymbol: pair
+      });
+
+      res.status(201).json({
+        success: true,
+        position,
+        commissionApplied: {
+          token0: `${(parseFloat(amount0 || "0") * 0.01).toFixed(4)} (1%)`,
+          token1: `${(parseFloat(amount1 || "0") * 0.01).toFixed(4)} (1%)`
+        }
+      });
+    } catch (error) {
+      console.error("Error creating deposit:", error);
+      res.status(500).json({ error: "Failed to create deposit" });
+    }
+  });
+
+  // Withdraw/Close Position Handler
+  app.post("/api/positions/:positionId/withdraw", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      const { percentage } = req.body;
+
+      const position = await storage.getOpenPosition(positionId);
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+
+      if (percentage === 100) {
+        // Full withdrawal - close position
+        await storage.closeOpenPosition(positionId);
+        
+        // Log activity
+        await storage.createUserActivity({
+          walletAddress: position.walletAddress,
+          activityType: 'withdraw',
+          amount: (parseFloat(position.amount0) + parseFloat(position.amount1)).toString(),
+          poolId: position.poolId,
+          tokenSymbol: 'LP'
+        });
+
+        res.json({
+          success: true,
+          message: "Position closed successfully",
+          withdrawnAmount: (parseFloat(position.amount0) + parseFloat(position.amount1)).toFixed(4)
+        });
+      } else {
+        // Partial withdrawal - update position
+        const withdrawAmount0 = (parseFloat(position.amount0) * percentage / 100).toString();
+        const withdrawAmount1 = (parseFloat(position.amount1) * percentage / 100).toString();
+
+        const updatedPosition = await storage.updateOpenPosition(positionId, {
+          amount0: (parseFloat(position.amount0) - parseFloat(withdrawAmount0)).toString(),
+          amount1: (parseFloat(position.amount1) - parseFloat(withdrawAmount1)).toString()
+        });
+
+        res.json({
+          success: true,
+          message: `Withdrawn ${percentage}% of position`,
+          withdrawnAmount0: withdrawAmount0,
+          withdrawnAmount1: withdrawAmount1,
+          position: updatedPosition
+        });
+      }
+    } catch (error) {
+      console.error("Error processing withdrawal:", error);
+      res.status(500).json({ error: "Failed to process withdrawal" });
+    }
+  });
+
+  // Claim Rewards Handler
+  app.post("/api/positions/:positionId/claim-rewards", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      
+      const position = await storage.getOpenPosition(positionId);
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+
+      const totalFees = parseFloat(position.feesAccumulated);
+      if (totalFees === 0) {
+        return res.status(400).json({ error: "No fees to claim" });
+      }
+
+      // Calculate 2% commission on both tokens' fees
+      const feeEachToken = totalFees / 2;
+      const commission0 = feeEachToken * 0.02;
+      const commission1 = feeEachToken * 0.02;
+      const netFees0 = feeEachToken - commission0;
+      const netFees1 = feeEachToken - commission1;
+
+      // Reset fees
+      await storage.updateOpenPosition(positionId, {
+        feesAccumulated: "0"
+      });
+
+      // Log activity
+      await storage.createUserActivity({
+        walletAddress: position.walletAddress,
+        activityType: 'reward_claim',
+        amount: totalFees.toString(),
+        poolId: position.poolId,
+        tokenSymbol: 'Fees'
+      });
+
+      res.json({
+        success: true,
+        message: "Rewards claimed successfully",
+        claimedFees: {
+          token0: {
+            gross: feeEachToken.toFixed(6),
+            commission: commission0.toFixed(6),
+            net: netFees0.toFixed(6)
+          },
+          token1: {
+            gross: feeEachToken.toFixed(6),
+            commission: commission1.toFixed(6),
+            net: netFees1.toFixed(6)
+          }
+        }
+      });
+    } catch (error) {
+      console.error("Error claiming rewards:", error);
+      res.status(500).json({ error: "Failed to claim rewards" });
+    }
+  });
+
+  // Get user positions
+  app.get("/api/positions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const positions = await storage.getUserOpenPositions(walletAddress);
+      res.json(positions);
+    } catch (error) {
+      console.error("Error fetching positions:", error);
+      res.status(500).json({ error: "Failed to fetch positions" });
+    }
+  });
+
+  // Get single position
+  app.get("/api/positions-detail/:positionId", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      const position = await storage.getOpenPosition(positionId);
+      
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+      
+      res.json(position);
+    } catch (error) {
+      console.error("Error fetching position:", error);
+      res.status(500).json({ error: "Failed to fetch position" });
+    }
+  });
+
   // Mock endpoint for pool data (will be replaced with Web3 integration)
   app.get("/api/pools/:poolId", async (req, res) => {
     try {

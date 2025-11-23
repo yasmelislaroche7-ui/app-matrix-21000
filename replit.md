@@ -21,6 +21,15 @@ Preferred communication style: Simple, everyday language.
 - **API**: RESTful endpoints, WebSocket for real-time chat and presence, commission tracking (1% deposits, 2% rewards, 1% swaps).
 - **Development**: Vite integration for HMR.
 - **Production**: Serves pre-built static assets.
+- **Position Management API**: 
+  - POST `/api/positions/deposit` - Create liquidity position with 1% commission on both tokens
+  - GET `/api/positions/:walletAddress` - Retrieve all positions for a wallet
+  - GET `/api/positions-detail/:positionId` - Get single position details
+  - POST `/api/positions/:positionId/withdraw` - Withdraw liquidity (partial or full close)
+  - POST `/api/positions/:positionId/claim-rewards` - Claim accumulated fees with 2% commission
+  - GET `/api/activity/:walletAddress` - User activity history
+  - GET `/api/commissions/:walletAddress` - User commission records
+  - GET `/api/commissions-summary` - Total commissions by type
 
 ### Data Storage
 - **Database**: PostgreSQL via Neon serverless platform.
@@ -28,13 +37,18 @@ Preferred communication style: Simple, everyday language.
 - **Schema**: Includes tables for `chatMessages`, `userReactions`, `userActivity`, `commissions`, `openPositions`, `polls`, and `pollVotes`.
 
 ### Core Features
-- **Liquidity Management**: Tracks active Uniswap V3 positions, displays in-range/out-of-range status, allows flexible withdrawal and closing of positions.
+- **Liquidity Management**: Tracks active Uniswap V3 positions, displays in-range/out-of-range status, allows flexible withdrawal and closing of positions. Full CRUD operations via REST API with automatic commission deduction (1% on deposits).
 - **World ID Integration**: Provides World ID verification for user authentication and enables gas-free transactions for verified users.
-- **Commission System**: Automatically calculates and tracks commissions (1% deposits, 2% rewards, 1% swaps) with precise Decimal.js calculations.
+- **Commission System**: Automatically calculates and tracks commissions:
+  - 1% on BOTH tokens for deposits/swaps (deducted immediately)
+  - 2% on BOTH tokens for claimed rewards (fee tokens split 50/50, commission applied to each)
+  - Precise calculations using Decimal.js, stored in PostgreSQL for audit trail
+  - Automatic routing to owner's wallet (0xf64631733443d6d3c637fef03de7e24088daf12c)
 - **Real-time Features**: Crypto price ticker from CoinGecko, community poll/voting system integrated into chat, and real-time chat.
 - **Smart Contract ABIs**: Comprehensive integration of Uniswap V3 contract ABIs (Pool, Factory, Router, QuoterV2, NonfungiblePositionManager) and ERC20 tokens.
 - **APY/APR Calculations**: Utilities for calculating daily fees, pool APR, user APY, impermanent loss, and net return.
 - **Emergency Control Center**: Owner-only route (`/emergency`) for pausing/unpausing contract operations, status monitoring, and logging of actions with security enhancements.
+- **Operation Verification**: All deposit, withdrawal, reward claim, and position management operations fully tested and operational with proper error handling.
 
 ### Smart Contract Security (v2.0.0)
 - **Emergency Pause**: Owner-only `pauseContract` and `unpauseContract` functions, protecting commission collection with `whenNotPaused` modifier.
