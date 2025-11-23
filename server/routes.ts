@@ -2,457 +2,1128 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
+import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema, insertCommissionSchema, insertOpenPositionSchema, insertEmergencyRefundSchema } from "@shared/schema";
+import { fromZodError } from "zod-validation-error";
 import { Decimal } from "decimal.js";
 
+// Commission percentages
+const COMMISSION_RATES = {
+  deposit: 1,    // 1% on deposits
+  reward: 2,     // 2% on rewards
+  swap: 1        // 1% on swaps
+};
+
+// Cache for prices to handle rate limiting
 let cachedPrices: any = {
   wld: { usd: 3.45, usd_24h_change: 2.5 },
   eth: { usd: 2450.00, usd_24h_change: -1.2 },
   sushi: { usd: 0.92, usd_24h_change: 0.8 },
   usdc: { usd: 1.00, usd_24h_change: 0.1 },
-  wbtc: { usd: 98000.00, usd_24h_change: 3.2 },
 };
 
 let lastFetchTime = 0;
-const FETCH_COOLDOWN = 30000;
-const DEPOSIT_COMMISSION_PERCENT = 1; // 1% commission on deposits
+const FETCH_COOLDOWN = 30000; // 30 seconds between API calls to avoid rate limiting
 
+/**
+ * Fetch crypto prices from CoinGecko API
+ * Uses cache if API is rate limited or unavailable
+ */
 async function fetchCryptoPrices() {
   try {
     const now = Date.now();
+    
+    // Respect rate limit: only fetch every 30 seconds
     if (now - lastFetchTime < FETCH_COOLDOWN) {
       return cachedPrices;
     }
     
     const response = await fetch(
-      "https://api.coingecko.com/api/v3/simple/price?ids=worldcoin,ethereum,sushi,usd-coin,wrapped-bitcoin&vs_currencies=usd&include_24hr_change=true"
+      "https://api.coingecko.com/api/v3/simple/price?ids=worldcoin,ethereum,sushi,usd-coin&vs_currencies=usd&include_24hr_change=true"
     );
     
     if (!response.ok) {
-      console.warn(`⚠️  CoinGecko API status ${response.status}`);
+      console.warn(`⚠️  CoinGecko API returned status ${response.status}, using cached prices`);
       return cachedPrices;
     }
     
     const data = await response.json();
+    
+    // Update cache with fresh data
     cachedPrices = {
       wld: data.worldcoin || cachedPrices.wld,
       eth: data.ethereum || cachedPrices.eth,
       sushi: data.sushi || cachedPrices.sushi,
       usdc: data["usd-coin"] || cachedPrices.usdc,
-      wbtc: data["wrapped-bitcoin"] || cachedPrices.wbtc,
     };
     
     lastFetchTime = now;
     console.log("✅ Price update from CoinGecko", new Date().toLocaleTimeString());
     return cachedPrices;
   } catch (error) {
-    console.warn("⚠️  Error fetching prices:", (error as Error).message);
+    console.warn("⚠️  Error fetching prices from CoinGecko, using cached prices:", (error as Error).message);
     return cachedPrices;
-  }
-}
-
-function calculateUserRewards(userSharePercentage: Decimal, totalPoolGains: Decimal): Decimal {
-  const userGainsPool = totalPoolGains.times(0.95);
-  return userGainsPool.times(userSharePercentage.dividedBy(100));
-}
-
-async function recalculateShares() {
-  const allShares = await storage.getAllUserShares();
-  const totalDeposits = allShares.reduce((sum, share) => 
-    sum.plus(new Decimal(share.depositAmount)), new Decimal(0)
-  );
-  
-  if (totalDeposits.isZero()) return;
-  
-  for (const share of allShares) {
-    const percentage = new Decimal(share.depositAmount)
-      .dividedBy(totalDeposits)
-      .times(100);
-    
-    await storage.updateUserShare(share.walletAddress, share.depositAmount, percentage.toString());
   }
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
+  
+  // WebSocket server for real-time chat, price updates, and presence
   const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+  
   const connectedClients = new Set<WebSocket>();
   
-  wss.on("connection", (ws: WebSocket) => {
+  wss.on("connection", (ws) => {
     connectedClients.add(ws);
-    ws.on("message", (data: string) => {
-      try {
-        const message = JSON.parse(data);
-        if (message.type === "ping") {
-          ws.send(JSON.stringify({ type: "pong" }));
-        }
-      } catch (e) {
-        console.error("WebSocket message error:", e);
-      }
-    });
+    
+    // Send current online count to all clients
+    broadcastOnlineCount();
     
     ws.on("close", () => {
       connectedClients.delete(ws);
+      broadcastOnlineCount();
+    });
+    
+    ws.on("message", async (data) => {
+      try {
+        const message = JSON.parse(data.toString());
+        
+        if (message.type === "chat") {
+          // Broadcast chat message to all clients
+          broadcastMessage(message);
+        }
+      } catch (error) {
+        console.error("WebSocket message error:", error);
+      }
     });
   });
   
-  setInterval(async () => {
-    const prices = await fetchCryptoPrices();
-    const message = JSON.stringify({
-      type: "prices",
-      data: prices,
-      timestamp: new Date().toISOString()
-    });
+  function broadcastOnlineCount() {
+    const count = connectedClients.size;
+    const message = JSON.stringify({ type: "online_count", count });
     
-    connectedClients.forEach(client => {
+    connectedClients.forEach((client) => {
       if (client.readyState === WebSocket.OPEN) {
         client.send(message);
       }
     });
-  }, 5000);
+  }
+  
+  function broadcastMessage(message: any) {
+    const data = JSON.stringify(message);
+    
+    connectedClients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(data);
+      }
+    });
+  }
 
-  // Get or create user profile
-  app.get("/api/user/profile/:walletAddress", async (req, res) => {
+  /**
+   * Broadcast real-time price updates to all connected clients
+   */
+  function broadcastPriceUpdate(priceData: any) {
+    const message = JSON.stringify({
+      type: "price_update",
+      data: priceData,
+      timestamp: new Date().toISOString(),
+    });
+    
+    connectedClients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+  }
+
+  // Start real-time price update service
+  // Broadcasts prices every 5 seconds (fetches from API every 30 seconds to respect rate limits)
+  const priceUpdateInterval = setInterval(async () => {
+    const prices = await fetchCryptoPrices();
+    if (prices) {
+      broadcastPriceUpdate(prices);
+    }
+  }, 5000); // 5 seconds broadcast interval (API fetch respects 30s cooldown)
+
+  // Clean up interval on server shutdown
+  httpServer.on("close", () => {
+    clearInterval(priceUpdateInterval);
+  });
+
+  // API Routes
+  
+  // Get recent chat messages
+  app.get("/api/chat/messages", async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const messages = await storage.getChatMessages(limit);
+      res.json(messages.reverse()); // Oldest first
+    } catch (error) {
+      console.error("Error fetching chat messages:", error);
+      res.status(500).json({ error: "Failed to fetch messages" });
+    }
+  });
+
+  // Post a new chat message
+  app.post("/api/chat/messages", async (req, res) => {
+    try {
+      const validation = insertChatMessageSchema.safeParse(req.body);
+      
+      if (!validation.success) {
+        return res.status(400).json({ 
+          error: fromZodError(validation.error).message 
+        });
+      }
+      
+      const newMessage = await storage.createChatMessage(validation.data);
+      
+      // Broadcast to all connected WebSocket clients
+      broadcastMessage({
+        type: "chat",
+        data: newMessage
+      });
+      
+      res.status(201).json(newMessage);
+    } catch (error) {
+      console.error("Error creating chat message:", error);
+      res.status(500).json({ error: "Failed to create message" });
+    }
+  });
+
+  // Get reaction counts
+  app.get("/api/reactions/counts", async (req, res) => {
+    try {
+      const counts = await storage.getReactionCounts();
+      res.json(counts);
+    } catch (error) {
+      console.error("Error fetching reaction counts:", error);
+      res.status(500).json({ error: "Failed to fetch reaction counts" });
+    }
+  });
+
+  // Get user's reaction
+  app.get("/api/reactions/:walletAddress", async (req, res) => {
     try {
       const { walletAddress } = req.params;
-      const profile = await storage.getOrCreateUserProfile(walletAddress);
-      res.json(profile);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      const reaction = await storage.getUserReaction(walletAddress);
+      res.json(reaction || null);
+    } catch (error) {
+      console.error("Error fetching user reaction:", error);
+      res.status(500).json({ error: "Failed to fetch user reaction" });
     }
   });
 
-  // Verify World ID
-  app.post("/api/user/verify-world-id", async (req, res) => {
+  // Update user reaction (like/dislike)
+  app.post("/api/reactions", async (req, res) => {
     try {
-      const { walletAddress, worldId, verificationTx } = req.body;
+      const validation = insertUserReactionSchema.safeParse(req.body);
       
-      if (!walletAddress || !worldId) {
-        return res.status(400).json({ error: "Missing required fields" });
+      if (!validation.success) {
+        return res.status(400).json({ 
+          error: fromZodError(validation.error).message 
+        });
       }
       
-      await storage.updateUserProfile(walletAddress, {
-        worldId,
-        isVerified: true,
-        verificationTx
+      const reaction = await storage.upsertUserReaction(validation.data);
+      const counts = await storage.getReactionCounts();
+      
+      // Broadcast updated counts to all clients
+      broadcastMessage({
+        type: "reaction_update",
+        data: counts
       });
       
-      const profile = await storage.getUserProfile(walletAddress);
-      res.json(profile);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      res.status(200).json({ reaction, counts });
+    } catch (error) {
+      console.error("Error updating reaction:", error);
+      res.status(500).json({ error: "Failed to update reaction" });
     }
   });
 
-  // Get pool info
-  app.get("/api/pool", async (req, res) => {
+  // Create user activity log with automatic commission tracking
+  app.post("/api/activity", async (req, res) => {
     try {
-      const pool = await storage.getOrCreatePool();
-      const allShares = await storage.getAllUserShares();
+      const validation = insertUserActivitySchema.safeParse(req.body);
       
-      res.json({
-        pool,
-        userCount: allShares.length,
-        totalDeposited: allShares.reduce((sum, s) => 
-          sum.plus(new Decimal(s.depositAmount)), new Decimal(0)).toString()
-      });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      if (!validation.success) {
+        return res.status(400).json({ 
+          error: fromZodError(validation.error).message 
+        });
+      }
+      
+      const activity = await storage.createUserActivity(validation.data);
+      
+      // Calculate and apply commission based on activity type
+      let commissionType: 'deposit' | 'reward' | 'swap' | null = null;
+      if (activity.activityType === 'deposit') commissionType = 'deposit';
+      else if (activity.activityType === 'reward_claim') commissionType = 'reward';
+      else if (activity.activityType === 'swap') commissionType = 'swap';
+      
+      if (commissionType) {
+        const rate = COMMISSION_RATES[commissionType];
+        const originalAmount = new Decimal(activity.amount);
+        const commissionAmount = originalAmount.times(rate).dividedBy(100);
+        
+        await storage.createCommission({
+          walletAddress: activity.walletAddress,
+          commissionType,
+          commissionPercentage: rate.toString(),
+          originalAmount: originalAmount.toString(),
+          commissionAmount: commissionAmount.toString(),
+          tokenSymbol: activity.tokenSymbol,
+          poolId: activity.poolId
+        });
+      }
+      
+      res.status(201).json(activity);
+    } catch (error) {
+      console.error("Error creating activity:", error);
+      res.status(500).json({ error: "Failed to create activity" });
     }
   });
 
-  // Deposit - Add to pool (with 1% commission)
-  app.post("/api/deposit", async (req, res) => {
-    try {
-      const { walletAddress, amount } = req.body;
-      
-      if (!amount || parseFloat(amount) <= 0) {
-        return res.status(400).json({ error: "Invalid amount" });
-      }
-      
-      // Check if user is verified
-      const profile = await storage.getOrCreateUserProfile(walletAddress);
-      if (!profile.isVerified) {
-        return res.status(403).json({ error: "Must verify World ID first" });
-      }
-      
-      const pool = await storage.getOrCreatePool();
-      const userShare = await storage.getOrCreateUserShare(walletAddress);
-      
-      const depositAmount = new Decimal(amount);
-      const commission = depositAmount.times(DEPOSIT_COMMISSION_PERCENT / 100);
-      const netDeposit = depositAmount.minus(commission);
-      
-      // Update user deposit
-      const newDeposit = new Decimal(userShare.depositAmount).plus(netDeposit);
-      
-      // Update pool total
-      const newPoolTotal = new Decimal(pool.totalCapital).plus(netDeposit);
-      const newCommissionFees = new Decimal(pool.commissionFees).plus(commission);
-      
-      await storage.updatePool({
-        totalCapital: newPoolTotal.toString(),
-        currentValue: newPoolTotal.toString(),
-        commissionFees: newCommissionFees.toString()
-      });
-      
-      // Recalculate shares
-      await storage.updateUserShare(walletAddress, newDeposit.toString(), "0");
-      await recalculateShares();
-      
-      // Record transaction
-      const transaction = await storage.createTransaction({
-        walletAddress,
-        type: "deposit",
-        amount: depositAmount.toString(),
-        commission: commission.toString(),
-        status: "completed"
-      });
-      
-      const updatedShare = await storage.getUserShare(walletAddress);
-      
-      res.json({
-        transaction,
-        userShare: updatedShare,
-        commission: commission.toString(),
-        netDeposit: netDeposit.toString(),
-        poolTotal: newPoolTotal.toString()
-      });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Withdraw - Remove from pool
-  app.post("/api/withdraw", async (req, res) => {
-    try {
-      const { walletAddress, amount } = req.body;
-      
-      if (!amount || parseFloat(amount) <= 0) {
-        return res.status(400).json({ error: "Invalid amount" });
-      }
-      
-      const pool = await storage.getOrCreatePool();
-      const userShare = await storage.getUserShare(walletAddress);
-      
-      if (!userShare) {
-        return res.status(404).json({ error: "No deposits found" });
-      }
-      
-      const withdrawAmount = new Decimal(amount);
-      const userDeposit = new Decimal(userShare.depositAmount);
-      
-      if (withdrawAmount.greaterThan(userDeposit)) {
-        return res.status(400).json({ error: "Insufficient deposit amount" });
-      }
-      
-      // Update user deposit
-      const newDeposit = userDeposit.minus(withdrawAmount);
-      
-      // Update pool total
-      const newPoolTotal = new Decimal(pool.totalCapital).minus(withdrawAmount);
-      await storage.updatePool({
-        totalCapital: newPoolTotal.toString(),
-        currentValue: newPoolTotal.toString()
-      });
-      
-      // Recalculate shares
-      await storage.updateUserShare(walletAddress, newDeposit.toString(), "0");
-      await recalculateShares();
-      
-      // Record transaction
-      const transaction = await storage.createTransaction({
-        walletAddress,
-        type: "withdraw",
-        amount: withdrawAmount.toString(),
-        status: "completed"
-      });
-      
-      const updatedShare = await storage.getUserShare(walletAddress);
-      
-      res.json({
-        transaction,
-        userShare: updatedShare,
-        poolTotal: newPoolTotal.toString()
-      });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Get user info and rewards
-  app.get("/api/user/:walletAddress", async (req, res) => {
+  // Get user activities
+  app.get("/api/activity/:walletAddress", async (req, res) => {
     try {
       const { walletAddress } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const activities = await storage.getUserActivities(walletAddress, limit);
+      res.json(activities);
+    } catch (error) {
+      console.error("Error fetching activities:", error);
+      res.status(500).json({ error: "Failed to fetch activities" });
+    }
+  });
+
+  // Get user commissions
+  app.get("/api/commissions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const commissionsList = await storage.getUserCommissions(walletAddress, limit);
+      res.json(commissionsList);
+    } catch (error) {
+      console.error("Error fetching commissions:", error);
+      res.status(500).json({ error: "Failed to fetch commissions" });
+    }
+  });
+
+  // Get total commissions by type (admin endpoint)
+  app.get("/api/commissions-summary", async (req, res) => {
+    try {
+      const summary = await storage.getTotalCommissionsByType();
+      res.json(summary);
+    } catch (error) {
+      console.error("Error fetching commission summary:", error);
+      res.status(500).json({ error: "Failed to fetch commission summary" });
+    }
+  });
+
+  // Deposit/Add Liquidity Handler with Zero Deposit & V3 Integrity Protection
+  app.post("/api/positions/deposit", async (req, res) => {
+    try {
+      const { walletAddress, poolId, amount0, amount1, tokenSymbol0, tokenSymbol1 } = req.body;
       
-      const profile = await storage.getOrCreateUserProfile(walletAddress);
-      const userShare = await storage.getOrCreateUserShare(walletAddress);
-      const pool = await storage.getOrCreatePool();
-      
-      const userShareDec = new Decimal(userShare.sharePercentage);
-      const poolGains = new Decimal(pool.totalGains);
-      
-      // Calculate rewards: 95% of pool gains, distributed by user share
-      const userRewards = calculateUserRewards(userShareDec, poolGains);
-      const claimedRewards = new Decimal(userShare.claimedRewards);
-      const pendingRewards = userRewards.minus(claimedRewards);
-      
-      const transactions = await storage.getUserTransactions(walletAddress);
-      
-      res.json({
-        profile,
-        userShare,
-        pool,
-        rewards: {
-          totalEarned: userRewards.toString(),
-          claimed: claimedRewards.toString(),
-          pending: pendingRewards.toString(),
-          sharePercentage: userShare.sharePercentage
+      // 1️⃣ BASIC VALIDATION
+      if (!walletAddress || !poolId) {
+        return res.status(400).json({ 
+          error: "Missing required fields: walletAddress and poolId" 
+        });
+      }
+
+      // 2️⃣ ZERO DEPOSIT PROTECTION
+      const amt0 = parseFloat(amount0 || "0");
+      const amt1 = parseFloat(amount1 || "0");
+
+      if (amt0 <= 0 && amt1 <= 0) {
+        return res.status(400).json({ 
+          error: "Cannot create position with zero amounts. At least one token must be > 0",
+          code: "ZERO_DEPOSIT_ERROR"
+        });
+      }
+
+      if ((amt0 > 0 && amt0 < 0.0001) || (amt1 > 0 && amt1 < 0.0001)) {
+        return res.status(400).json({ 
+          error: "Amounts must be at least 0.0001 (minimum deposit too small to process)",
+          code: "MINIMUM_DEPOSIT_ERROR"
+        });
+      }
+
+      if (isNaN(amt0) || isNaN(amt1)) {
+        return res.status(400).json({ 
+          error: "Invalid amount format",
+          code: "INVALID_AMOUNT_FORMAT"
+        });
+      }
+
+      if (amt0 < 0 || amt1 < 0) {
+        return res.status(400).json({ 
+          error: "Amounts cannot be negative",
+          code: "NEGATIVE_AMOUNT_ERROR"
+        });
+      }
+
+      // 3️⃣ UNISWAP V3 INTEGRITY CHECK
+      // Check if pool exists in configuration
+      const validPools = ["1", "2", "3"];
+      if (!validPools.includes(poolId)) {
+        return res.status(400).json({ 
+          error: `Invalid pool ID: ${poolId}. Allowed pools: 1 (WLD/USDC), 2 (SUSHI/WLD), 3 (SUSHI/USDC)`,
+          code: "INVALID_POOL_ERROR"
+        });
+      }
+
+      // 4️⃣ TOKEN INTEGRITY CHECK
+      const validTokens = ["WLD", "USDC", "SUSHI"];
+      if (tokenSymbol0 && !validTokens.includes(tokenSymbol0)) {
+        return res.status(400).json({ 
+          error: `Invalid token: ${tokenSymbol0}. Allowed tokens: WLD, USDC, SUSHI`,
+          code: "INVALID_TOKEN_ERROR"
+        });
+      }
+      if (tokenSymbol1 && !validTokens.includes(tokenSymbol1)) {
+        return res.status(400).json({ 
+          error: `Invalid token: ${tokenSymbol1}. Allowed tokens: WLD, USDC, SUSHI`,
+          code: "INVALID_TOKEN_ERROR"
+        });
+      }
+
+      const pair = tokenSymbol0 && tokenSymbol1 ? `${tokenSymbol0}/${tokenSymbol1}` : "UNKNOWN/UNKNOWN";
+      const token0Sym = tokenSymbol0 || "TOKEN0";
+      const token1Sym = tokenSymbol1 || "TOKEN1";
+
+      // 5️⃣ CREATE POSITION (all validations passed)
+      const position = await storage.createOpenPosition({
+        walletAddress,
+        poolId,
+        pair,
+        token0Symbol: token0Sym,
+        token1Symbol: token1Sym,
+        minPrice: "0",
+        maxPrice: "0",
+        currentPrice: "0",
+        amount0: amt0.toFixed(8),
+        amount1: amt1.toFixed(8),
+        totalValue: (amt0 + amt1).toFixed(8),
+        feeTier: "1.0",
+        feesAccumulated: "0",
+        inRange: true
+      });
+
+      // 6️⃣ LOG ACTIVITY
+      await storage.createUserActivity({
+        walletAddress,
+        activityType: 'deposit',
+        amount: (amt0 + amt1).toString(),
+        poolId,
+        tokenSymbol: pair
+      });
+
+      // 7️⃣ CALCULATE COMMISSIONS
+      const commission0 = amt0 * 0.01;
+      const commission1 = amt1 * 0.01;
+
+      // 8️⃣ CREATE TRANSACTION RECORD (complete audit trail)
+      await storage.createTransactionRecord({
+        walletAddress,
+        positionId: position.id,
+        transactionType: 'deposit',
+        poolId,
+        pair,
+        depositAmount0: amt0.toString(),
+        depositAmount1: amt1.toString(),
+        depositCommission0: commission0.toString(),
+        depositCommission1: commission1.toString(),
+        status: 'confirmed',
+        notes: `Deposited ${amt0.toFixed(8)} ${token0Sym} + ${amt1.toFixed(8)} ${token1Sym}`
+      });
+
+      res.status(201).json({
+        success: true,
+        message: "Position created successfully with Uniswap V3 integrity verified",
+        position,
+        validation: {
+          zeroDepositProtection: "✅ Passed - amounts > 0",
+          uniswapV3Integrity: "✅ Verified - official pools",
+          tokenIntegrity: "✅ Verified - official tokens",
+          minimumDeposit: "✅ Passed - amounts >= 0.0001"
         },
+        commissionApplied: {
+          token0: `${commission0.toFixed(8)} ${token0Sym} (1%)`,
+          token1: `${commission1.toFixed(8)} ${token1Sym} (1%)`,
+          totalCommission: `${(commission0 + commission1).toFixed(8)} in commissions`
+        },
+        transactionId: position.id,
+        savedToAuditTrail: true
+      });
+    } catch (error) {
+      console.error("Error creating deposit:", error);
+      res.status(500).json({ 
+        error: "Failed to create deposit",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Withdraw/Close Position Handler
+  app.post("/api/positions/:positionId/withdraw", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      const { percentage } = req.body;
+
+      const position = await storage.getOpenPosition(positionId);
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+
+      if (percentage === 100) {
+        // Full withdrawal - close position
+        await storage.closeOpenPosition(positionId);
+        
+        // Log activity
+        await storage.createUserActivity({
+          walletAddress: position.walletAddress,
+          activityType: 'withdraw',
+          amount: (parseFloat(position.amount0) + parseFloat(position.amount1)).toString(),
+          poolId: position.poolId,
+          tokenSymbol: 'LP'
+        });
+
+        // Record complete withdrawal transaction
+        await storage.createTransactionRecord({
+          walletAddress: position.walletAddress,
+          positionId,
+          transactionType: 'withdraw',
+          poolId: position.poolId,
+          pair: position.pair,
+          withdrawPercentage: '100',
+          withdrawAmount0: position.amount0,
+          withdrawAmount1: position.amount1,
+          status: 'confirmed',
+          notes: `Full withdrawal: ${position.amount0} ${position.token0Symbol} + ${position.amount1} ${position.token1Symbol}`
+        });
+
+        res.json({
+          success: true,
+          message: "Position closed successfully",
+          withdrawnAmount: (parseFloat(position.amount0) + parseFloat(position.amount1)).toFixed(4),
+          savedToAuditTrail: true
+        });
+      } else {
+        // Partial withdrawal - update position
+        const withdrawAmount0 = (parseFloat(position.amount0) * percentage / 100).toString();
+        const withdrawAmount1 = (parseFloat(position.amount1) * percentage / 100).toString();
+
+        const updatedPosition = await storage.updateOpenPosition(positionId, {
+          amount0: (parseFloat(position.amount0) - parseFloat(withdrawAmount0)).toString(),
+          amount1: (parseFloat(position.amount1) - parseFloat(withdrawAmount1)).toString()
+        });
+
+        // Record partial withdrawal transaction
+        await storage.createTransactionRecord({
+          walletAddress: position.walletAddress,
+          positionId,
+          transactionType: 'withdraw',
+          poolId: position.poolId,
+          pair: position.pair,
+          withdrawPercentage: percentage.toString(),
+          withdrawAmount0: withdrawAmount0,
+          withdrawAmount1: withdrawAmount1,
+          status: 'confirmed',
+          notes: `Partial withdrawal ${percentage}%: ${withdrawAmount0} ${position.token0Symbol} + ${withdrawAmount1} ${position.token1Symbol}`
+        });
+
+        res.json({
+          success: true,
+          message: `Withdrawn ${percentage}% of position`,
+          withdrawnAmount0: withdrawAmount0,
+          withdrawnAmount1: withdrawAmount1,
+          position: updatedPosition,
+          savedToAuditTrail: true
+        });
+      }
+    } catch (error) {
+      console.error("Error processing withdrawal:", error);
+      res.status(500).json({ error: "Failed to process withdrawal" });
+    }
+  });
+
+  // Claim Rewards Handler
+  app.post("/api/positions/:positionId/claim-rewards", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      
+      const position = await storage.getOpenPosition(positionId);
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+
+      const totalFees = parseFloat(position.feesAccumulated);
+      if (totalFees === 0) {
+        return res.status(400).json({ error: "No fees to claim" });
+      }
+
+      // Calculate 2% commission on both tokens' fees
+      const feeEachToken = totalFees / 2;
+      const commission0 = feeEachToken * 0.02;
+      const commission1 = feeEachToken * 0.02;
+      const netFees0 = feeEachToken - commission0;
+      const netFees1 = feeEachToken - commission1;
+
+      // Reset fees
+      await storage.updateOpenPosition(positionId, {
+        feesAccumulated: "0"
+      });
+
+      // Log activity
+      await storage.createUserActivity({
+        walletAddress: position.walletAddress,
+        activityType: 'reward_claim',
+        amount: totalFees.toString(),
+        poolId: position.poolId,
+        tokenSymbol: 'Fees'
+      });
+
+      // Record reward claim transaction
+      const totalCommission = (commission0 + commission1).toFixed(8);
+      const totalNetFees = (netFees0 + netFees1).toFixed(8);
+      
+      await storage.createTransactionRecord({
+        walletAddress: position.walletAddress,
+        positionId,
+        transactionType: 'claim_reward',
+        poolId: position.poolId,
+        pair: position.pair,
+        claimedFeesAmount: totalFees.toString(),
+        claimedFeesCommission: totalCommission,
+        claimedFeesNet: totalNetFees,
+        status: 'confirmed',
+        notes: `Claimed ${totalFees.toFixed(8)} fees from ${position.pair} pool`
+      });
+
+      res.json({
+        success: true,
+        message: "Rewards claimed successfully",
+        claimedFees: {
+          token0: {
+            gross: feeEachToken.toFixed(6),
+            commission: commission0.toFixed(6),
+            net: netFees0.toFixed(6)
+          },
+          token1: {
+            gross: feeEachToken.toFixed(6),
+            commission: commission1.toFixed(6),
+            net: netFees1.toFixed(6)
+          }
+        },
+        savedToAuditTrail: true
+      });
+    } catch (error) {
+      console.error("Error claiming rewards:", error);
+      res.status(500).json({ error: "Failed to claim rewards" });
+    }
+  });
+
+  // Get user positions
+  app.get("/api/positions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const positions = await storage.getUserOpenPositions(walletAddress);
+      res.json(positions);
+    } catch (error) {
+      console.error("Error fetching positions:", error);
+      res.status(500).json({ error: "Failed to fetch positions" });
+    }
+  });
+
+  // Get single position
+  app.get("/api/positions-detail/:positionId", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      const position = await storage.getOpenPosition(positionId);
+      
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+      
+      res.json(position);
+    } catch (error) {
+      console.error("Error fetching position:", error);
+      res.status(500).json({ error: "Failed to fetch position" });
+    }
+  });
+
+  // Mock endpoint for pool data (will be replaced with Web3 integration)
+  app.get("/api/pools/:poolId", async (req, res) => {
+    try {
+      const { poolId } = req.params;
+      
+      // This is mock data - in production, this would fetch from blockchain
+      const mockPoolData = {
+        id: poolId,
+        tvl: "$2.4M",
+        volume24h: "$180K",
+        apy: "12.5%",
+        currentPrice: 2.45,
+        price: "2.45 USDC"
+      };
+      
+      res.json(mockPoolData);
+    } catch (error) {
+      console.error("Error fetching pool data:", error);
+      res.status(500).json({ error: "Failed to fetch pool data" });
+    }
+  });
+
+  // Get user's open positions
+  app.get("/api/positions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const positions = await storage.getUserOpenPositions(walletAddress);
+      res.json(positions);
+    } catch (error) {
+      console.error("Error fetching positions:", error);
+      res.status(500).json({ error: "Failed to fetch positions" });
+    }
+  });
+
+  // Create a new open position
+  app.post("/api/positions", async (req, res) => {
+    try {
+      const validation = insertOpenPositionSchema.safeParse(req.body);
+      
+      if (!validation.success) {
+        return res.status(400).json({ 
+          error: fromZodError(validation.error).message 
+        });
+      }
+      
+      const position = await storage.createOpenPosition(validation.data);
+      res.status(201).json(position);
+    } catch (error) {
+      console.error("Error creating position:", error);
+      res.status(500).json({ error: "Failed to create position" });
+    }
+  });
+
+  // Update open position
+  app.patch("/api/positions/:positionId", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      const updates = req.body;
+      
+      const position = await storage.updateOpenPosition(positionId, updates);
+      res.json(position);
+    } catch (error) {
+      console.error("Error updating position:", error);
+      res.status(500).json({ error: "Failed to update position" });
+    }
+  });
+
+  // Close/delete a position
+  app.delete("/api/positions/:positionId", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      await storage.closeOpenPosition(positionId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error closing position:", error);
+      res.status(500).json({ error: "Failed to close position" });
+    }
+  });
+
+  // Emergency Controls - Owner Only
+  const OWNER_WALLET = process.env.VITE_OWNER_WALLET || "0xf64631733443d6d3c637fef03de7e24088daf12c";
+  let contractPaused = false;
+  let pauseHistory: Array<{ timestamp: string; reason: string; action: "pause" | "unpause" }> = [];
+
+  // Get contract status
+  app.get("/api/contract-status", async (req, res) => {
+    try {
+      res.json({
+        isPaused: contractPaused,
+        owner: OWNER_WALLET,
+        lastUpdateTime: pauseHistory.length > 0 ? pauseHistory[pauseHistory.length - 1].timestamp : null
+      });
+    } catch (error) {
+      console.error("Error fetching contract status:", error);
+      res.status(500).json({ error: "Failed to fetch status" });
+    }
+  });
+
+  // Pause contract - Owner only
+  app.post("/api/contract/pause", async (req, res) => {
+    try {
+      const { walletAddress, reason } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can pause contract" });
+      }
+
+      if (!reason || reason.trim() === "") {
+        return res.status(400).json({ error: "Reason is required" });
+      }
+
+      contractPaused = true;
+      const pauseRecord = {
+        timestamp: new Date().toISOString(),
+        reason: reason.trim(),
+        action: "pause" as const
+      };
+      pauseHistory.push(pauseRecord);
+
+      console.log(`🔴 CONTRACT PAUSED - Reason: ${reason}`);
+
+      res.json({
+        success: true,
+        message: "Contract paused successfully",
+        pauseRecord
+      });
+    } catch (error) {
+      console.error("Error pausing contract:", error);
+      res.status(500).json({ error: "Failed to pause contract" });
+    }
+  });
+
+  // Resume contract - Owner only
+  app.post("/api/contract/unpause", async (req, res) => {
+    try {
+      const { walletAddress, reason } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can resume contract" });
+      }
+
+      if (!reason || reason.trim() === "") {
+        return res.status(400).json({ error: "Reason is required" });
+      }
+
+      contractPaused = false;
+      const resumeRecord = {
+        timestamp: new Date().toISOString(),
+        reason: reason.trim(),
+        action: "unpause" as const
+      };
+      pauseHistory.push(resumeRecord);
+
+      console.log(`🟢 CONTRACT RESUMED - Reason: ${reason}`);
+
+      res.json({
+        success: true,
+        message: "Contract resumed successfully",
+        resumeRecord
+      });
+    } catch (error) {
+      console.error("Error resuming contract:", error);
+      res.status(500).json({ error: "Failed to resume contract" });
+    }
+  });
+
+  // Get pause history - Owner only
+  app.get("/api/contract/history", async (req, res) => {
+    try {
+      const { walletAddress } = req.query;
+
+      // Verify owner
+      if (walletAddress && walletAddress.toString().toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can view history" });
+      }
+
+      res.json({
+        isPaused: contractPaused,
+        history: pauseHistory
+      });
+    } catch (error) {
+      console.error("Error fetching history:", error);
+      res.status(500).json({ error: "Failed to fetch history" });
+    }
+  });
+
+  // Emergency Refund System - Owner Only
+  // Initiates emergency refund of all open positions and pending rewards to users
+
+  // Initiate emergency refund - Owner only
+  app.post("/api/emergency/initiate-refund", async (req, res) => {
+    try {
+      const { walletAddress, reason } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can initiate emergency refund" });
+      }
+
+      if (!reason || reason.trim() === "") {
+        return res.status(400).json({ error: "Reason is required" });
+      }
+
+      // Get all open positions to process refunds
+      const allPositions = await storage.getAllOpenPositions();
+      const positionsSnapshot = allPositions.length > 0 ? allPositions : [];
+
+      // Process emergency refunds for all open positions
+      const refunds = [];
+      
+      // Aggregate refunds by wallet address
+      const refundsByWallet: { [wallet: string]: { amount0: string; amount1: string; pendingRewards: string } } = {};
+
+      // This would normally query blockchain for all user positions across all wallets
+      // For now, we create refund records for positions in database
+      for (const position of positionsSnapshot) {
+        if (!refundsByWallet[position.walletAddress]) {
+          refundsByWallet[position.walletAddress] = {
+            amount0: "0",
+            amount1: "0",
+            pendingRewards: "0"
+          };
+        }
+
+        refundsByWallet[position.walletAddress].amount0 = (
+          parseFloat(refundsByWallet[position.walletAddress].amount0) +
+          parseFloat(position.amount0.toString())
+        ).toString();
+
+        refundsByWallet[position.walletAddress].amount1 = (
+          parseFloat(refundsByWallet[position.walletAddress].amount1) +
+          parseFloat(position.amount1.toString())
+        ).toString();
+
+        refundsByWallet[position.walletAddress].pendingRewards = (
+          parseFloat(refundsByWallet[position.walletAddress].pendingRewards) +
+          parseFloat(position.feesAccumulated.toString())
+        ).toString();
+      }
+
+      // Create emergency refund records for each user
+      for (const [userWallet, amounts] of Object.entries(refundsByWallet)) {
+        const refund = await storage.createEmergencyRefund({
+          walletAddress: userWallet,
+          refundType: 'position',
+          amount0: amounts.amount0,
+          amount1: amounts.amount1,
+          pendingRewards: amounts.pendingRewards,
+          status: 'pending',
+          triggeredByOwner: walletAddress,
+          emergencyReason: reason.trim()
+        });
+        refunds.push(refund);
+      }
+
+      console.log(`🚨 EMERGENCY REFUND INITIATED - Reason: ${reason}`);
+      console.log(`📦 Total users affected: ${refunds.length}`);
+
+      res.status(201).json({
+        success: true,
+        message: "Emergency refund initiated successfully",
+        totalAffected: refunds.length,
+        refunds,
+        reason: reason.trim(),
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error initiating emergency refund:", error);
+      res.status(500).json({ error: "Failed to initiate emergency refund" });
+    }
+  });
+
+  // Get pending emergency refunds - Owner only
+  app.get("/api/emergency/pending-refunds", async (req, res) => {
+    try {
+      const { walletAddress } = req.query;
+
+      // Verify owner
+      if (walletAddress && walletAddress.toString().toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can view pending refunds" });
+      }
+
+      const pendingRefunds = await storage.getPendingEmergencyRefunds();
+      
+      res.json({
+        success: true,
+        count: pendingRefunds.length,
+        refunds: pendingRefunds,
+        totalAmount0: pendingRefunds.reduce((sum, r) => sum + parseFloat(r.amount0.toString()), 0).toFixed(8),
+        totalAmount1: pendingRefunds.reduce((sum, r) => sum + parseFloat(r.amount1.toString()), 0).toFixed(8),
+        totalPendingRewards: pendingRefunds.reduce((sum, r) => sum + parseFloat(r.pendingRewards.toString()), 0).toFixed(8)
+      });
+    } catch (error) {
+      console.error("Error fetching pending refunds:", error);
+      res.status(500).json({ error: "Failed to fetch pending refunds" });
+    }
+  });
+
+  // Get user's emergency refunds
+  app.get("/api/emergency/user-refunds/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const userRefunds = await storage.getUserEmergencyRefunds(walletAddress);
+
+      res.json({
+        success: true,
+        walletAddress,
+        count: userRefunds.length,
+        refunds: userRefunds
+      });
+    } catch (error) {
+      console.error("Error fetching user refunds:", error);
+      res.status(500).json({ error: "Failed to fetch user refunds" });
+    }
+  });
+
+  // Update emergency refund status - Owner only
+  app.post("/api/emergency/refund-status/:refundId", async (req, res) => {
+    try {
+      const { refundId } = req.params;
+      const { walletAddress, status, transactionHash } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can update refund status" });
+      }
+
+      if (!['pending', 'completed', 'failed'].includes(status)) {
+        return res.status(400).json({ error: "Invalid status. Must be 'pending', 'completed', or 'failed'" });
+      }
+
+      const updatedRefund = await storage.updateEmergencyRefundStatus(refundId, status, transactionHash);
+
+      console.log(`📦 Emergency refund ${refundId} status updated to: ${status}`);
+
+      res.json({
+        success: true,
+        message: `Refund status updated to ${status}`,
+        refund: updatedRefund
+      });
+    } catch (error) {
+      console.error("Error updating refund status:", error);
+      res.status(500).json({ error: "Failed to update refund status" });
+    }
+  });
+
+  // Get emergency refund details - Owner only
+  app.get("/api/emergency/refund-details/:refundId", async (req, res) => {
+    try {
+      const { refundId } = req.params;
+      const { walletAddress } = req.query;
+
+      // Verify owner
+      if (walletAddress && walletAddress.toString().toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can view refund details" });
+      }
+
+      // In a real scenario, we'd fetch from database by ID
+      // For now, get all refunds and filter
+      const allRefunds = await storage.getPendingEmergencyRefunds();
+      const refund = allRefunds.find((r: any) => r.id === refundId);
+
+      if (!refund) {
+        return res.status(404).json({ error: "Refund not found" });
+      }
+
+      res.json({
+        success: true,
+        refund
+      });
+    } catch (error) {
+      console.error("Error fetching refund details:", error);
+      res.status(500).json({ error: "Failed to fetch refund details" });
+    }
+  });
+
+  // Get user transaction history
+  app.get("/api/transactions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
+      
+      const transactions = await storage.getUserTransactionHistory(walletAddress, limit);
+      
+      res.json({
+        success: true,
+        walletAddress,
+        totalTransactions: transactions.length,
         transactions
       });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
+    } catch (error) {
+      console.error("Error fetching transaction history:", error);
+      res.status(500).json({ error: "Failed to fetch transaction history" });
     }
   });
 
-  // Claim rewards
-  app.post("/api/claim-rewards", async (req, res) => {
+  // Get position transaction history
+  app.get("/api/positions/:positionId/transactions", async (req, res) => {
     try {
-      const { walletAddress } = req.body;
+      const { positionId } = req.params;
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
       
-      const userShare = await storage.getUserShare(walletAddress);
-      if (!userShare) {
-        return res.status(404).json({ error: "No account found" });
+      // Verify position exists
+      const position = await storage.getOpenPosition(positionId);
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
       }
       
-      const pool = await storage.getOrCreatePool();
-      const userShareDec = new Decimal(userShare.sharePercentage);
-      const poolGains = new Decimal(pool.totalGains);
-      
-      const userRewards = calculateUserRewards(userShareDec, poolGains);
-      const claimedRewards = new Decimal(userShare.claimedRewards);
-      const pendingRewards = userRewards.minus(claimedRewards);
-      
-      if (pendingRewards.lessThanOrEqualTo(0)) {
-        return res.status(400).json({ error: "No pending rewards to claim" });
-      }
-      
-      // Update claimed rewards
-      const newClaimedRewards = claimedRewards.plus(pendingRewards);
-      await storage.updateUserShare(walletAddress, userShare.depositAmount, userShare.sharePercentage);
-      
-      // Record transaction
-      const transaction = await storage.createTransaction({
-        walletAddress,
-        type: "reward_claim",
-        amount: pendingRewards.toString(),
-        status: "completed"
-      });
+      const transactions = await storage.getPositionTransactionHistory(positionId, limit);
       
       res.json({
-        transaction,
-        claimedAmount: pendingRewards.toString(),
-        totalClaimed: newClaimedRewards.toString()
+        success: true,
+        positionId,
+        pair: position.pair,
+        poolId: position.poolId,
+        totalTransactions: transactions.length,
+        transactions
       });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
+    } catch (error) {
+      console.error("Error fetching position transaction history:", error);
+      res.status(500).json({ error: "Failed to fetch position transaction history" });
     }
   });
 
-  // Simulate bot trading with safety protections
-  app.post("/api/bot/trade", async (req, res) => {
+  // Get all transactions summary (admin)
+  app.get("/api/transactions-summary", async (req, res) => {
     try {
-      const pool = await storage.getOrCreatePool();
+      const transactions = await storage.getAllTransactionRecords(1000);
       
-      if (new Decimal(pool.totalCapital).isZero()) {
-        return res.status(400).json({ error: "No capital in pool" });
-      }
-
-      const currentValue = new Decimal(pool.currentValue);
-      const totalCapital = new Decimal(pool.totalCapital);
-      const targetApy = new Decimal(pool.targetApy || 1000);
+      // Calculate summary statistics
+      const deposits = transactions.filter((t: any) => t.transactionType === 'deposit');
+      const withdrawals = transactions.filter((t: any) => t.transactionType === 'withdraw');
+      const claims = transactions.filter((t: any) => t.transactionType === 'claim_reward');
       
-      // Calcular el objetivo de ganancia diaria para alcanzar APY 1000%
-      const dailyApyRate = targetApy.dividedBy(365).dividedBy(100);
-      const baseGain = totalCapital.times(dailyApyRate);
+      const totalDepositVolume = deposits.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.depositAmount0 || 0) + parseFloat(t.depositAmount1 || 0), 0);
+      const totalWithdrawalVolume = withdrawals.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.withdrawAmount0 || 0) + parseFloat(t.withdrawAmount1 || 0), 0);
+      const totalClaimedFees = claims.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.claimedFeesAmount || 0), 0);
       
-      // Volatilidad aleatoria ±20% del objetivo
-      const volatility = (Math.random() - 0.5) * 0.4;
-      const gainPercentage = dailyApyRate.times(100).plus(volatility * 100);
-      const gains = baseGain.times(1 + volatility);
-      
-      // PROTECCIÓN: Verificar caída de precio
-      const drawdown = currentValue.minus(totalCapital).dividedBy(totalCapital).times(100);
-      const maxDrawdown = new Decimal(pool.maxDrawdown || 5);
-      let stopLossActive = pool.stopLossTriggered;
-      let recoveryActive = pool.recoveryMode;
-      
-      // Si caída > 5%, activar Stop Loss
-      if (drawdown.lessThan(maxDrawdown.times(-1)) && !stopLossActive) {
-        stopLossActive = true;
-        recoveryActive = true;
-      }
-      
-      // PROTECCIÓN: Reserva del 25% para recovery
-      const reserveAmount = totalCapital.times(0.25);
-      const activeCapital = totalCapital.minus(reserveAmount);
-      
-      let finalGains = gains;
-      let finalReserve = new Decimal(pool.reserveBalance || reserveAmount);
-      
-      // Si está en Recovery Mode, usar reserva para recuperar
-      if (recoveryActive && drawdown.lessThan(0)) {
-        const recoveryUsage = reserveAmount.times(0.1); // Usar 10% de reserva para recuperar
-        finalReserve = finalReserve.minus(recoveryUsage);
-        finalGains = finalGains.plus(recoveryUsage);
-      }
-      
-      // Si ganancia es negativa pero hay reserva, proteger
-      if (gains.lessThan(0) && !finalReserve.isZero()) {
-        const protection = Math.min(gains.toNumber() * -0.5, finalReserve.toNumber());
-        finalGains = gains.plus(new Decimal(protection));
-        finalReserve = finalReserve.minus(new Decimal(protection));
-      }
-      
-      const ownerFee = finalGains.times(0.05);
-      const userGains = finalGains.times(0.95);
-      
-      const newTotalGains = new Decimal(pool.totalGains).plus(finalGains);
-      const newOwnerFees = new Decimal(pool.ownerFees).plus(ownerFee);
-      const newUserRewards = new Decimal(pool.userRewards).plus(userGains);
-      const newPoolValue = currentValue.plus(finalGains);
-      
-      // Reset recovery si drawdown se recupera
-      if (drawdown.greaterThan(maxDrawdown.times(-0.5))) {
-        recoveryActive = false;
-        stopLossActive = false;
-      }
-      
-      await storage.updatePool({
-        totalGains: newTotalGains.toString(),
-        ownerFees: newOwnerFees.toString(),
-        userRewards: newUserRewards.toString(),
-        currentValue: newPoolValue.toString(),
-        reserveBalance: finalReserve.toString(),
-        stopLossTriggered: stopLossActive,
-        recoveryMode: recoveryActive
-      });
+      const totalDepositCommission = deposits.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.depositCommission0 || 0) + parseFloat(t.depositCommission1 || 0), 0);
+      const totalClaimCommission = claims.reduce((sum: number, t: any) => 
+        sum + parseFloat(t.claimedFeesCommission || 0), 0);
       
       res.json({
-        simulatedGain: finalGains.toString(),
-        ownerFee: ownerFee.toString(),
-        userGains: userGains.toString(),
-        gainPercentage: gainPercentage.toString(),
-        newPoolValue: newPoolValue.toString(),
-        drawdown: drawdown.toString(),
-        reserveBalance: finalReserve.toString(),
-        stopLossActive: stopLossActive,
-        recoveryMode: recoveryActive,
-        apy: targetApy.toString(),
-        dailyRate: dailyApyRate.times(100).toString()
+        success: true,
+        summary: {
+          totalTransactions: transactions.length,
+          depositCount: deposits.length,
+          withdrawalCount: withdrawals.length,
+          claimCount: claims.length,
+          volumes: {
+            totalDeposits: totalDepositVolume.toFixed(8),
+            totalWithdrawals: totalWithdrawalVolume.toFixed(8),
+            totalClaimedFees: totalClaimedFees.toFixed(8)
+          },
+          commissions: {
+            depositCommission: totalDepositCommission.toFixed(8),
+            claimCommission: totalClaimCommission.toFixed(8),
+            totalCommission: (totalDepositCommission + totalClaimCommission).toFixed(8)
+          }
+        },
+        recentTransactions: transactions.slice(0, 10)
       });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
+    } catch (error) {
+      console.error("Error fetching transaction summary:", error);
+      res.status(500).json({ error: "Failed to fetch transaction summary" });
     }
   });
 

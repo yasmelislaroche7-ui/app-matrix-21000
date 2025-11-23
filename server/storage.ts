@@ -1,237 +1,307 @@
-import {
-  type UserProfile,
-  type InsertUserProfile,
-  type InvestmentPool,
-  type InsertInvestmentPool,
-  type UserPoolShare,
-  type InsertUserPoolShare,
-  type UserTransaction,
-  type InsertUserTransaction,
-  type TradingOrder,
-  type InsertTradingOrder,
-  type TradingPosition,
-  type InsertTradingPosition,
-  userProfiles,
-  investmentPool,
-  userPoolShares,
-  userTransactions,
-  tradingOrders,
-  tradingPositions
+import { 
+  type ChatMessage, 
+  type InsertChatMessage,
+  type UserReaction,
+  type InsertUserReaction,
+  type UserActivity,
+  type InsertUserActivity,
+  type Commission,
+  type InsertCommission,
+  type OpenPosition,
+  type InsertOpenPosition,
+  type EmergencyRefund,
+  type InsertEmergencyRefund,
+  type TransactionRecord,
+  type InsertTransactionRecord,
+  chatMessages,
+  userReactions,
+  userActivity,
+  commissions,
+  openPositions,
+  emergencyRefunds,
+  transactionRecords
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
-import { Decimal } from "decimal.js";
 
 export interface IStorage {
-  // User profile operations
-  getOrCreateUserProfile(walletAddress: string): Promise<UserProfile>;
-  getUserProfile(walletAddress: string): Promise<UserProfile | undefined>;
-  updateUserProfile(walletAddress: string, updates: Partial<UserProfile>): Promise<void>;
+  // Chat operations
+  getChatMessages(limit?: number): Promise<ChatMessage[]>;
+  createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
   
-  // Pool operations
-  getOrCreatePool(): Promise<InvestmentPool>;
-  updatePool(updates: Partial<InvestmentPool>): Promise<void>;
+  // Reaction operations
+  getUserReaction(walletAddress: string): Promise<UserReaction | undefined>;
+  upsertUserReaction(reaction: InsertUserReaction): Promise<UserReaction>;
+  getReactionCounts(): Promise<{ likes: number; dislikes: number }>;
   
-  // User share operations
-  getUserShare(walletAddress: string): Promise<UserPoolShare | undefined>;
-  getOrCreateUserShare(walletAddress: string): Promise<UserPoolShare>;
-  updateUserShare(walletAddress: string, depositAmount: string, sharePercentage: string): Promise<void>;
-  getAllUserShares(): Promise<UserPoolShare[]>;
+  // Activity operations
+  createUserActivity(activity: InsertUserActivity): Promise<UserActivity>;
+  getUserActivities(walletAddress: string, limit?: number): Promise<UserActivity[]>;
   
-  // Transaction operations
-  createTransaction(transaction: InsertUserTransaction): Promise<UserTransaction>;
-  getUserTransactions(walletAddress: string, limit?: number): Promise<UserTransaction[]>;
-  completeTransaction(transactionId: string, txHash?: string): Promise<void>;
+  // Commission operations
+  createCommission(commission: InsertCommission): Promise<Commission>;
+  getUserCommissions(walletAddress: string, limit?: number): Promise<Commission[]>;
+  getTotalCommissionsByType(): Promise<{ deposits: string; rewards: string; swaps: string }>;
   
-  // Trading operations
-  createTradingOrder(order: InsertTradingOrder): Promise<TradingOrder>;
-  getPoolOrders(poolId: string, limit?: number): Promise<TradingOrder[]>;
+  // Open positions operations
+  createOpenPosition(position: InsertOpenPosition): Promise<OpenPosition>;
+  getUserOpenPositions(walletAddress: string): Promise<OpenPosition[]>;
+  getAllOpenPositions(): Promise<OpenPosition[]>;
+  getOpenPosition(positionId: string): Promise<OpenPosition | undefined>;
+  updateOpenPosition(positionId: string, updates: Partial<InsertOpenPosition>): Promise<OpenPosition>;
+  closeOpenPosition(positionId: string): Promise<void>;
   
-  // Position operations
-  createPosition(position: InsertTradingPosition): Promise<TradingPosition>;
-  getPoolOpenPositions(poolId: string): Promise<TradingPosition[]>;
-  closePosition(positionId: string, closingOrderId: string): Promise<void>;
+  // Emergency refund operations
+  createEmergencyRefund(refund: InsertEmergencyRefund): Promise<EmergencyRefund>;
+  getPendingEmergencyRefunds(): Promise<EmergencyRefund[]>;
+  updateEmergencyRefundStatus(refundId: string, status: string, transactionHash?: string): Promise<EmergencyRefund>;
+  getUserEmergencyRefunds(walletAddress: string): Promise<EmergencyRefund[]>;
+  
+  // Transaction record operations (complete audit trail)
+  createTransactionRecord(record: InsertTransactionRecord): Promise<TransactionRecord>;
+  getUserTransactionHistory(walletAddress: string, limit?: number): Promise<TransactionRecord[]>;
+  getPositionTransactionHistory(positionId: string, limit?: number): Promise<TransactionRecord[]>;
+  updateTransactionRecordStatus(recordId: string, status: string, transactionHash?: string): Promise<TransactionRecord>;
+  getAllTransactionRecords(limit?: number): Promise<TransactionRecord[]>;
 }
 
 export class DbStorage implements IStorage {
-  async getOrCreateUserProfile(walletAddress: string): Promise<UserProfile> {
-    const existing = await this.getUserProfile(walletAddress);
-    
-    if (existing) {
-      return existing;
-    }
-    
-    const newProfile = await db.insert(userProfiles).values({
-      walletAddress,
-      isVerified: false
-    }).returning();
-    
-    return newProfile[0];
-  }
-
-  async getUserProfile(walletAddress: string): Promise<UserProfile | undefined> {
-    const result = await db
+  async getChatMessages(limit: number = 50): Promise<ChatMessage[]> {
+    return await db
       .select()
-      .from(userProfiles)
-      .where(eq(userProfiles.walletAddress, walletAddress));
-    return result[0];
+      .from(chatMessages)
+      .orderBy(desc(chatMessages.timestamp))
+      .limit(limit);
   }
 
-  async updateUserProfile(walletAddress: string, updates: Partial<UserProfile>): Promise<void> {
-    await db
-      .update(userProfiles)
-      .set({
-        ...updates,
-        updatedAt: new Date()
-      })
-      .where(eq(userProfiles.walletAddress, walletAddress));
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    const [newMessage] = await db
+      .insert(chatMessages)
+      .values(message)
+      .returning();
+    return newMessage;
   }
 
-  async getOrCreatePool(): Promise<InvestmentPool> {
-    const existing = await db.select().from(investmentPool).limit(1);
-    
-    if (existing.length > 0) {
-      return existing[0];
-    }
-    
-    const newPool = await db.insert(investmentPool).values({
-      totalCapital: "0",
-      totalInvested: "0",
-      totalGains: "0",
-      ownerFees: "0",
-      commissionFees: "0",
-      userRewards: "0",
-      currentValue: "0"
-    }).returning();
-    
-    return newPool[0];
-  }
-
-  async updatePool(updates: Partial<InvestmentPool>): Promise<void> {
-    const pools = await db.select().from(investmentPool).limit(1);
-    if (pools.length === 0) return;
-    
-    await db
-      .update(investmentPool)
-      .set({
-        ...updates,
-        updatedAt: new Date()
-      })
-      .where(eq(investmentPool.id, pools[0].id));
-  }
-
-  async getUserShare(walletAddress: string): Promise<UserPoolShare | undefined> {
-    const result = await db
+  async getUserReaction(walletAddress: string): Promise<UserReaction | undefined> {
+    const [reaction] = await db
       .select()
-      .from(userPoolShares)
-      .where(eq(userPoolShares.walletAddress, walletAddress));
-    return result[0];
+      .from(userReactions)
+      .where(eq(userReactions.walletAddress, walletAddress))
+      .limit(1);
+    return reaction;
   }
 
-  async getOrCreateUserShare(walletAddress: string): Promise<UserPoolShare> {
-    const existing = await this.getUserShare(walletAddress);
+  async upsertUserReaction(reaction: InsertUserReaction): Promise<UserReaction> {
+    const existing = await this.getUserReaction(reaction.walletAddress);
     
     if (existing) {
-      return existing;
-    }
-    
-    const newShare = await db.insert(userPoolShares).values({
-      walletAddress,
-      depositAmount: "0",
-      sharePercentage: "0"
-    }).returning();
-    
-    return newShare[0];
-  }
-
-  async updateUserShare(walletAddress: string, depositAmount: string, sharePercentage: string): Promise<void> {
-    const existing = await this.getUserShare(walletAddress);
-    
-    if (existing) {
-      await db
-        .update(userPoolShares)
-        .set({
-          depositAmount,
-          sharePercentage,
-          updatedAt: new Date()
-        })
-        .where(eq(userPoolShares.walletAddress, walletAddress));
+      const [updated] = await db
+        .update(userReactions)
+        .set({ reactionType: reaction.reactionType, timestamp: new Date() })
+        .where(eq(userReactions.walletAddress, reaction.walletAddress))
+        .returning();
+      return updated;
     } else {
-      await db.insert(userPoolShares).values({
-        walletAddress,
-        depositAmount,
-        sharePercentage
-      });
+      const [newReaction] = await db
+        .insert(userReactions)
+        .values(reaction)
+        .returning();
+      return newReaction;
     }
   }
 
-  async getAllUserShares(): Promise<UserPoolShare[]> {
-    return await db
-      .select()
-      .from(userPoolShares)
-      .orderBy(desc(userPoolShares.depositAmount));
+  async getReactionCounts(): Promise<{ likes: number; dislikes: number }> {
+    const reactions = await db.select().from(userReactions);
+    const likes = reactions.filter((r: UserReaction) => r.reactionType === 'like').length;
+    const dislikes = reactions.filter((r: UserReaction) => r.reactionType === 'dislike').length;
+    return { likes, dislikes };
   }
 
-  async createTransaction(transaction: InsertUserTransaction): Promise<UserTransaction> {
-    const result = await db.insert(userTransactions).values(transaction).returning();
-    return result[0];
+  async createUserActivity(activity: InsertUserActivity): Promise<UserActivity> {
+    const [newActivity] = await db
+      .insert(userActivity)
+      .values(activity)
+      .returning();
+    return newActivity;
   }
 
-  async getUserTransactions(walletAddress: string, limit: number = 50): Promise<UserTransaction[]> {
+  async getUserActivities(walletAddress: string, limit: number = 20): Promise<UserActivity[]> {
     return await db
       .select()
-      .from(userTransactions)
-      .where(eq(userTransactions.walletAddress, walletAddress))
-      .orderBy(desc(userTransactions.createdAt))
+      .from(userActivity)
+      .where(eq(userActivity.walletAddress, walletAddress))
+      .orderBy(desc(userActivity.timestamp))
       .limit(limit);
   }
 
-  async completeTransaction(transactionId: string, txHash?: string): Promise<void> {
-    await db
-      .update(userTransactions)
-      .set({
-        status: "completed",
-        txHash: txHash,
-        completedAt: new Date()
-      })
-      .where(eq(userTransactions.id, transactionId));
+  async createCommission(commission: InsertCommission): Promise<Commission> {
+    const [newCommission] = await db
+      .insert(commissions)
+      .values(commission)
+      .returning();
+    return newCommission;
   }
 
-  async createTradingOrder(order: InsertTradingOrder): Promise<TradingOrder> {
-    const result = await db.insert(tradingOrders).values(order).returning();
-    return result[0];
-  }
-
-  async getPoolOrders(poolId: string, limit: number = 50): Promise<TradingOrder[]> {
+  async getUserCommissions(walletAddress: string, limit: number = 50): Promise<Commission[]> {
     return await db
       .select()
-      .from(tradingOrders)
-      .where(eq(tradingOrders.poolId, poolId))
-      .orderBy(desc(tradingOrders.createdAt))
+      .from(commissions)
+      .where(eq(commissions.walletAddress, walletAddress))
+      .orderBy(desc(commissions.timestamp))
       .limit(limit);
   }
 
-  async createPosition(position: InsertTradingPosition): Promise<TradingPosition> {
-    const result = await db.insert(tradingPositions).values(position).returning();
-    return result[0];
+  async getTotalCommissionsByType(): Promise<{ deposits: string; rewards: string; swaps: string }> {
+    const allCommissions = await db.select().from(commissions);
+    
+    const deposits = allCommissions
+      .filter((c: Commission) => c.commissionType === 'deposit')
+      .reduce((sum: number, c: Commission) => sum + parseFloat(c.commissionAmount.toString()), 0);
+    
+    const rewards = allCommissions
+      .filter((c: Commission) => c.commissionType === 'reward')
+      .reduce((sum: number, c: Commission) => sum + parseFloat(c.commissionAmount.toString()), 0);
+    
+    const swaps = allCommissions
+      .filter((c: Commission) => c.commissionType === 'swap')
+      .reduce((sum: number, c: Commission) => sum + parseFloat(c.commissionAmount.toString()), 0);
+    
+    return {
+      deposits: deposits.toFixed(8),
+      rewards: rewards.toFixed(8),
+      swaps: swaps.toFixed(8)
+    };
   }
 
-  async getPoolOpenPositions(poolId: string): Promise<TradingPosition[]> {
+  async createOpenPosition(position: InsertOpenPosition): Promise<OpenPosition> {
+    const [newPosition] = await db
+      .insert(openPositions)
+      .values(position)
+      .returning();
+    return newPosition;
+  }
+
+  async getUserOpenPositions(walletAddress: string): Promise<OpenPosition[]> {
     return await db
       .select()
-      .from(tradingPositions)
-      .where(eq(tradingPositions.poolId, poolId));
+      .from(openPositions)
+      .where(eq(openPositions.walletAddress, walletAddress))
+      .orderBy(desc(openPositions.createdAt));
   }
 
-  async closePosition(positionId: string, closingOrderId: string): Promise<void> {
+  async getAllOpenPositions(): Promise<OpenPosition[]> {
+    return await db
+      .select()
+      .from(openPositions)
+      .orderBy(desc(openPositions.createdAt));
+  }
+
+  async getOpenPosition(positionId: string): Promise<OpenPosition | undefined> {
+    const [position] = await db
+      .select()
+      .from(openPositions)
+      .where(eq(openPositions.id, positionId))
+      .limit(1);
+    return position;
+  }
+
+  async updateOpenPosition(positionId: string, updates: Partial<InsertOpenPosition>): Promise<OpenPosition> {
+    const [updated] = await db
+      .update(openPositions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(openPositions.id, positionId))
+      .returning();
+    return updated;
+  }
+
+  async closeOpenPosition(positionId: string): Promise<void> {
     await db
-      .update(tradingPositions)
+      .delete(openPositions)
+      .where(eq(openPositions.id, positionId));
+  }
+
+  async createEmergencyRefund(refund: InsertEmergencyRefund): Promise<EmergencyRefund> {
+    const [newRefund] = await db
+      .insert(emergencyRefunds)
+      .values(refund)
+      .returning();
+    return newRefund;
+  }
+
+  async getPendingEmergencyRefunds(): Promise<EmergencyRefund[]> {
+    return await db
+      .select()
+      .from(emergencyRefunds)
+      .where(eq(emergencyRefunds.status, 'pending'))
+      .orderBy(desc(emergencyRefunds.createdAt));
+  }
+
+  async updateEmergencyRefundStatus(refundId: string, status: string, transactionHash?: string): Promise<EmergencyRefund> {
+    const [updated] = await db
+      .update(emergencyRefunds)
       .set({
-        status: "closed",
-        closingOrderId,
-        closedAt: new Date()
+        status,
+        transactionHash,
+        completedAt: status === 'completed' ? new Date() : undefined
       })
-      .where(eq(tradingPositions.id, positionId));
+      .where(eq(emergencyRefunds.id, refundId))
+      .returning();
+    return updated;
+  }
+
+  async getUserEmergencyRefunds(walletAddress: string): Promise<EmergencyRefund[]> {
+    return await db
+      .select()
+      .from(emergencyRefunds)
+      .where(eq(emergencyRefunds.walletAddress, walletAddress))
+      .orderBy(desc(emergencyRefunds.createdAt));
+  }
+
+  async createTransactionRecord(record: InsertTransactionRecord): Promise<TransactionRecord> {
+    const [newRecord] = await db
+      .insert(transactionRecords)
+      .values(record)
+      .returning();
+    return newRecord;
+  }
+
+  async getUserTransactionHistory(walletAddress: string, limit: number = 100): Promise<TransactionRecord[]> {
+    return await db
+      .select()
+      .from(transactionRecords)
+      .where(eq(transactionRecords.walletAddress, walletAddress))
+      .orderBy(desc(transactionRecords.createdAt))
+      .limit(limit);
+  }
+
+  async getPositionTransactionHistory(positionId: string, limit: number = 50): Promise<TransactionRecord[]> {
+    return await db
+      .select()
+      .from(transactionRecords)
+      .where(eq(transactionRecords.positionId, positionId))
+      .orderBy(desc(transactionRecords.createdAt))
+      .limit(limit);
+  }
+
+  async updateTransactionRecordStatus(recordId: string, status: string, transactionHash?: string): Promise<TransactionRecord> {
+    const [updated] = await db
+      .update(transactionRecords)
+      .set({
+        status,
+        transactionHash,
+        confirmedAt: status === 'confirmed' ? new Date() : undefined
+      })
+      .where(eq(transactionRecords.id, recordId))
+      .returning();
+    return updated;
+  }
+
+  async getAllTransactionRecords(limit: number = 1000): Promise<TransactionRecord[]> {
+    return await db
+      .select()
+      .from(transactionRecords)
+      .orderBy(desc(transactionRecords.createdAt))
+      .limit(limit);
   }
 }
 
