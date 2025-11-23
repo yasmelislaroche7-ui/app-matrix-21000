@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp } from "lucide-react";
 import { useParams } from "wouter";
 import { toast } from "sonner";
+import CandlestickChart, { generateMockCandleData } from "@/components/CandlestickChart";
 
 const POOLS = {
   "1": { name: "WLD/USDC", tokens: ["WLD", "USDC"], icon: "🌍", color: "from-blue-500 to-cyan-500" },
@@ -26,6 +27,7 @@ export default function Pool() {
   const [userWallet, setUserWallet] = useState<string | null>(null);
   const [balance0, setBalance0] = useState("1000.00");
   const [balance1, setBalance1] = useState("5000.00");
+  const [candleData] = useState(() => generateMockCandleData(50));
 
   const pool = POOLS[id as keyof typeof POOLS] || POOLS["1"];
 
@@ -169,6 +171,12 @@ export default function Pool() {
           </CardContent>
         </Card>
       </div>
+
+      <CandlestickChart 
+        data={candleData} 
+        title={`${pool.name} Trading Chart`}
+        timeframe="1H"
+      />
 
       <Card className="border-border/30 bg-card/50 backdrop-blur">
         <CardHeader className="pb-4">
