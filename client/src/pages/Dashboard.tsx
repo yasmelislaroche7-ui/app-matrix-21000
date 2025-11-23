@@ -25,7 +25,12 @@ export default function Dashboard() {
       currentValue: "157500.00",
       totalGains: "7500.00",
       userCount: 42,
-      tradingPair: "USDC/ETH"
+      tradingPair: "USDC/ETH",
+      reserveBalance: "37500.00",
+      maxDrawdown: 5,
+      stopLossTriggered: false,
+      recoveryMode: false,
+      targetApy: 1000
     });
 
     setUserInfo({
@@ -206,6 +211,15 @@ export default function Dashboard() {
         <p className="text-primary/60 mt-2">Shared investment pool with automated trading</p>
       </div>
 
+      {/* Safety Status */}
+      {(poolData.stopLossTriggered || poolData.recoveryMode) && (
+        <div className="bg-yellow-500/10 border border-yellow-500/50 rounded-lg p-4">
+          <p className="text-yellow-400 font-bold">⚠️ Safety Alert</p>
+          {poolData.stopLossTriggered && <p className="text-yellow-400 text-sm mt-1">Stop Loss activated - Market volatility detected</p>}
+          {poolData.recoveryMode && <p className="text-yellow-400 text-sm">Recovery mode active - Using reserve to stabilize</p>}
+        </div>
+      )}
+
       {/* Pool Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-primary/20 bg-black/40">
@@ -245,6 +259,39 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-3xl font-bold text-yellow-500">${parseFloat(userInfo.rewards.pending).toFixed(2)}</div>
             <p className="text-xs text-yellow-500/50 mt-1">Pending claim</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Safety Protections */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="border-blue-500/30 bg-blue-500/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-blue-400">Reserve Fund</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-400">${parseFloat(poolData.reserveBalance || "0").toFixed(2)}</div>
+            <p className="text-xs text-blue-400/50 mt-1">25% for recovery</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-purple-500/30 bg-purple-500/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-purple-400">Target APY</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-purple-400">{poolData.targetApy}%</div>
+            <p className="text-xs text-purple-400/50 mt-1">Annual yield target</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-green-500/30 bg-green-500/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-green-400">Max Drawdown</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-400">{poolData.maxDrawdown}%</div>
+            <p className="text-xs text-green-400/50 mt-1">Stop loss threshold</p>
           </CardContent>
         </Card>
       </div>

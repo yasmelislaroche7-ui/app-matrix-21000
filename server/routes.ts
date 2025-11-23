@@ -359,7 +359,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Simulate bot trading
+  // Simulate bot trading with safety protections
   app.post("/api/bot/trade", async (req, res) => {
     try {
       const pool = await storage.getOrCreatePool();
@@ -367,32 +367,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (new Decimal(pool.totalCapital).isZero()) {
         return res.status(400).json({ error: "No capital in pool" });
       }
+
+      const currentValue = new Decimal(pool.currentValue);
+      const totalCapital = new Decimal(pool.totalCapital);
+      const targetApy = new Decimal(pool.targetApy || 1000);
       
-      const gainPercentage = Math.random() * 5;
-      const gains = new Decimal(pool.totalCapital).times(gainPercentage / 100);
+      // Calcular el objetivo de ganancia diaria para alcanzar APY 1000%
+      const dailyApyRate = targetApy.dividedBy(365).dividedBy(100);
+      const baseGain = totalCapital.times(dailyApyRate);
       
-      const ownerFee = gains.times(0.05);
-      const userGains = gains.times(0.95);
+      // Volatilidad aleatoria ±20% del objetivo
+      const volatility = (Math.random() - 0.5) * 0.4;
+      const gainPercentage = dailyApyRate.times(100).plus(volatility * 100);
+      const gains = baseGain.times(1 + volatility);
       
-      const newTotalGains = new Decimal(pool.totalGains).plus(gains);
+      // PROTECCIÓN: Verificar caída de precio
+      const drawdown = currentValue.minus(totalCapital).dividedBy(totalCapital).times(100);
+      const maxDrawdown = new Decimal(pool.maxDrawdown || 5);
+      let stopLossActive = pool.stopLossTriggered;
+      let recoveryActive = pool.recoveryMode;
+      
+      // Si caída > 5%, activar Stop Loss
+      if (drawdown.lessThan(maxDrawdown.times(-1)) && !stopLossActive) {
+        stopLossActive = true;
+        recoveryActive = true;
+      }
+      
+      // PROTECCIÓN: Reserva del 25% para recovery
+      const reserveAmount = totalCapital.times(0.25);
+      const activeCapital = totalCapital.minus(reserveAmount);
+      
+      let finalGains = gains;
+      let finalReserve = new Decimal(pool.reserveBalance || reserveAmount);
+      
+      // Si está en Recovery Mode, usar reserva para recuperar
+      if (recoveryActive && drawdown.lessThan(0)) {
+        const recoveryUsage = reserveAmount.times(0.1); // Usar 10% de reserva para recuperar
+        finalReserve = finalReserve.minus(recoveryUsage);
+        finalGains = finalGains.plus(recoveryUsage);
+      }
+      
+      // Si ganancia es negativa pero hay reserva, proteger
+      if (gains.lessThan(0) && !finalReserve.isZero()) {
+        const protection = Math.min(gains.toNumber() * -0.5, finalReserve.toNumber());
+        finalGains = gains.plus(new Decimal(protection));
+        finalReserve = finalReserve.minus(new Decimal(protection));
+      }
+      
+      const ownerFee = finalGains.times(0.05);
+      const userGains = finalGains.times(0.95);
+      
+      const newTotalGains = new Decimal(pool.totalGains).plus(finalGains);
       const newOwnerFees = new Decimal(pool.ownerFees).plus(ownerFee);
       const newUserRewards = new Decimal(pool.userRewards).plus(userGains);
+      const newPoolValue = currentValue.plus(finalGains);
       
-      const newPoolValue = new Decimal(pool.currentValue).plus(gains);
+      // Reset recovery si drawdown se recupera
+      if (drawdown.greaterThan(maxDrawdown.times(-0.5))) {
+        recoveryActive = false;
+        stopLossActive = false;
+      }
       
       await storage.updatePool({
         totalGains: newTotalGains.toString(),
         ownerFees: newOwnerFees.toString(),
         userRewards: newUserRewards.toString(),
-        currentValue: newPoolValue.toString()
+        currentValue: newPoolValue.toString(),
+        reserveBalance: finalReserve.toString(),
+        stopLossTriggered: stopLossActive,
+        recoveryMode: recoveryActive
       });
       
       res.json({
-        simulatedGain: gains.toString(),
+        simulatedGain: finalGains.toString(),
         ownerFee: ownerFee.toString(),
         userGains: userGains.toString(),
-        gainPercentage: gainPercentage.toFixed(2),
-        newPoolValue: newPoolValue.toString()
+        gainPercentage: gainPercentage.toString(),
+        newPoolValue: newPoolValue.toString(),
+        drawdown: drawdown.toString(),
+        reserveBalance: finalReserve.toString(),
+        stopLossActive: stopLossActive,
+        recoveryMode: recoveryActive,
+        apy: targetApy.toString(),
+        dailyRate: dailyApyRate.times(100).toString()
       });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
