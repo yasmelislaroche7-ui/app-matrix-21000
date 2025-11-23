@@ -40,21 +40,21 @@ export const SMART_CONTRACT_CONFIG = {
       name: "WLD/USDC",
       address: import.meta.env.VITE_POOL_1_ADDRESS || "0x",
       tokens: ["WLD", "USDC"],
-      fee: 3000,
+      fee: 10000,  // 1% fee tier for all pools
       poolId: "wldUsdc",
     },
     "2": {
       name: "SUSHI/WLD",
       address: import.meta.env.VITE_POOL_2_ADDRESS || "0xE2b3BBE86dA7463e3995488ad07D832760906E54",  // Verified pool address
       tokens: ["SUSHI", "WLD"],
-      fee: 10000,  // 1% fee tier
+      fee: 10000,  // 1% fee tier for all pools
       poolId: "sushiWld",
     },
     "3": {
       name: "SUSHI/USDC",
       address: import.meta.env.VITE_POOL_3_ADDRESS || "0x",
       tokens: ["SUSHI", "USDC"],
-      fee: 3000,
+      fee: 10000,  // 1% fee tier for all pools
       poolId: "sushiUsdc",
     },
   },

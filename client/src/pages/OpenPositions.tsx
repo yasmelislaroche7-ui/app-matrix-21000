@@ -290,7 +290,7 @@ export default function OpenPositions() {
                 <div className="flex items-center gap-3">
                   <div>
                     <CardTitle className="text-lg">{position.pair}</CardTitle>
-                    <CardDescription>Pool ID: {position.poolId} · Fee Tier: {position.feeTier}%</CardDescription>
+                    <CardDescription>Pool ID: {position.poolId}</CardDescription>
                   </div>
                 </div>
                 <Badge className={position.inRange ? "bg-green-500/10 text-green-400 border-green-500/30" : "bg-red-500/10 text-red-400 border-red-500/30"}>
