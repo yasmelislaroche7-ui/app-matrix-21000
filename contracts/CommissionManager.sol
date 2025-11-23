@@ -3,6 +3,7 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/security/Pausable.sol";
 import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -12,8 +13,9 @@ import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
  * @dev Manages all commissions from Uniswap V3 interactions
  * All commissions are automatically sent to the owner's wallet
  * Can be upgraded via UUPS proxy pattern for security/bug fixes
+ * Can be paused by owner in case of emergency or attack
  */
-contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgradeable {
+contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable, UUPSUpgradeable {
     
     // Commission rates (basis points: 100 = 1%)
     uint256 public depositCommissionRate = 100;      // 1%
@@ -53,6 +55,8 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
     event CommissionRateUpdated(string rateType, uint256 newRate);
     event CommissionWalletUpdated(address indexed newWallet);
     event PoolAddressUpdated(string poolType, address indexed newAddress);
+    event ContractPaused(address indexed by, string reason);
+    event ContractUnpaused(address indexed by, string reason);
     
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() {
@@ -83,12 +87,13 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
     /**
      * @dev Collect commission from deposit operation
      * Automatically sends to owner's wallet
+     * Contract must not be paused
      */
     function collectDepositCommission(
         address token,
         uint256 amount,
         address poolAddress
-    ) external nonReentrant returns (uint256 commissionAmount) {
+    ) external nonReentrant whenNotPaused returns (uint256 commissionAmount) {
         require(isValidPool(poolAddress), "Invalid pool address");
         
         commissionAmount = (amount * depositCommissionRate) / 10000;
@@ -115,12 +120,13 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
     /**
      * @dev Collect commission from swap operation
      * Automatically sends to owner's wallet
+     * Contract must not be paused
      */
     function collectSwapCommission(
         address token,
         uint256 amount,
         address poolAddress
-    ) external nonReentrant returns (uint256 commissionAmount) {
+    ) external nonReentrant whenNotPaused returns (uint256 commissionAmount) {
         require(isValidPool(poolAddress), "Invalid pool address");
         
         commissionAmount = (amount * swapCommissionRate) / 10000;
@@ -147,12 +153,13 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
     /**
      * @dev Collect commission from reward claim operation
      * Automatically sends to owner's wallet
+     * Contract must not be paused
      */
     function collectRewardCommission(
         address token,
         uint256 amount,
         address poolAddress
-    ) external nonReentrant returns (uint256 commissionAmount) {
+    ) external nonReentrant whenNotPaused returns (uint256 commissionAmount) {
         require(isValidPool(poolAddress), "Invalid pool address");
         
         commissionAmount = (amount * rewardCommissionRate) / 10000;
@@ -196,7 +203,7 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
     
     /**
      * @dev Update commission wallet address
-     * Only owner can modify
+     * Only owner can modify - restricted function
      */
     function updateCommissionWallet(address _newWallet) external onlyOwner {
         require(_newWallet != address(0), "Invalid wallet address");
@@ -205,14 +212,36 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
     }
     
     /**
+     * @dev Update token addresses
+     * Only owner can modify - restricted function
+     */
+    function updateTokenAddresses(
+        address _wld,
+        address _usdc,
+        address _sushi
+    ) external onlyOwner {
+        require(_wld != address(0), "Invalid WLD address");
+        require(_usdc != address(0), "Invalid USDC address");
+        require(_sushi != address(0), "Invalid SUSHI address");
+        
+        wld = _wld;
+        usdc = _usdc;
+        sushi = _sushi;
+    }
+    
+    /**
      * @dev Update pool addresses
-     * Only owner can modify
+     * Only owner can modify - restricted function
      */
     function updatePoolAddresses(
         address _wldUsdcPool,
         address _sushiWldPool,
         address _sushiUsdcPool
     ) external onlyOwner {
+        require(_wldUsdcPool != address(0), "Invalid WLD/USDC pool");
+        require(_sushiWldPool != address(0), "Invalid SUSHI/WLD pool");
+        require(_sushiUsdcPool != address(0), "Invalid SUSHI/USDC pool");
+        
         wldUsdcPool = _wldUsdcPool;
         sushiWldPool = _sushiWldPool;
         sushiUsdcPool = _sushiUsdcPool;
@@ -262,6 +291,32 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
     }
     
     /**
+     * @dev Emergency pause function
+     * Only owner can pause the contract
+     * Prevents all commission collection in case of error or attack
+     */
+    function pauseContract(string memory reason) external onlyOwner {
+        _pause();
+        emit ContractPaused(msg.sender, reason);
+    }
+    
+    /**
+     * @dev Resume contract operations
+     * Only owner can unpause the contract
+     */
+    function unpauseContract(string memory reason) external onlyOwner {
+        _unpause();
+        emit ContractUnpaused(msg.sender, reason);
+    }
+    
+    /**
+     * @dev Check if contract is paused
+     */
+    function isPaused() external view returns (bool) {
+        return paused();
+    }
+    
+    /**
      * @dev Authorize upgrade (UUPS pattern)
      * Only owner can authorize
      */
@@ -271,6 +326,6 @@ contract CommissionManager is Ownable, ReentrancyGuard, Initializable, UUPSUpgra
      * @dev Get contract version
      */
     function getVersion() external pure returns (string memory) {
-        return "1.0.0";
+        return "2.0.0";
     }
 }
