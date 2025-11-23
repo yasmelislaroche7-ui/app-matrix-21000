@@ -2,8 +2,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp, Loader2, LogOut, Percent, BarChart3, X } from "lucide-react";
+import { CheckCircle2, ShieldCheck, Wallet, ExternalLink, Copy, Users, ThumbsUp, ThumbsDown, MessageSquare, Send, ArrowUpRight, ArrowDownLeft, TrendingUp, Loader2, LogOut, Percent, BarChart3, X, Code2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
+import { Link } from "wouter";
 import orbTexture from "@assets/generated_images/abstract_digital_iris_orb_texture.png";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -522,6 +523,52 @@ export default function Profile() {
           </div>
         </div>
       </div>
+
+      {/* Smart Contract Information Card */}
+      <Card className="glass-panel border-primary/30 bg-gradient-to-br from-primary/5 to-background shadow-[0_0_20px_rgba(0,255,0,0.05)]">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Code2 className="w-5 h-5 text-primary" />
+              <CardTitle>Smart Contract Integration</CardTitle>
+            </div>
+            <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5">Live On Chain</Badge>
+          </div>
+          <CardDescription>View commission system architecture and contract details</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 bg-black/40 rounded-lg border border-primary/20">
+              <p className="text-xs text-muted-foreground uppercase mb-2">Deposit Commission</p>
+              <p className="text-2xl font-bold text-primary">1%</p>
+              <p className="text-xs text-muted-foreground mt-1">Automatic routing</p>
+            </div>
+            <div className="p-4 bg-black/40 rounded-lg border border-primary/20">
+              <p className="text-xs text-muted-foreground uppercase mb-2">Reward Commission</p>
+              <p className="text-2xl font-bold text-primary">2%</p>
+              <p className="text-xs text-muted-foreground mt-1">Fee claims</p>
+            </div>
+            <div className="p-4 bg-black/40 rounded-lg border border-primary/20">
+              <p className="text-xs text-muted-foreground uppercase mb-2">Swap Commission</p>
+              <p className="text-2xl font-bold text-primary">1%</p>
+              <p className="text-xs text-muted-foreground mt-1">Token swaps</p>
+            </div>
+          </div>
+          
+          <div className="p-4 bg-primary/5 rounded-lg border border-primary/30">
+            <p className="text-sm text-muted-foreground mb-2">
+              <strong>Smart Contract System:</strong> UUPS upgradeable proxy with automatic commission routing, emergency pause controls, and comprehensive pool validation. All operations are tracked on-chain with complete audit trail.
+            </p>
+          </div>
+
+          <Link href="/contracts" asChild>
+            <Button className="w-full gap-2 bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(34,197,94,0.2)]">
+              <Code2 className="w-4 h-4" />
+              View Full Contract Details
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
 
       {/* Commission Fee Tracker */}
       <div className="glass-panel rounded-xl p-6 border border-primary/20 shadow-[0_0_20px_rgba(0,255,0,0.05)]">
