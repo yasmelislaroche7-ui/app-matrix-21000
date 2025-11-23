@@ -153,6 +153,38 @@ export default function Pool() {
     setActiveInput("token1");
   };
 
+  const handleMinPriceChange = (value: string) => {
+    setMinPrice(value);
+    // Recalcular montos cuando cambia el rango
+    if (activeInput === "token0" && amount0) {
+      const calc = calculateLiquidity(amount0, value, maxPrice, currentPrice, "token0");
+      if (calc && calc.token1 && !calc.error && calc.token1 !== "0") {
+        setAmount1(calc.token1);
+      }
+    } else if (activeInput === "token1" && amount1) {
+      const calc = calculateLiquidity(amount1, value, maxPrice, currentPrice, "token1");
+      if (calc && calc.token0 && !calc.error && calc.token0 !== "0") {
+        setAmount0(calc.token0);
+      }
+    }
+  };
+
+  const handleMaxPriceChange = (value: string) => {
+    setMaxPrice(value);
+    // Recalcular montos cuando cambia el rango
+    if (activeInput === "token0" && amount0) {
+      const calc = calculateLiquidity(amount0, minPrice, value, currentPrice, "token0");
+      if (calc && calc.token1 && !calc.error && calc.token1 !== "0") {
+        setAmount1(calc.token1);
+      }
+    } else if (activeInput === "token1" && amount1) {
+      const calc = calculateLiquidity(amount1, minPrice, value, currentPrice, "token1");
+      if (calc && calc.token0 && !calc.error && calc.token0 !== "0") {
+        setAmount0(calc.token0);
+      }
+    }
+  };
+
   useEffect(() => {
     setUserWallet(localStorage.getItem("userWallet"));
   }, []);
@@ -429,7 +461,7 @@ export default function Pool() {
                     type="number"
                     placeholder="0.00"
                     value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
+                    onChange={(e) => handleMinPriceChange(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
@@ -440,7 +472,7 @@ export default function Pool() {
                     type="number"
                     placeholder="0.00"
                     value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
+                    onChange={(e) => handleMaxPriceChange(e.target.value)}
                   />
                 </div>
               </div>
