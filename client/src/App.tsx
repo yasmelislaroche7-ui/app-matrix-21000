@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Pool from "@/pages/Pool";
 import Profile from "@/pages/Profile";
+import OpenPositions from "@/pages/OpenPositions";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -15,6 +16,7 @@ function Router() {
         <Route path="/" component={() => <Redirect to="/pool/1" />} />
         <Route path="/pool/:id" component={Pool} />
         <Route path="/profile" component={Profile} />
+        <Route path="/positions" component={OpenPositions} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

@@ -45,6 +45,27 @@ export const commissions = pgTable("commissions", {
   timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
+// Open positions for liquidity provision
+export const openPositions = pgTable("open_positions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  poolId: text("pool_id").notNull(),
+  pair: text("pair").notNull(),
+  token0Symbol: text("token0_symbol").notNull(),
+  token1Symbol: text("token1_symbol").notNull(),
+  minPrice: numeric("min_price", { precision: 20, scale: 8 }).notNull(),
+  maxPrice: numeric("max_price", { precision: 20, scale: 8 }).notNull(),
+  currentPrice: numeric("current_price", { precision: 20, scale: 8 }).notNull(),
+  amount0: numeric("amount0", { precision: 20, scale: 8 }).notNull(),
+  amount1: numeric("amount1", { precision: 20, scale: 8 }).notNull(),
+  totalValue: numeric("total_value", { precision: 20, scale: 8 }).notNull(),
+  inRange: boolean("in_range").notNull().default(true),
+  feeTier: numeric("fee_tier", { precision: 5, scale: 2 }).notNull(),
+  feesAccumulated: numeric("fees_accumulated", { precision: 20, scale: 8 }).notNull().default('0'),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   id: true,
@@ -66,6 +87,12 @@ export const insertCommissionSchema = createInsertSchema(commissions).omit({
   timestamp: true,
 });
 
+export const insertOpenPositionSchema = createInsertSchema(openPositions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
@@ -78,3 +105,6 @@ export type UserActivity = typeof userActivity.$inferSelect;
 
 export type InsertCommission = z.infer<typeof insertCommissionSchema>;
 export type Commission = typeof commissions.$inferSelect;
+
+export type InsertOpenPosition = z.infer<typeof insertOpenPositionSchema>;
+export type OpenPosition = typeof openPositions.$inferSelect;

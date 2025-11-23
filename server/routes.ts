@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema, insertCommissionSchema } from "@shared/schema";
+import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema, insertCommissionSchema, insertOpenPositionSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import { Decimal } from "decimal.js";
 
@@ -255,6 +255,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching pool data:", error);
       res.status(500).json({ error: "Failed to fetch pool data" });
+    }
+  });
+
+  // Get user's open positions
+  app.get("/api/positions/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const positions = await storage.getUserOpenPositions(walletAddress);
+      res.json(positions);
+    } catch (error) {
+      console.error("Error fetching positions:", error);
+      res.status(500).json({ error: "Failed to fetch positions" });
+    }
+  });
+
+  // Create a new open position
+  app.post("/api/positions", async (req, res) => {
+    try {
+      const validation = insertOpenPositionSchema.safeParse(req.body);
+      
+      if (!validation.success) {
+        return res.status(400).json({ 
+          error: fromZodError(validation.error).message 
+        });
+      }
+      
+      const position = await storage.createOpenPosition(validation.data);
+      res.status(201).json(position);
+    } catch (error) {
+      console.error("Error creating position:", error);
+      res.status(500).json({ error: "Failed to create position" });
+    }
+  });
+
+  // Update open position
+  app.patch("/api/positions/:positionId", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      const updates = req.body;
+      
+      const position = await storage.updateOpenPosition(positionId, updates);
+      res.json(position);
+    } catch (error) {
+      console.error("Error updating position:", error);
+      res.status(500).json({ error: "Failed to update position" });
+    }
+  });
+
+  // Close/delete a position
+  app.delete("/api/positions/:positionId", async (req, res) => {
+    try {
+      const { positionId } = req.params;
+      await storage.closeOpenPosition(positionId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error closing position:", error);
+      res.status(500).json({ error: "Failed to close position" });
     }
   });
 

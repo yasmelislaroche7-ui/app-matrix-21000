@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle } from "lucide-react";
+import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -9,6 +9,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/pool/1", icon: LayoutDashboard, label: "WLD/USDC" },
     { href: "/pool/2", icon: ArrowRightLeft, label: "SUSHI/WLD" },
     { href: "/pool/3", icon: ArrowRightLeft, label: "SUSHI/USDC" },
+    { href: "/positions", icon: Layers, label: "Positions" },
     { href: "/profile", icon: UserCircle, label: "Profile" },
   ];
 

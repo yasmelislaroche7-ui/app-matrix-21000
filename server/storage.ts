@@ -7,10 +7,13 @@ import {
   type InsertUserActivity,
   type Commission,
   type InsertCommission,
+  type OpenPosition,
+  type InsertOpenPosition,
   chatMessages,
   userReactions,
   userActivity,
-  commissions
+  commissions,
+  openPositions
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -33,6 +36,13 @@ export interface IStorage {
   createCommission(commission: InsertCommission): Promise<Commission>;
   getUserCommissions(walletAddress: string, limit?: number): Promise<Commission[]>;
   getTotalCommissionsByType(): Promise<{ deposits: string; rewards: string; swaps: string }>;
+  
+  // Open positions operations
+  createOpenPosition(position: InsertOpenPosition): Promise<OpenPosition>;
+  getUserOpenPositions(walletAddress: string): Promise<OpenPosition[]>;
+  getOpenPosition(positionId: string): Promise<OpenPosition | undefined>;
+  updateOpenPosition(positionId: string, updates: Partial<InsertOpenPosition>): Promise<OpenPosition>;
+  closeOpenPosition(positionId: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -141,6 +151,46 @@ export class DbStorage implements IStorage {
       rewards: rewards.toFixed(8),
       swaps: swaps.toFixed(8)
     };
+  }
+
+  async createOpenPosition(position: InsertOpenPosition): Promise<OpenPosition> {
+    const [newPosition] = await db
+      .insert(openPositions)
+      .values(position)
+      .returning();
+    return newPosition;
+  }
+
+  async getUserOpenPositions(walletAddress: string): Promise<OpenPosition[]> {
+    return await db
+      .select()
+      .from(openPositions)
+      .where(eq(openPositions.walletAddress, walletAddress))
+      .orderBy(desc(openPositions.createdAt));
+  }
+
+  async getOpenPosition(positionId: string): Promise<OpenPosition | undefined> {
+    const [position] = await db
+      .select()
+      .from(openPositions)
+      .where(eq(openPositions.id, positionId))
+      .limit(1);
+    return position;
+  }
+
+  async updateOpenPosition(positionId: string, updates: Partial<InsertOpenPosition>): Promise<OpenPosition> {
+    const [updated] = await db
+      .update(openPositions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(openPositions.id, positionId))
+      .returning();
+    return updated;
+  }
+
+  async closeOpenPosition(positionId: string): Promise<void> {
+    await db
+      .delete(openPositions)
+      .where(eq(openPositions.id, positionId));
   }
 }
 
