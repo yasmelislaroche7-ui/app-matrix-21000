@@ -1,15 +1,17 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers } from "lucide-react";
+import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useOutOfRangeAlert } from "@/lib/out-of-range-context";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { hasAlert } = useOutOfRangeAlert();
 
   const navItems = [
     { href: "/pool/1", icon: LayoutDashboard, label: "WLD/USDC" },
     { href: "/pool/2", icon: ArrowRightLeft, label: "SUSHI/WLD" },
     { href: "/pool/3", icon: ArrowRightLeft, label: "SUSHI/USDC" },
-    { href: "/positions", icon: Layers, label: "Positions" },
+    { href: "/positions", icon: Layers, label: "Positions", alert: true },
     { href: "/profile", icon: UserCircle, label: "Profile" },
   ];
 
@@ -24,13 +26,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </h1>
         </div>
         <nav className="flex-1 p-4 space-y-2">
-          {navItems.map((item) => {
+          {navItems.map((item: any) => {
             const isActive = location === item.href;
+            const showAlert = item.alert && hasAlert;
             return (
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer group",
+                    "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 cursor-pointer group relative",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-lg"
                       : "hover:bg-secondary text-muted-foreground hover:text-foreground"
@@ -38,6 +41,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 >
                   <item.icon className={cn("w-5 h-5", isActive ? "stroke-2" : "stroke-1.5")} />
                   <span className="font-medium">{item.label}</span>
+                  {showAlert && (
+                    <div className="ml-auto flex items-center gap-1.5">
+                      <AlertCircle className="w-4 h-4 text-red-500 animate-pulse" />
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400">Alert</span>
+                    </div>
+                  )}
                 </div>
               </Link>
             );
@@ -57,17 +66,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Mobile/Tablet Navigation (Bottom) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card/80 backdrop-blur-lg border-t border-border z-50 pb-safe">
         <div className="flex justify-around items-center p-2">
-          {navItems.map((item) => {
+          {navItems.map((item: any) => {
             const isActive = location === item.href;
+            const showAlert = item.alert && hasAlert;
             return (
               <Link key={item.href} href={item.href}>
                 <div
                   className={cn(
-                    "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors cursor-pointer",
+                    "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors cursor-pointer relative",
                     isActive ? "text-primary" : "text-muted-foreground"
                   )}
                 >
-                  <item.icon className={cn("w-6 h-6", isActive && "fill-current/10")} />
+                  <div className="relative">
+                    <item.icon className={cn("w-6 h-6", isActive && "fill-current/10")} />
+                    {showAlert && (
+                      <AlertCircle className="w-3 h-3 text-red-500 absolute -top-1 -right-1 animate-pulse" />
+                    )}
+                  </div>
                   <span className="text-[10px] font-medium">{item.label}</span>
                 </div>
               </Link>

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { AlertCircle, TrendingUp, TrendingDown, Minus, Plus, LogOut, Loader2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useOutOfRangeAlert } from "@/lib/out-of-range-context";
 
 interface OpenPosition {
   id: string;
@@ -28,6 +29,7 @@ interface OpenPosition {
 
 export default function OpenPositions() {
   const { toast } = useToast();
+  const { showAlert, clearAlert } = useOutOfRangeAlert();
   const [positions, setPositions] = useState<OpenPosition[]>([
     {
       id: "pos-1",
@@ -93,12 +95,25 @@ export default function OpenPositions() {
 
   const handleClosePosition = (positionId: string) => {
     setClosingId(positionId);
+    const position = positions.find(p => p.id === positionId);
+    const isOutOfRange = position && !position.inRange;
+    
     setTimeout(() => {
       setPositions(positions.filter(p => p.id !== positionId));
       setClosingId(null);
+      
+      if (isOutOfRange) {
+        showAlert();
+        setTimeout(() => {
+          clearAlert();
+        }, 5000);
+      }
+      
       toast({
         title: "Position Closed",
-        description: "Your position has been successfully closed",
+        description: isOutOfRange 
+          ? "Out-of-range position closed - Check Positions for details" 
+          : "Your position has been successfully closed",
         className: "border-primary/50 bg-black/90 text-white"
       });
     }, 1500);
