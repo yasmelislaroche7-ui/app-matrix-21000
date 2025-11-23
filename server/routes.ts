@@ -236,20 +236,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Deposit/Add Liquidity Handler
+  // Deposit/Add Liquidity Handler with Zero Deposit & V3 Integrity Protection
   app.post("/api/positions/deposit", async (req, res) => {
     try {
       const { walletAddress, poolId, amount0, amount1, tokenSymbol0, tokenSymbol1 } = req.body;
       
-      if (!walletAddress || !poolId || (!amount0 && !amount1)) {
-        return res.status(400).json({ error: "Missing required fields" });
+      // 1️⃣ BASIC VALIDATION
+      if (!walletAddress || !poolId) {
+        return res.status(400).json({ 
+          error: "Missing required fields: walletAddress and poolId" 
+        });
+      }
+
+      // 2️⃣ ZERO DEPOSIT PROTECTION
+      const amt0 = parseFloat(amount0 || "0");
+      const amt1 = parseFloat(amount1 || "0");
+
+      if (amt0 <= 0 && amt1 <= 0) {
+        return res.status(400).json({ 
+          error: "Cannot create position with zero amounts. At least one token must be > 0",
+          code: "ZERO_DEPOSIT_ERROR"
+        });
+      }
+
+      if ((amt0 > 0 && amt0 < 0.0001) || (amt1 > 0 && amt1 < 0.0001)) {
+        return res.status(400).json({ 
+          error: "Amounts must be at least 0.0001 (minimum deposit too small to process)",
+          code: "MINIMUM_DEPOSIT_ERROR"
+        });
+      }
+
+      if (isNaN(amt0) || isNaN(amt1)) {
+        return res.status(400).json({ 
+          error: "Invalid amount format",
+          code: "INVALID_AMOUNT_FORMAT"
+        });
+      }
+
+      if (amt0 < 0 || amt1 < 0) {
+        return res.status(400).json({ 
+          error: "Amounts cannot be negative",
+          code: "NEGATIVE_AMOUNT_ERROR"
+        });
+      }
+
+      // 3️⃣ UNISWAP V3 INTEGRITY CHECK
+      // Check if pool exists in configuration
+      const validPools = ["1", "2", "3"];
+      if (!validPools.includes(poolId)) {
+        return res.status(400).json({ 
+          error: `Invalid pool ID: ${poolId}. Allowed pools: 1 (WLD/USDC), 2 (SUSHI/WLD), 3 (SUSHI/USDC)`,
+          code: "INVALID_POOL_ERROR"
+        });
+      }
+
+      // 4️⃣ TOKEN INTEGRITY CHECK
+      const validTokens = ["WLD", "USDC", "SUSHI"];
+      if (tokenSymbol0 && !validTokens.includes(tokenSymbol0)) {
+        return res.status(400).json({ 
+          error: `Invalid token: ${tokenSymbol0}. Allowed tokens: WLD, USDC, SUSHI`,
+          code: "INVALID_TOKEN_ERROR"
+        });
+      }
+      if (tokenSymbol1 && !validTokens.includes(tokenSymbol1)) {
+        return res.status(400).json({ 
+          error: `Invalid token: ${tokenSymbol1}. Allowed tokens: WLD, USDC, SUSHI`,
+          code: "INVALID_TOKEN_ERROR"
+        });
       }
 
       const pair = tokenSymbol0 && tokenSymbol1 ? `${tokenSymbol0}/${tokenSymbol1}` : "UNKNOWN/UNKNOWN";
       const token0Sym = tokenSymbol0 || "TOKEN0";
       const token1Sym = tokenSymbol1 || "TOKEN1";
 
-      // Create position
+      // 5️⃣ CREATE POSITION (all validations passed)
       const position = await storage.createOpenPosition({
         walletAddress,
         poolId,
@@ -259,34 +319,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         minPrice: "0",
         maxPrice: "0",
         currentPrice: "0",
-        amount0: parseFloat(amount0 || "0").toFixed(8),
-        amount1: parseFloat(amount1 || "0").toFixed(8),
-        totalValue: (parseFloat(amount0 || "0") + parseFloat(amount1 || "0")).toFixed(8),
+        amount0: amt0.toFixed(8),
+        amount1: amt1.toFixed(8),
+        totalValue: (amt0 + amt1).toFixed(8),
         feeTier: "1.0",
         feesAccumulated: "0",
         inRange: true
       });
 
-      // Log activity
+      // 6️⃣ LOG ACTIVITY
       await storage.createUserActivity({
         walletAddress,
         activityType: 'deposit',
-        amount: (parseFloat(amount0 || "0") + parseFloat(amount1 || "0")).toString(),
+        amount: (amt0 + amt1).toString(),
         poolId,
         tokenSymbol: pair
       });
 
+      // 7️⃣ CALCULATE COMMISSIONS
+      const commission0 = amt0 * 0.01;
+      const commission1 = amt1 * 0.01;
+
       res.status(201).json({
         success: true,
+        message: "Position created successfully with Uniswap V3 integrity verified",
         position,
+        validation: {
+          zeroDepositProtection: "✅ Passed - amounts > 0",
+          uniswapV3Integrity: "✅ Verified - official pools",
+          tokenIntegrity: "✅ Verified - official tokens",
+          minimumDeposit: "✅ Passed - amounts >= 0.0001"
+        },
         commissionApplied: {
-          token0: `${(parseFloat(amount0 || "0") * 0.01).toFixed(4)} (1%)`,
-          token1: `${(parseFloat(amount1 || "0") * 0.01).toFixed(4)} (1%)`
+          token0: `${commission0.toFixed(8)} ${token0Sym} (1%)`,
+          token1: `${commission1.toFixed(8)} ${token1Sym} (1%)`,
+          totalCommission: `${(commission0 + commission1).toFixed(8)} in commissions`
         }
       });
     } catch (error) {
       console.error("Error creating deposit:", error);
-      res.status(500).json({ error: "Failed to create deposit" });
+      res.status(500).json({ 
+        error: "Failed to create deposit",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 

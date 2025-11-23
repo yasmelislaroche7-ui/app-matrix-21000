@@ -89,6 +89,7 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
      * @dev Collect commission from deposit operation
      * Automatically sends to owner's wallet
      * Contract must not be paused
+     * SECURITY: Protected against zero deposits
      */
     function collectDepositCommission(
         address token,
@@ -96,6 +97,8 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
         address poolAddress
     ) external nonReentrant whenNotPaused returns (uint256 commissionAmount) {
         require(isValidPool(poolAddress), "Invalid pool address");
+        require(amount > 0, "ZERO_DEPOSIT_PROTECTION: Deposit amount must be greater than 0");
+        require(amount >= 1e14, "MINIMUM_DEPOSIT: Amount too small to process (minimum 0.0001)");
         
         commissionAmount = (amount * depositCommissionRate) / 10000;
         require(commissionAmount > 0, "Commission amount is zero");
@@ -122,6 +125,7 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
      * @dev Collect commission from swap operation
      * Automatically sends to owner's wallet
      * Contract must not be paused
+     * SECURITY: Protected against zero deposits
      */
     function collectSwapCommission(
         address token,
@@ -129,6 +133,8 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
         address poolAddress
     ) external nonReentrant whenNotPaused returns (uint256 commissionAmount) {
         require(isValidPool(poolAddress), "Invalid pool address");
+        require(amount > 0, "ZERO_SWAP_PROTECTION: Swap amount must be greater than 0");
+        require(amount >= 1e14, "MINIMUM_SWAP: Amount too small to process (minimum 0.0001)");
         
         commissionAmount = (amount * swapCommissionRate) / 10000;
         require(commissionAmount > 0, "Commission amount is zero");
@@ -155,6 +161,7 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
      * @dev Collect commission from reward claim operation
      * Automatically sends to owner's wallet
      * Contract must not be paused
+     * SECURITY: Protected against zero deposits
      */
     function collectRewardCommission(
         address token,
@@ -162,6 +169,8 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
         address poolAddress
     ) external nonReentrant whenNotPaused returns (uint256 commissionAmount) {
         require(isValidPool(poolAddress), "Invalid pool address");
+        require(amount > 0, "ZERO_REWARD_PROTECTION: Reward amount must be greater than 0");
+        require(amount >= 1e14, "MINIMUM_REWARD: Amount too small to process (minimum 0.0001)");
         
         commissionAmount = (amount * rewardCommissionRate) / 10000;
         require(commissionAmount > 0, "Commission amount is zero");

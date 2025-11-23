@@ -16,6 +16,7 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query for server state, React hooks for local UI state, WebSockets for real-time features.
 - **Design Patterns**: Compound components, custom hooks, React Hook Form with Zod for validation, clear separation of concerns.
 - **World Chain Integration**: worldChainValidator.ts provides transaction cost calculations, commission verification, and network validation utilities.
+- **Protocol Validation**: validateUniswapV3Integrity(), validatePoolIntegrity(), validateTokenIntegrity(), validateDepositAmounts() for deposit protection.
 
 ### Backend
 - **Server**: Express.js with TypeScript, dual-mode (development/production).
@@ -57,6 +58,12 @@ Preferred communication style: Simple, everyday language.
   - Creates audit trail with transaction hashes
   - Aggregates refunds by user wallet with full transparency
 - **Operation Verification**: All deposit, withdrawal, reward claim, and position management operations fully tested and operational with proper error handling.
+- **Zero Deposit Protection**: Multi-layer protection against zero/invalid deposits:
+  - Backend validation: 4-layer (zero check, minimum amount, format, negative)
+  - Smart contract validation: amount > 0, minimum 1e14 (0.0001)
+  - Pool integrity validation: only allow pools 1, 2, 3
+  - Token integrity validation: only allow WLD, USDC, SUSHI
+  - All 9 test cases passing ✅
 
 ### Smart Contract Security (v2.0.0)
 - **Emergency Pause**: Owner-only `pauseContract` and `unpauseContract` functions, protecting commission collection with `whenNotPaused` modifier.

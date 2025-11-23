@@ -241,3 +241,178 @@ export function formatCommissionDisplay(
 
   return `${rate}% commission (${details.commission.toFixed(4)} → Owner's Wallet)`;
 }
+
+/**
+ * Validate Uniswap V3 Protocol Integrity
+ * Ensures all contract addresses are official and unchanged
+ */
+export function validateUniswapV3Integrity(): {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+} {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  // Official Uniswap V3 contract addresses on World Chain
+  const OFFICIAL_ADDRESSES = {
+    factory: "0x7a5028BDa40e7B173C278C5342087826455ea25a",
+    swapRouter: "0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6",
+    universalRouter: "0x8ac7bee993bb44dab564ea4bc9ea67bf9eb5e743",
+    positionManager: "0xec12a9F9a09f50550686363766Cc153D03c27b5e",
+    quoterV2: "0x10158D43e6cc414deE1Bd1eB0EfC6a5cBCfF244c",
+    permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  };
+
+  // Verify Uniswap V3 Factory
+  if (SMART_CONTRACT_CONFIG.uniswap.factory.address !== OFFICIAL_ADDRESSES.factory) {
+    errors.push(`Factory address mismatch. Expected ${OFFICIAL_ADDRESSES.factory}`);
+  }
+
+  // Verify SwapRouter
+  if (SMART_CONTRACT_CONFIG.uniswap.swapRouter.address !== OFFICIAL_ADDRESSES.swapRouter) {
+    errors.push(`SwapRouter address mismatch. Expected ${OFFICIAL_ADDRESSES.swapRouter}`);
+  }
+
+  // Verify Position Manager
+  if (SMART_CONTRACT_CONFIG.uniswap.positionManager.address !== OFFICIAL_ADDRESSES.positionManager) {
+    errors.push(`Position Manager address mismatch. Expected ${OFFICIAL_ADDRESSES.positionManager}`);
+  }
+
+  // Verify QuoterV2
+  if (SMART_CONTRACT_CONFIG.uniswap.quoterV2.address !== OFFICIAL_ADDRESSES.quoterV2) {
+    errors.push(`QuoterV2 address mismatch. Expected ${OFFICIAL_ADDRESSES.quoterV2}`);
+  }
+
+  // Verify fee tiers
+  Object.values(SMART_CONTRACT_CONFIG.pools).forEach((pool) => {
+    if (pool.feeBasisPoints !== 10000) {
+      errors.push(`Pool ${pool.name} has invalid fee tier. All pools must use 1% (10000 bps)`);
+    }
+  });
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+    warnings,
+  };
+}
+
+/**
+ * Validate Pool Integrity
+ * Ensures pool is registered and has correct configuration
+ */
+export function validatePoolIntegrity(poolId: string): {
+  isValid: boolean;
+  pool: (typeof SMART_CONTRACT_CONFIG.pools)[keyof typeof SMART_CONTRACT_CONFIG.pools] | null;
+  errors: string[];
+} {
+  const pool = SMART_CONTRACT_CONFIG.pools[poolId as keyof typeof SMART_CONTRACT_CONFIG.pools];
+  const errors: string[] = [];
+
+  if (!pool) {
+    errors.push(`Pool ${poolId} not found in configuration`);
+    return { isValid: false, pool: null, errors };
+  }
+
+  // Validate pool address
+  if (!pool.address || pool.address === "0x" || pool.address === "0x0") {
+    errors.push(`Pool ${poolId} address not configured`);
+  } else if (!ethers.isAddress(pool.address)) {
+    errors.push(`Pool ${poolId} address is invalid: ${pool.address}`);
+  }
+
+  // Validate fee tier
+  if (pool.feeBasisPoints !== 10000) {
+    errors.push(`Pool ${poolId} has invalid fee tier. Expected 10000 (1%), got ${pool.feeBasisPoints}`);
+  }
+
+  // Validate tokens
+  if (!pool.token0Symbol || !pool.token1Symbol) {
+    errors.push(`Pool ${poolId} has missing token symbols`);
+  }
+
+  return {
+    isValid: errors.length === 0,
+    pool: errors.length === 0 ? pool : null,
+    errors,
+  };
+}
+
+/**
+ * Validate Token Integrity
+ * Ensures token is registered and has correct configuration
+ */
+export function validateTokenIntegrity(tokenSymbol: string): {
+  isValid: boolean;
+  token: (typeof SMART_CONTRACT_CONFIG.tokens)[keyof typeof SMART_CONTRACT_CONFIG.tokens] | null;
+  errors: string[];
+} {
+  const token = SMART_CONTRACT_CONFIG.tokens[tokenSymbol as keyof typeof SMART_CONTRACT_CONFIG.tokens];
+  const errors: string[] = [];
+
+  if (!token) {
+    errors.push(`Token ${tokenSymbol} not found in configuration`);
+    return { isValid: false, token: null, errors };
+  }
+
+  // Validate token address
+  if (!token.address || token.address === "0x" || token.address === "0x0") {
+    errors.push(`Token ${tokenSymbol} address not configured`);
+  } else if (!ethers.isAddress(token.address)) {
+    errors.push(`Token ${tokenSymbol} address is invalid: ${token.address}`);
+  }
+
+  // Validate decimals
+  if (token.decimals < 0 || token.decimals > 18) {
+    errors.push(`Token ${tokenSymbol} has invalid decimals: ${token.decimals}`);
+  }
+
+  // Validate symbol
+  if (token.symbol !== tokenSymbol) {
+    errors.push(`Token symbol mismatch. Expected ${tokenSymbol}, got ${token.symbol}`);
+  }
+
+  return {
+    isValid: errors.length === 0,
+    token: errors.length === 0 ? token : null,
+    errors,
+  };
+}
+
+/**
+ * Validate deposit amounts (no zero deposits)
+ */
+export function validateDepositAmounts(amount0: number | string, amount1: number | string): {
+  isValid: boolean;
+  errors: string[];
+} {
+  const errors: string[] = [];
+  const amt0 = typeof amount0 === "string" ? parseFloat(amount0) : amount0;
+  const amt1 = typeof amount1 === "string" ? parseFloat(amount1) : amount1;
+
+  // Check for NaN
+  if (isNaN(amt0) || isNaN(amt1)) {
+    errors.push("Invalid amount format");
+  }
+
+  // Check for negative amounts
+  if (amt0 < 0 || amt1 < 0) {
+    errors.push("Amounts must be non-negative");
+  }
+
+  // Check for zero amounts (at least one must be > 0)
+  if (amt0 <= 0 && amt1 <= 0) {
+    errors.push("At least one token amount must be greater than 0");
+  }
+
+  // Check for extremely small amounts
+  if ((amt0 > 0 && amt0 < 0.0001) || (amt1 > 0 && amt1 < 0.0001)) {
+    errors.push("Amounts must be at least 0.0001 (too small to process)");
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+  };
+}
