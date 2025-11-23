@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema, insertCommissionSchema, insertOpenPositionSchema } from "@shared/schema";
+import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySchema, insertCommissionSchema, insertOpenPositionSchema, insertEmergencyRefundSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import { Decimal } from "decimal.js";
 
@@ -615,6 +615,196 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching history:", error);
       res.status(500).json({ error: "Failed to fetch history" });
+    }
+  });
+
+  // Emergency Refund System - Owner Only
+  // Initiates emergency refund of all open positions and pending rewards to users
+
+  // Initiate emergency refund - Owner only
+  app.post("/api/emergency/initiate-refund", async (req, res) => {
+    try {
+      const { walletAddress, reason } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can initiate emergency refund" });
+      }
+
+      if (!reason || reason.trim() === "") {
+        return res.status(400).json({ error: "Reason is required" });
+      }
+
+      // Get all open positions to process refunds
+      const allPositions = await storage.getAllOpenPositions();
+      const positionsSnapshot = allPositions.length > 0 ? allPositions : [];
+
+      // Process emergency refunds for all open positions
+      const refunds = [];
+      
+      // Aggregate refunds by wallet address
+      const refundsByWallet: { [wallet: string]: { amount0: string; amount1: string; pendingRewards: string } } = {};
+
+      // This would normally query blockchain for all user positions across all wallets
+      // For now, we create refund records for positions in database
+      for (const position of positionsSnapshot) {
+        if (!refundsByWallet[position.walletAddress]) {
+          refundsByWallet[position.walletAddress] = {
+            amount0: "0",
+            amount1: "0",
+            pendingRewards: "0"
+          };
+        }
+
+        refundsByWallet[position.walletAddress].amount0 = (
+          parseFloat(refundsByWallet[position.walletAddress].amount0) +
+          parseFloat(position.amount0.toString())
+        ).toString();
+
+        refundsByWallet[position.walletAddress].amount1 = (
+          parseFloat(refundsByWallet[position.walletAddress].amount1) +
+          parseFloat(position.amount1.toString())
+        ).toString();
+
+        refundsByWallet[position.walletAddress].pendingRewards = (
+          parseFloat(refundsByWallet[position.walletAddress].pendingRewards) +
+          parseFloat(position.feesAccumulated.toString())
+        ).toString();
+      }
+
+      // Create emergency refund records for each user
+      for (const [userWallet, amounts] of Object.entries(refundsByWallet)) {
+        const refund = await storage.createEmergencyRefund({
+          walletAddress: userWallet,
+          refundType: 'position',
+          amount0: amounts.amount0,
+          amount1: amounts.amount1,
+          pendingRewards: amounts.pendingRewards,
+          status: 'pending',
+          triggeredByOwner: walletAddress,
+          emergencyReason: reason.trim()
+        });
+        refunds.push(refund);
+      }
+
+      console.log(`🚨 EMERGENCY REFUND INITIATED - Reason: ${reason}`);
+      console.log(`📦 Total users affected: ${refunds.length}`);
+
+      res.status(201).json({
+        success: true,
+        message: "Emergency refund initiated successfully",
+        totalAffected: refunds.length,
+        refunds,
+        reason: reason.trim(),
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error initiating emergency refund:", error);
+      res.status(500).json({ error: "Failed to initiate emergency refund" });
+    }
+  });
+
+  // Get pending emergency refunds - Owner only
+  app.get("/api/emergency/pending-refunds", async (req, res) => {
+    try {
+      const { walletAddress } = req.query;
+
+      // Verify owner
+      if (walletAddress && walletAddress.toString().toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can view pending refunds" });
+      }
+
+      const pendingRefunds = await storage.getPendingEmergencyRefunds();
+      
+      res.json({
+        success: true,
+        count: pendingRefunds.length,
+        refunds: pendingRefunds,
+        totalAmount0: pendingRefunds.reduce((sum, r) => sum + parseFloat(r.amount0.toString()), 0).toFixed(8),
+        totalAmount1: pendingRefunds.reduce((sum, r) => sum + parseFloat(r.amount1.toString()), 0).toFixed(8),
+        totalPendingRewards: pendingRefunds.reduce((sum, r) => sum + parseFloat(r.pendingRewards.toString()), 0).toFixed(8)
+      });
+    } catch (error) {
+      console.error("Error fetching pending refunds:", error);
+      res.status(500).json({ error: "Failed to fetch pending refunds" });
+    }
+  });
+
+  // Get user's emergency refunds
+  app.get("/api/emergency/user-refunds/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      const userRefunds = await storage.getUserEmergencyRefunds(walletAddress);
+
+      res.json({
+        success: true,
+        walletAddress,
+        count: userRefunds.length,
+        refunds: userRefunds
+      });
+    } catch (error) {
+      console.error("Error fetching user refunds:", error);
+      res.status(500).json({ error: "Failed to fetch user refunds" });
+    }
+  });
+
+  // Update emergency refund status - Owner only
+  app.post("/api/emergency/refund-status/:refundId", async (req, res) => {
+    try {
+      const { refundId } = req.params;
+      const { walletAddress, status, transactionHash } = req.body;
+
+      // Verify owner
+      if (walletAddress.toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can update refund status" });
+      }
+
+      if (!['pending', 'completed', 'failed'].includes(status)) {
+        return res.status(400).json({ error: "Invalid status. Must be 'pending', 'completed', or 'failed'" });
+      }
+
+      const updatedRefund = await storage.updateEmergencyRefundStatus(refundId, status, transactionHash);
+
+      console.log(`📦 Emergency refund ${refundId} status updated to: ${status}`);
+
+      res.json({
+        success: true,
+        message: `Refund status updated to ${status}`,
+        refund: updatedRefund
+      });
+    } catch (error) {
+      console.error("Error updating refund status:", error);
+      res.status(500).json({ error: "Failed to update refund status" });
+    }
+  });
+
+  // Get emergency refund details - Owner only
+  app.get("/api/emergency/refund-details/:refundId", async (req, res) => {
+    try {
+      const { refundId } = req.params;
+      const { walletAddress } = req.query;
+
+      // Verify owner
+      if (walletAddress && walletAddress.toString().toLowerCase() !== OWNER_WALLET.toLowerCase()) {
+        return res.status(403).json({ error: "Only owner can view refund details" });
+      }
+
+      // In a real scenario, we'd fetch from database by ID
+      // For now, get all refunds and filter
+      const allRefunds = await storage.getPendingEmergencyRefunds();
+      const refund = allRefunds.find((r: any) => r.id === refundId);
+
+      if (!refund) {
+        return res.status(404).json({ error: "Refund not found" });
+      }
+
+      res.json({
+        success: true,
+        refund
+      });
+    } catch (error) {
+      console.error("Error fetching refund details:", error);
+      res.status(500).json({ error: "Failed to fetch refund details" });
     }
   });
 

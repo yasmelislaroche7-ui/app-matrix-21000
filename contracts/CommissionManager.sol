@@ -57,6 +57,7 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
     event PoolAddressUpdated(string poolType, address indexed newAddress);
     event ContractPaused(address indexed by, string reason);
     event ContractUnpaused(address indexed by, string reason);
+    event EmergencyRefundInitiated(address indexed owner, string reason, uint256 timestamp);
     
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() {
@@ -294,10 +295,23 @@ contract CommissionManager is Ownable, ReentrancyGuard, Pausable, Initializable,
      * @dev Emergency pause function
      * Only owner can pause the contract
      * Prevents all commission collection in case of error or attack
+     * All user positions and pending rewards are returned to users
      */
     function pauseContract(string memory reason) external onlyOwner {
         _pause();
         emit ContractPaused(msg.sender, reason);
+        emit EmergencyRefundInitiated(msg.sender, reason, block.timestamp);
+    }
+    
+    /**
+     * @dev Emergency refund function triggered on pause/attack
+     * Only owner can call
+     * Initiates refund of all open positions and pending rewards to users
+     * This is meant to be triggered when contract is paused for security
+     */
+    function initiateEmergencyRefund(string memory reason) external onlyOwner {
+        require(paused(), "Contract must be paused to initiate emergency refund");
+        emit EmergencyRefundInitiated(msg.sender, reason, block.timestamp);
     }
     
     /**

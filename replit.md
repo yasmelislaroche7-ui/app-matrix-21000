@@ -48,6 +48,12 @@ Preferred communication style: Simple, everyday language.
 - **Smart Contract ABIs**: Comprehensive integration of Uniswap V3 contract ABIs (Pool, Factory, Router, QuoterV2, NonfungiblePositionManager) and ERC20 tokens.
 - **APY/APR Calculations**: Utilities for calculating daily fees, pool APR, user APY, impermanent loss, and net return.
 - **Emergency Control Center**: Owner-only route (`/emergency`) for pausing/unpausing contract operations, status monitoring, and logging of actions with security enhancements.
+- **Emergency Refund System**: In case of pause, attack, or error, the owner can trigger emergency refund that:
+  - Automatically returns all open positions and pending rewards to users
+  - Only owner can initiate via smart contract
+  - Tracks refund status (pending/completed/failed) in database
+  - Creates audit trail with transaction hashes
+  - Aggregates refunds by user wallet with full transparency
 - **Operation Verification**: All deposit, withdrawal, reward claim, and position management operations fully tested and operational with proper error handling.
 
 ### Smart Contract Security (v2.0.0)

@@ -88,6 +88,23 @@ export const openPositions = pgTable("open_positions", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+// Emergency refunds - for returning user funds during pause/attack
+export const emergencyRefunds = pgTable("emergency_refunds", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  positionId: varchar("position_id"),
+  refundType: varchar("refund_type", { length: 20 }).notNull(), // 'position', 'pending_rewards'
+  amount0: numeric("amount0", { precision: 20, scale: 8 }).notNull().default('0'),
+  amount1: numeric("amount1", { precision: 20, scale: 8 }).notNull().default('0'),
+  pendingRewards: numeric("pending_rewards", { precision: 20, scale: 8 }).notNull().default('0'),
+  status: varchar("status", { length: 20 }).notNull().default('pending'), // 'pending', 'completed', 'failed'
+  transactionHash: varchar("transaction_hash"),
+  triggeredByOwner: varchar("triggered_by_owner", { length: 42 }).notNull(),
+  emergencyReason: text("emergency_reason"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
 // Insert schemas
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   id: true,
@@ -125,6 +142,12 @@ export const insertOpenPositionSchema = createInsertSchema(openPositions).omit({
   updatedAt: true,
 });
 
+export const insertEmergencyRefundSchema = createInsertSchema(emergencyRefunds).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
 // Types
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
@@ -146,3 +169,6 @@ export type Commission = typeof commissions.$inferSelect;
 
 export type InsertOpenPosition = z.infer<typeof insertOpenPositionSchema>;
 export type OpenPosition = typeof openPositions.$inferSelect;
+
+export type InsertEmergencyRefund = z.infer<typeof insertEmergencyRefundSchema>;
+export type EmergencyRefund = typeof emergencyRefunds.$inferSelect;

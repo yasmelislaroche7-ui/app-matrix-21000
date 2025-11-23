@@ -9,11 +9,14 @@ import {
   type InsertCommission,
   type OpenPosition,
   type InsertOpenPosition,
+  type EmergencyRefund,
+  type InsertEmergencyRefund,
   chatMessages,
   userReactions,
   userActivity,
   commissions,
-  openPositions
+  openPositions,
+  emergencyRefunds
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -40,9 +43,16 @@ export interface IStorage {
   // Open positions operations
   createOpenPosition(position: InsertOpenPosition): Promise<OpenPosition>;
   getUserOpenPositions(walletAddress: string): Promise<OpenPosition[]>;
+  getAllOpenPositions(): Promise<OpenPosition[]>;
   getOpenPosition(positionId: string): Promise<OpenPosition | undefined>;
   updateOpenPosition(positionId: string, updates: Partial<InsertOpenPosition>): Promise<OpenPosition>;
   closeOpenPosition(positionId: string): Promise<void>;
+  
+  // Emergency refund operations
+  createEmergencyRefund(refund: InsertEmergencyRefund): Promise<EmergencyRefund>;
+  getPendingEmergencyRefunds(): Promise<EmergencyRefund[]>;
+  updateEmergencyRefundStatus(refundId: string, status: string, transactionHash?: string): Promise<EmergencyRefund>;
+  getUserEmergencyRefunds(walletAddress: string): Promise<EmergencyRefund[]>;
 }
 
 export class DbStorage implements IStorage {
@@ -169,6 +179,13 @@ export class DbStorage implements IStorage {
       .orderBy(desc(openPositions.createdAt));
   }
 
+  async getAllOpenPositions(): Promise<OpenPosition[]> {
+    return await db
+      .select()
+      .from(openPositions)
+      .orderBy(desc(openPositions.createdAt));
+  }
+
   async getOpenPosition(positionId: string): Promise<OpenPosition | undefined> {
     const [position] = await db
       .select()
@@ -191,6 +208,43 @@ export class DbStorage implements IStorage {
     await db
       .delete(openPositions)
       .where(eq(openPositions.id, positionId));
+  }
+
+  async createEmergencyRefund(refund: InsertEmergencyRefund): Promise<EmergencyRefund> {
+    const [newRefund] = await db
+      .insert(emergencyRefunds)
+      .values(refund)
+      .returning();
+    return newRefund;
+  }
+
+  async getPendingEmergencyRefunds(): Promise<EmergencyRefund[]> {
+    return await db
+      .select()
+      .from(emergencyRefunds)
+      .where(eq(emergencyRefunds.status, 'pending'))
+      .orderBy(desc(emergencyRefunds.createdAt));
+  }
+
+  async updateEmergencyRefundStatus(refundId: string, status: string, transactionHash?: string): Promise<EmergencyRefund> {
+    const [updated] = await db
+      .update(emergencyRefunds)
+      .set({
+        status,
+        transactionHash,
+        completedAt: status === 'completed' ? new Date() : undefined
+      })
+      .where(eq(emergencyRefunds.id, refundId))
+      .returning();
+    return updated;
+  }
+
+  async getUserEmergencyRefunds(walletAddress: string): Promise<EmergencyRefund[]> {
+    return await db
+      .select()
+      .from(emergencyRefunds)
+      .where(eq(emergencyRefunds.walletAddress, walletAddress))
+      .orderBy(desc(emergencyRefunds.createdAt));
   }
 }
 
