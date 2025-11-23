@@ -166,9 +166,12 @@ export default function Profile() {
           <CardTitle className="text-xl">Información de Cartera</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 pt-6">
-          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted/70 transition-colors" onClick={() => {
+            navigator.clipboard.writeText(userWallet || '');
+            toast.success('Dirección copiada');
+          }}>
             <span className="text-muted-foreground font-medium">Dirección:</span>
-            <code className="bg-background/80 p-2.5 rounded-lg text-xs font-mono border border-border/30" data-testid="text-wallet-address">{userWallet}</code>
+            <code className="bg-background/80 p-1.5 rounded-lg text-[10px] font-mono border border-border/30 break-all max-w-xs" data-testid="text-wallet-address">{userWallet}</code>
           </div>
           <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
             <span className="text-muted-foreground font-medium">Estado:</span>
