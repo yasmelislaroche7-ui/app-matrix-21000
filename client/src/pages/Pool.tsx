@@ -206,11 +206,11 @@ export default function Pool() {
                     onChange={(e) => setAmount0(e.target.value)}
                     className="mb-2"
                   />
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1">
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(25, 0)}
                       data-testid="button-25-token0"
                     >
@@ -219,7 +219,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(50, 0)}
                       data-testid="button-50-token0"
                     >
@@ -228,7 +228,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(75, 0)}
                       data-testid="button-75-token0"
                     >
@@ -237,7 +237,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(100, 0)}
                       data-testid="button-max-token0"
                     >
@@ -259,11 +259,11 @@ export default function Pool() {
                     onChange={(e) => setAmount1(e.target.value)}
                     className="mb-2"
                   />
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1">
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(25, 1)}
                       data-testid="button-25-token1"
                     >
@@ -272,7 +272,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(50, 1)}
                       data-testid="button-50-token1"
                     >
@@ -281,7 +281,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(75, 1)}
                       data-testid="button-75-token1"
                     >
@@ -290,7 +290,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-6 px-2 py-0"
+                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
                       onClick={() => handlePercentage(100, 1)}
                       data-testid="button-max-token1"
                     >
