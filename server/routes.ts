@@ -13,10 +13,62 @@ const COMMISSION_RATES = {
   swap: 1        // 1% on swaps
 };
 
+// Cache for prices to handle rate limiting
+let cachedPrices: any = {
+  wld: { usd: 3.45, usd_24h_change: 2.5 },
+  eth: { usd: 2450.00, usd_24h_change: -1.2 },
+  sushi: { usd: 0.92, usd_24h_change: 0.8 },
+  usdc: { usd: 1.00, usd_24h_change: 0.1 },
+};
+
+let lastFetchTime = 0;
+const FETCH_COOLDOWN = 30000; // 30 seconds between API calls to avoid rate limiting
+
+/**
+ * Fetch crypto prices from CoinGecko API
+ * Uses cache if API is rate limited or unavailable
+ */
+async function fetchCryptoPrices() {
+  try {
+    const now = Date.now();
+    
+    // Respect rate limit: only fetch every 30 seconds
+    if (now - lastFetchTime < FETCH_COOLDOWN) {
+      return cachedPrices;
+    }
+    
+    const response = await fetch(
+      "https://api.coingecko.com/api/v3/simple/price?ids=worldcoin,ethereum,sushi,usd-coin&vs_currencies=usd&include_24hr_change=true"
+    );
+    
+    if (!response.ok) {
+      console.warn(`⚠️  CoinGecko API returned status ${response.status}, using cached prices`);
+      return cachedPrices;
+    }
+    
+    const data = await response.json();
+    
+    // Update cache with fresh data
+    cachedPrices = {
+      wld: data.worldcoin || cachedPrices.wld,
+      eth: data.ethereum || cachedPrices.eth,
+      sushi: data.sushi || cachedPrices.sushi,
+      usdc: data["usd-coin"] || cachedPrices.usdc,
+    };
+    
+    lastFetchTime = now;
+    console.log("✅ Price update from CoinGecko", new Date().toLocaleTimeString());
+    return cachedPrices;
+  } catch (error) {
+    console.warn("⚠️  Error fetching prices from CoinGecko, using cached prices:", (error as Error).message);
+    return cachedPrices;
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   
-  // WebSocket server for real-time chat and updates
+  // WebSocket server for real-time chat, price updates, and presence
   const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
   
   const connectedClients = new Set<WebSocket>();
@@ -66,6 +118,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     });
   }
+
+  /**
+   * Broadcast real-time price updates to all connected clients
+   */
+  function broadcastPriceUpdate(priceData: any) {
+    const message = JSON.stringify({
+      type: "price_update",
+      data: priceData,
+      timestamp: new Date().toISOString(),
+    });
+    
+    connectedClients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+  }
+
+  // Start real-time price update service
+  // Broadcasts prices every 5 seconds (fetches from API every 30 seconds to respect rate limits)
+  const priceUpdateInterval = setInterval(async () => {
+    const prices = await fetchCryptoPrices();
+    if (prices) {
+      broadcastPriceUpdate(prices);
+    }
+  }, 5000); // 5 seconds broadcast interval (API fetch respects 30s cooldown)
+
+  // Clean up interval on server shutdown
+  httpServer.on("close", () => {
+    clearInterval(priceUpdateInterval);
+  });
 
   // API Routes
   

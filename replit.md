@@ -47,7 +47,12 @@ Preferred communication style: Simple, everyday language.
   - 2% on BOTH tokens for claimed rewards (fee tokens split 50/50, commission applied to each)
   - Precise calculations using Decimal.js, stored in PostgreSQL for audit trail
   - Automatic routing to owner's wallet (0xf64631733443d6d3c637fef03de7e24088daf12c)
-- **Real-time Features**: Crypto price ticker from CoinGecko, community poll/voting system integrated into chat, and real-time chat.
+- **Real-time Features**: 
+  - Live cryptocurrency price ticker (WebSocket updates every 5 seconds)
+  - CoinGecko API integration with smart caching (30s cooldown for rate limiting)
+  - Fallback to cached prices if API unavailable
+  - Community poll/voting system integrated into chat
+  - Real-time chat with WebSocket broadcast
 - **Smart Contract ABIs**: Comprehensive integration of Uniswap V3 contract ABIs (Pool, Factory, Router, QuoterV2, NonfungiblePositionManager) and ERC20 tokens.
 - **APY/APR Calculations**: Utilities for calculating daily fees, pool APR, user APY, impermanent loss, and net return.
 - **Emergency Control Center**: Owner-only route (`/emergency`) for pausing/unpausing contract operations, status monitoring, and logging of actions with security enhancements.

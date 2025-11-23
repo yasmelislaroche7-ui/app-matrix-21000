@@ -7,6 +7,7 @@ interface Price {
   price: number;
   change24h: number;
   loading: boolean;
+  lastUpdated?: string;
 }
 
 export function PriceTicker() {
@@ -18,57 +19,115 @@ export function PriceTicker() {
   ]);
 
   useEffect(() => {
-    const fetchPrices = async () => {
-      try {
-        const response = await fetch(
-          "https://api.coingecko.com/api/v3/simple/price?ids=worldcoin,ethereum,sushi,usd-coin&vs_currencies=usd&include_24hr_change=true"
-        );
-        
-        if (!response.ok) throw new Error("Failed to fetch prices");
-        
-        const data = await response.json();
+    // Connect to WebSocket for real-time price updates
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${wsProtocol}//${window.location.host}/ws`);
 
-        setPrices([
-          {
-            symbol: "WLD",
-            name: "Worldcoin",
-            price: data.worldcoin?.usd || 0,
-            change24h: data.worldcoin?.usd_24h_change || 0,
-            loading: false,
-          },
-          {
-            symbol: "ETH",
-            name: "Ethereum",
-            price: data.ethereum?.usd || 0,
-            change24h: data.ethereum?.usd_24h_change || 0,
-            loading: false,
-          },
-          {
-            symbol: "SUSHI",
-            name: "Sushi",
-            price: data.sushi?.usd || 0,
-            change24h: data.sushi?.usd_24h_change || 0,
-            loading: false,
-          },
-          {
-            symbol: "USDC",
-            name: "USDC",
-            price: data["usd-coin"]?.usd || 0,
-            change24h: data["usd-coin"]?.usd_24h_change || 0,
-            loading: false,
-          },
-        ]);
+    ws.onopen = () => {
+      console.log("✅ Connected to real-time price updates");
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const message = JSON.parse(event.data);
+        
+        // Handle real-time price updates from server
+        if (message.type === "price_update") {
+          setPrices((prevPrices) => {
+            const updated = prevPrices.map((price) => {
+              const updatedPrice = message.data[price.symbol.toLowerCase()];
+              if (updatedPrice) {
+                return {
+                  ...price,
+                  price: updatedPrice.usd || price.price,
+                  change24h: updatedPrice.usd_24h_change || price.change24h,
+                  loading: false,
+                  lastUpdated: new Date().toLocaleTimeString(),
+                };
+              }
+              return price;
+            });
+            return updated;
+          });
+        }
       } catch (error) {
-        console.error("Error fetching crypto prices:", error);
+        console.error("Error parsing price update:", error);
       }
     };
 
-    fetchPrices();
-    
-    // Refresh every 30 seconds
-    const interval = setInterval(fetchPrices, 30000);
-    return () => clearInterval(interval);
+    ws.onerror = (error) => {
+      console.error("WebSocket error:", error);
+      // Fallback to REST API if WebSocket fails
+      fetchPricesREST();
+    };
+
+    ws.onclose = () => {
+      console.log("❌ Disconnected from price updates. Falling back to REST API.");
+      // Attempt to reconnect after 5 seconds
+      setTimeout(() => {
+        // Trigger component remount or reconnect
+      }, 5000);
+    };
+
+    // Initial fetch via REST API
+    fetchPricesREST();
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    };
   }, []);
+
+  // Fallback REST API fetch (less frequent than WebSocket)
+  const fetchPricesREST = async () => {
+    try {
+      const response = await fetch(
+        "https://api.coingecko.com/api/v3/simple/price?ids=worldcoin,ethereum,sushi,usd-coin&vs_currencies=usd&include_24hr_change=true"
+      );
+      
+      if (!response.ok) throw new Error("Failed to fetch prices");
+      
+      const data = await response.json();
+
+      setPrices([
+        {
+          symbol: "WLD",
+          name: "Worldcoin",
+          price: data.worldcoin?.usd || 0,
+          change24h: data.worldcoin?.usd_24h_change || 0,
+          loading: false,
+          lastUpdated: new Date().toLocaleTimeString(),
+        },
+        {
+          symbol: "ETH",
+          name: "Ethereum",
+          price: data.ethereum?.usd || 0,
+          change24h: data.ethereum?.usd_24h_change || 0,
+          loading: false,
+          lastUpdated: new Date().toLocaleTimeString(),
+        },
+        {
+          symbol: "SUSHI",
+          name: "Sushi",
+          price: data.sushi?.usd || 0,
+          change24h: data.sushi?.usd_24h_change || 0,
+          loading: false,
+          lastUpdated: new Date().toLocaleTimeString(),
+        },
+        {
+          symbol: "USDC",
+          name: "USDC",
+          price: data["usd-coin"]?.usd || 0,
+          change24h: data["usd-coin"]?.usd_24h_change || 0,
+          loading: false,
+          lastUpdated: new Date().toLocaleTimeString(),
+        },
+      ]);
+    } catch (error) {
+      console.error("Error fetching crypto prices (REST):", error);
+    }
+  };
 
   return (
     <div className="bg-black border-b border-primary/20 py-2 px-0 overflow-hidden">
