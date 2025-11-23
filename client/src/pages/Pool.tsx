@@ -530,7 +530,7 @@ export default function Pool() {
               <Button
                 onClick={() => depositMutation.mutate()}
                 disabled={depositMutation.isPending || !amount0 || !amount1}
-                className="w-full h-6 text-[11px]"
+                className="w-full h-3 text-[6px]"
                 data-testid="button-deposit"
               >
                 {depositMutation.isPending ? "Depositando..." : "Depositar Liquidez"}
@@ -554,7 +554,7 @@ export default function Pool() {
                             disabled={withdrawMutation.isPending}
                             variant="outline"
                             size="sm"
-                            className="h-6 text-[11px]"
+                            className="h-3 text-[6px]"
                             data-testid={`button-withdraw-${position.id}`}
                           >
                             {withdrawMutation.isPending ? "Retirando..." : "Retirar"}
