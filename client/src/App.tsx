@@ -3,45 +3,32 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { WorldcoinProvider } from "@/lib/worldcoin-context";
-import { OutOfRangeProvider } from "@/lib/out-of-range-context";
+import Dashboard from "@/pages/Dashboard";
+import CreateBot from "@/pages/CreateBot";
+import BotDetails from "@/pages/BotDetails";
 import NotFound from "@/pages/not-found";
-import Pool from "@/pages/Pool";
-import Profile from "@/pages/Profile";
-import OpenPositions from "@/pages/OpenPositions";
-import SmartContractInfo from "@/pages/SmartContractInfo";
-import EmergencyControl from "@/pages/EmergencyControl";
-import Chat from "@/pages/Chat";
-import { Layout } from "@/components/Layout";
+import { TradingLayout } from "@/components/TradingLayout";
 
 function Router() {
   return (
-    <Layout>
+    <TradingLayout>
       <Switch>
-        <Route path="/" component={() => <Redirect to="/pool/1" />} />
-        <Route path="/pool/:id" component={Pool} />
-        <Route path="/profile" component={Profile} />
-        <Route path="/positions" component={OpenPositions} />
-        <Route path="/contracts" component={SmartContractInfo} />
-        <Route path="/emergency" component={EmergencyControl} />
-        <Route path="/chat" component={Chat} />
+        <Route path="/" component={Dashboard} />
+        <Route path="/create" component={CreateBot} />
+        <Route path="/bot/:botId" component={BotDetails} />
         <Route component={NotFound} />
       </Switch>
-    </Layout>
+    </TradingLayout>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <WorldcoinProvider>
-        <OutOfRangeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
-        </OutOfRangeProvider>
-      </WorldcoinProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Router />
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }
