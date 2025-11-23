@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, AlertCircle } from "lucide-react";
 import { useParams } from "wouter";
 import { toast } from "sonner";
 import CandlestickChart, { generateMockCandleData } from "@/components/CandlestickChart";
@@ -22,23 +22,135 @@ export default function Pool() {
   const [activeTab, setActiveTab] = useState("deposit");
   const [amount0, setAmount0] = useState("");
   const [amount1, setAmount1] = useState("");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
+  const [minPrice, setMinPrice] = useState("2.0");
+  const [maxPrice, setMaxPrice] = useState("3.0");
   const [userWallet, setUserWallet] = useState<string | null>(null);
   const [balance0, setBalance0] = useState("1000.00");
   const [balance1, setBalance1] = useState("5000.00");
   const [candleData] = useState(() => generateMockCandleData(50));
+  const [currentPrice] = useState("2.45"); // Precio actual del pool
+  const [activeInput, setActiveInput] = useState<"token0" | "token1">("token0");
 
   const pool = POOLS[id as keyof typeof POOLS] || POOLS["1"];
+
+  // Cálculo dinámico de liquidez basado en Uniswap V3
+  const liquidityCalc = useMemo(() => {
+    if (!amount0 && !amount1 && !minPrice && !maxPrice) {
+      return null;
+    }
+
+    if (activeInput === "token0" && amount0) {
+      // Token0 fue ingresado, calcular token1
+      const calc = calculateLiquidity(
+        amount0,
+        minPrice,
+        maxPrice,
+        currentPrice,
+        "token0"
+      );
+      return calc;
+    } else if (activeInput === "token1" && amount1) {
+      // Token1 fue ingresado, calcular token0
+      const calc = calculateLiquidity(
+        amount1,
+        minPrice,
+        maxPrice,
+        currentPrice,
+        "token1"
+      );
+      return calc;
+    }
+    return null;
+  }, [amount0, amount1, minPrice, maxPrice, activeInput]);
+
+  // Función para calcular liquidez
+  const calculateLiquidity = (
+    amount: string,
+    minPrice: string,
+    maxPrice: string,
+    currentPrice: string,
+    activeToken: "token0" | "token1"
+  ) => {
+    const amt = parseFloat(amount) || 0;
+    const minP = parseFloat(minPrice) || 0;
+    const maxP = parseFloat(maxPrice) || 0;
+    const curP = parseFloat(currentPrice) || 2.45;
+
+    if (amt === 0 || minP === 0 || maxP === 0) {
+      return null;
+    }
+
+    if (minP >= maxP) {
+      return {
+        error: "Precio mín debe ser menor a máx",
+      };
+    }
+
+    if (curP < minP || curP > maxP) {
+      return {
+        warning: "⚠️ Precio fuera de rango",
+        isInRange: false,
+        token0: activeToken === "token0" ? amount : "0",
+        token1: activeToken === "token1" ? amount : "0",
+        ratio: activeToken === "token0" ? "100/0" : "0/100",
+        totalValue: amount,
+        priceAtMin: minPrice,
+        priceAtMax: maxPrice,
+      };
+    }
+
+    // Cálculo Uniswap V3
+    const priceRange = maxP - minP;
+    const priceFromMin = curP - minP;
+    const proportion = priceFromMin / priceRange;
+
+    const midPrice = (minP + maxP) / 2;
+
+    let token0, token1;
+
+    if (activeToken === "token0") {
+      token0 = amt;
+      token1 = amt * midPrice * proportion;
+    } else {
+      token1 = amt;
+      token0 = amt / midPrice / (proportion || 0.5);
+    }
+
+    const totalValue = token0 + token1;
+    const token0Pct = (token0 / totalValue) * 100;
+    const token1Pct = 100 - token0Pct;
+
+    return {
+      token0: token0.toFixed(4),
+      token1: token1.toFixed(4),
+      totalValue: totalValue.toFixed(2),
+      ratio: `${Math.round(token0Pct)}/${Math.round(token1Pct)}`,
+      priceAtMin: minPrice,
+      priceAtMax: maxPrice,
+      isInRange: true,
+    };
+  };
 
   const handlePercentage = (percentage: number, tokenIndex: 0 | 1) => {
     const balance = tokenIndex === 0 ? parseFloat(balance0) : parseFloat(balance1);
     const amount = (balance * percentage) / 100;
     if (tokenIndex === 0) {
       setAmount0(amount.toFixed(2));
+      setActiveInput("token0");
     } else {
       setAmount1(amount.toFixed(2));
+      setActiveInput("token1");
     }
+  };
+
+  const handleAmount0Change = (value: string) => {
+    setAmount0(value);
+    setActiveInput("token0");
+  };
+
+  const handleAmount1Change = (value: string) => {
+    setAmount1(value);
+    setActiveInput("token1");
   };
 
   useEffect(() => {
@@ -211,7 +323,7 @@ export default function Pool() {
                     type="number"
                     placeholder="0.00"
                     value={amount0}
-                    onChange={(e) => setAmount0(e.target.value)}
+                    onChange={(e) => handleAmount0Change(e.target.value)}
                     className="mb-2"
                   />
                   <div className="flex gap-1">
@@ -264,7 +376,7 @@ export default function Pool() {
                     type="number"
                     placeholder="0.00"
                     value={amount1}
-                    onChange={(e) => setAmount1(e.target.value)}
+                    onChange={(e) => handleAmount1Change(e.target.value)}
                     className="mb-2"
                   />
                   <div className="flex gap-1">
@@ -332,6 +444,56 @@ export default function Pool() {
                   />
                 </div>
               </div>
+
+              {/* Cálculo dinámico de liquidez */}
+              {liquidityCalc && !liquidityCalc.error && (
+                <Card className="border-border/40 bg-muted/40 p-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground font-medium">Precio Actual</span>
+                      <span className="text-sm font-semibold text-cyan-400">${currentPrice}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground font-medium">Rango de Precios</span>
+                      <span className="text-sm font-semibold text-blue-400">${liquidityCalc.priceAtMin || minPrice} - ${liquidityCalc.priceAtMax || maxPrice}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground font-medium">Ratio Estimado</span>
+                      <span className={`text-sm font-semibold ${liquidityCalc.isInRange ? 'text-emerald-400' : 'text-yellow-400'}`}>
+                        {liquidityCalc.ratio}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground font-medium">Valor Total</span>
+                      <span className="text-sm font-semibold text-purple-400">${liquidityCalc.totalValue}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground font-medium">Estado</span>
+                      <span className={`text-xs font-bold px-2 py-1 rounded-full ${
+                        liquidityCalc.isInRange 
+                          ? 'bg-emerald-500/20 text-emerald-400' 
+                          : 'bg-yellow-500/20 text-yellow-400'
+                      }`}>
+                        {liquidityCalc.isInRange ? '✓ IN RANGE' : '⚠ OUT OF RANGE'}
+                      </span>
+                    </div>
+                  </div>
+                </Card>
+              )}
+
+              {liquidityCalc?.warning && (
+                <div className="flex items-start gap-3 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
+                  <AlertCircle className="w-4 h-4 text-yellow-500 mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-yellow-600 dark:text-yellow-400">{liquidityCalc.warning}</p>
+                </div>
+              )}
+
+              {liquidityCalc?.error && (
+                <div className="flex items-start gap-3 p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                  <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-red-600 dark:text-red-400">{liquidityCalc.error}</p>
+                </div>
+              )}
 
               <Button
                 onClick={() => depositMutation.mutate()}

@@ -199,3 +199,169 @@ export function startLiquidityMonitoring() {
 export function stopLiquidityMonitoring() {
   positionMonitor.stopAllMonitoring();
 }
+
+/**
+ * Calcula el monto del token opuesto basado en Uniswap V3 AMM math
+ * @param token0Amount - Monto del token 0 a depositar
+ * @param minPrice - Precio mínimo del rango
+ * @param maxPrice - Precio máximo del rango
+ * @param currentPrice - Precio actual
+ * @param isSingleSided - Si es verdadero, usa solo un token
+ * @returns Objeto con cálculos
+ */
+export function calculateLiquidityTokens(
+  token0Amount: string | number,
+  minPrice: string | number,
+  maxPrice: string | number,
+  currentPrice: string | number,
+  isSingleSided: boolean = false
+) {
+  const amount0 = new Decimal(token0Amount || 0);
+  const priceMin = new Decimal(minPrice || 0);
+  const priceMax = new Decimal(maxPrice || 0);
+  const priceCurrent = new Decimal(currentPrice || 1);
+
+  // Validaciones
+  if (amount0.isZero() || priceMin.isZero() || priceMax.isZero()) {
+    return {
+      token0Amount: "0",
+      token1Amount: "0",
+      totalValue: "0",
+      ratio: "0",
+      error: "Los valores deben ser mayores a cero",
+    };
+  }
+
+  if (priceMin.gte(priceMax)) {
+    return {
+      token0Amount: "0",
+      token1Amount: "0",
+      totalValue: "0",
+      ratio: "0",
+      error: "El precio mínimo debe ser menor al máximo",
+    };
+  }
+
+  if (priceCurrent.lt(priceMin) || priceCurrent.gt(priceMax)) {
+    return {
+      token0Amount: amount0.toFixed(4),
+      token1Amount: "0",
+      totalValue: amount0.toFixed(2),
+      ratio: "100/0",
+      warning: "Precio actual fuera del rango. Posición estará out-of-range",
+    };
+  }
+
+  // Fórmula Uniswap V3 simplificada
+  // L = k / sqrt(P_c) donde k es la liquidez virtual
+  // Se calcula el monto de token1 requerido en el rango
+
+  const sqrtMin = priceMin.sqrt();
+  const sqrtMax = priceMax.sqrt();
+  const sqrtCurrent = priceCurrent.sqrt();
+
+  // Liquidity providers must contribute: token1 = token0 * price
+  // En el rango [priceMin, priceMax], ambos tokens son necesarios
+  // Ratios: 
+  // - Al precio actual, ambos se usan proporcionalmente
+  // - El monto de token1 se calcula basado en la parte de liquidity entre min-current
+
+  const priceRange = priceMax.minus(priceMin);
+  const priceFromMin = priceCurrent.minus(priceMin);
+  const proportion = priceFromMin.dividedBy(priceRange);
+
+  // Si el precio actual es más cercano al mín, más token0; si al máx, más token1
+  let token1Amount;
+
+  if (isSingleSided) {
+    // Single-sided: Contribuir solo token0 cuando el precio es bajo
+    token1Amount = new Decimal(0);
+  } else {
+    // Doble-sided: Basado en el rango y precio actual
+    // token1 necesario = token0 * precio_promedio_en_rango
+    const midPrice = priceMin.plus(priceMax).dividedBy(2);
+    token1Amount = amount0.times(midPrice).times(proportion);
+  }
+
+  const totalValue = amount0.plus(token1Amount);
+  const token0Pct = amount0.dividedBy(totalValue).times(100);
+  const token1Pct = new Decimal(100).minus(token0Pct);
+
+  return {
+    token0Amount: amount0.toFixed(4),
+    token1Amount: token1Amount.toFixed(4),
+    totalValue: totalValue.toFixed(2),
+    ratio: `${token0Pct.toFixed(0)}/${token1Pct.toFixed(0)}`,
+    priceAtMin: priceMin.toFixed(4),
+    priceAtMax: priceMax.toFixed(4),
+    priceCurrent: priceCurrent.toFixed(4),
+    isInRange: priceCurrent.gte(priceMin) && priceCurrent.lte(priceMax),
+  };
+}
+
+/**
+ * Calcula el monto inverso (token0 dado token1)
+ */
+export function calculateInverseTokenAmount(
+  token1Amount: string | number,
+  minPrice: string | number,
+  maxPrice: string | number,
+  currentPrice: string | number
+) {
+  const amount1 = new Decimal(token1Amount || 0);
+  const priceMin = new Decimal(minPrice || 0);
+  const priceMax = new Decimal(maxPrice || 0);
+  const priceCurrent = new Decimal(currentPrice || 1);
+
+  if (amount1.isZero() || priceMin.isZero() || priceMax.isZero()) {
+    return {
+      token0Amount: "0",
+      token1Amount: "0",
+      totalValue: "0",
+      ratio: "0",
+      error: "Los valores deben ser mayores a cero",
+    };
+  }
+
+  if (priceMin.gte(priceMax)) {
+    return {
+      token0Amount: "0",
+      token1Amount: "0",
+      totalValue: "0",
+      ratio: "0",
+      error: "El precio mínimo debe ser menor al máximo",
+    };
+  }
+
+  if (priceCurrent.lt(priceMin) || priceCurrent.gt(priceMax)) {
+    return {
+      token0Amount: "0",
+      token1Amount: amount1.toFixed(4),
+      totalValue: amount1.toFixed(2),
+      ratio: "0/100",
+      warning: "Precio actual fuera del rango. Posición estará out-of-range",
+    };
+  }
+
+  const priceRange = priceMax.minus(priceMin);
+  const priceFromMin = priceCurrent.minus(priceMin);
+  const proportion = priceFromMin.dividedBy(priceRange);
+
+  const midPrice = priceMin.plus(priceMax).dividedBy(2);
+  const token0Amount = amount1.dividedBy(midPrice).dividedBy(proportion || 1);
+
+  const totalValue = token0Amount.plus(amount1);
+  const token0Pct = token0Amount.dividedBy(totalValue).times(100);
+  const token1Pct = new Decimal(100).minus(token0Pct);
+
+  return {
+    token0Amount: token0Amount.toFixed(4),
+    token1Amount: amount1.toFixed(4),
+    totalValue: totalValue.toFixed(2),
+    ratio: `${token0Pct.toFixed(0)}/${token1Pct.toFixed(0)}`,
+    priceAtMin: priceMin.toFixed(4),
+    priceAtMax: priceMax.toFixed(4),
+    priceCurrent: priceCurrent.toFixed(4),
+    isInRange: priceCurrent.gte(priceMin) && priceCurrent.lte(priceMax),
+  };
+}
