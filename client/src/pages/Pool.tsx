@@ -526,17 +526,6 @@ export default function Pool() {
                   <p className="text-xs text-red-600 dark:text-red-400">{liquidityCalc.error}</p>
                 </div>
               )}
-
-              <div className="flex justify-center">
-                <Button
-                  onClick={() => depositMutation.mutate()}
-                  disabled={depositMutation.isPending || !amount0 || !amount1}
-                  className="w-auto px-6 h-3 text-[6px]"
-                  data-testid="button-deposit"
-                >
-                  {depositMutation.isPending ? "Depositando..." : "Depositar Liquidez"}
-                </Button>
-              </div>
             </TabsContent>
 
             <TabsContent value="withdraw" className="space-y-4 mt-4">
@@ -551,16 +540,6 @@ export default function Pool() {
                             <p className="font-medium">{position.pair}</p>
                             <p className="text-sm text-muted-foreground">${position.total_value}</p>
                           </div>
-                          <Button
-                            onClick={() => withdrawMutation.mutate(position.id)}
-                            disabled={withdrawMutation.isPending}
-                            variant="outline"
-                            size="sm"
-                            className="w-auto px-4 h-3 text-[6px]"
-                            data-testid={`button-withdraw-${position.id}`}
-                          >
-                            {withdrawMutation.isPending ? "Retirando..." : "Retirar"}
-                          </Button>
                         </div>
                       </Card>
                     ))}
@@ -572,6 +551,62 @@ export default function Pool() {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Botones flotantes centrados en la parte inferior */}
+      <div className="fixed bottom-0 left-1/2 transform -translate-x-1/2 pb-6 z-50">
+        <div className="flex gap-2 justify-center items-center bg-background/80 backdrop-blur-sm rounded-full px-4 py-3 border border-border shadow-lg">
+          <Button
+            onClick={() => {
+              setAmount0("");
+              setAmount1("");
+              setMinPrice("2.0");
+              setMaxPrice("3.0");
+            }}
+            size="sm"
+            variant="outline"
+            className="h-8 w-8 p-0 rounded-full text-[10px]"
+            data-testid="button-clear"
+            title="Limpiar"
+          >
+            ✕
+          </Button>
+          <Button
+            onClick={() => depositMutation.mutate()}
+            disabled={depositMutation.isPending || !amount0 || !amount1}
+            size="sm"
+            className="h-8 px-3 text-[10px]"
+            data-testid="button-deposit"
+            title="Depositar"
+          >
+            {depositMutation.isPending ? "..." : "Depositar"}
+          </Button>
+          <Button
+            onClick={() => {
+              if (positions && positions.length > 0) {
+                withdrawMutation.mutate(positions[0].id);
+              }
+            }}
+            disabled={withdrawMutation.isPending || !positions || positions.length === 0}
+            size="sm"
+            variant="outline"
+            className="h-8 px-3 text-[10px]"
+            data-testid="button-withdraw-floating"
+            title="Retirar"
+          >
+            {withdrawMutation.isPending ? "..." : "Retirar"}
+          </Button>
+          <Button
+            onClick={() => setActiveTab(activeTab === "deposit" ? "withdraw" : "deposit")}
+            size="sm"
+            variant="ghost"
+            className="h-8 w-8 p-0 rounded-full text-[10px]"
+            data-testid="button-toggle-tab"
+            title={activeTab === "deposit" ? "Ver Retiros" : "Ver Depósitos"}
+          >
+            ↔
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
