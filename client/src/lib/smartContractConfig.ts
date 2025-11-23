@@ -38,7 +38,7 @@ export const SMART_CONTRACT_CONFIG = {
   pools: {
     "1": {
       name: "WLD/USDC",
-      address: import.meta.env.VITE_POOL_1_ADDRESS || "0x",
+      address: import.meta.env.VITE_POOL_1_ADDRESS || "0x610E319b3A3Ab56A0eD5562927D37c233774ba39",
       tokens: ["WLD", "USDC"],
       fee: 10000,  // 1% fee tier for all pools
       poolId: "wldUsdc",
@@ -52,7 +52,7 @@ export const SMART_CONTRACT_CONFIG = {
     },
     "3": {
       name: "SUSHI/USDC",
-      address: import.meta.env.VITE_POOL_3_ADDRESS || "0x",
+      address: import.meta.env.VITE_POOL_3_ADDRESS || "0x7236180784E5F17a18F9B3f7c321abfD4fd4FcDE",
       tokens: ["SUSHI", "USDC"],
       fee: 10000,  // 1% fee tier for all pools
       poolId: "sushiUsdc",
