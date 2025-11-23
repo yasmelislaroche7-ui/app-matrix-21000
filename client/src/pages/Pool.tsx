@@ -1,9 +1,11 @@
 import { useParams, Link } from "wouter";
 import { POOLS } from "@/lib/mockData";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowDown, TrendingUp, Activity, Wallet, Info } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
+import { ArrowDown, TrendingUp, Activity, Wallet, Info, Plus, Minus, Sparkles } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -11,8 +13,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 export default function Pool() {
   const { id } = useParams();
   const pool = POOLS[id as string];
+  
+  // Swap State
   const [amount0, setAmount0] = useState("");
   const [amount1, setAmount1] = useState("");
+  
+  // Liquidity State
+  const [minPrice, setMinPrice] = useState(pool ? (pool.currentPrice * 0.9).toFixed(2) : "0");
+  const [maxPrice, setMaxPrice] = useState(pool ? (pool.currentPrice * 1.1).toFixed(2) : "0");
+  const [depositAmount0, setDepositAmount0] = useState("");
+  const [depositAmount1, setDepositAmount1] = useState("");
 
   if (!pool) {
     return <div className="p-8 text-center">Pool not found</div>;
@@ -120,68 +130,195 @@ export default function Pool() {
               </ResponsiveContainer>
             </CardContent>
           </Card>
-        </div>
 
-        {/* Right Column: Swap/Add Liquidity Interface */}
-        <div className="space-y-6">
-          <Card className="border-none shadow-xl bg-card/80 backdrop-blur-sm sticky top-8">
-            <CardHeader>
-              <CardTitle>Swap</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">You pay</span>
-                  <span className="font-mono text-muted-foreground">Bal: 240.5</span>
-                </div>
-                <div className="relative">
-                  <Input 
-                    type="number" 
-                    placeholder="0.0" 
-                    className="pl-4 pr-24 h-14 text-lg font-mono bg-secondary/50 border-transparent focus:border-primary"
-                    value={amount0}
-                    onChange={(e) => setAmount0(e.target.value)}
-                  />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2 px-2 py-1 rounded-md bg-background shadow-xs">
-                    <span>{pool.token0.icon}</span>
-                    <span className="font-semibold text-sm">{pool.token0.symbol}</span>
-                  </div>
-                </div>
+          {/* Unclaimed Fees Section */}
+          <Card className="bg-gradient-to-br from-secondary/50 to-background border-dashed border-2">
+            <CardContent className="p-6 flex items-center justify-between">
+              <div>
+                 <h3 className="font-display font-semibold text-lg flex items-center gap-2">
+                   <Sparkles className="w-4 h-4 text-yellow-500" /> Unclaimed Fees
+                 </h3>
+                 <p className="text-muted-foreground text-sm mt-1">
+                   Rewards earned from your liquidity positions.
+                 </p>
               </div>
-
-              <div className="flex justify-center -my-2 relative z-10">
-                <div className="bg-card p-2 rounded-full border shadow-sm">
-                  <ArrowDown className="w-4 h-4 text-muted-foreground" />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">You receive</span>
-                  <span className="font-mono text-muted-foreground">Bal: 0.00</span>
-                </div>
-                <div className="relative">
-                  <Input 
-                    type="number" 
-                    placeholder="0.0" 
-                    className="pl-4 pr-24 h-14 text-lg font-mono bg-secondary/50 border-transparent focus:border-primary"
-                    value={amount1}
-                    onChange={(e) => setAmount1(e.target.value)}
-                  />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2 px-2 py-1 rounded-md bg-background shadow-xs">
-                    <span>{pool.token1.icon}</span>
-                    <span className="font-semibold text-sm">{pool.token1.symbol}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-4">
-                <Button className="w-full h-12 text-lg font-medium shadow-lg hover:shadow-xl transition-all">
-                  Swap
-                </Button>
+              <div className="text-right">
+                 <p className="text-2xl font-mono font-bold">{pool.unclaimedFees}</p>
+                 <Button size="sm" className="mt-2" variant="secondary">Collect</Button>
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Right Column: Tabs for Swap / Liquidity */}
+        <div className="space-y-6">
+          <Tabs defaultValue="swap" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-4">
+              <TabsTrigger value="swap">Swap</TabsTrigger>
+              <TabsTrigger value="liquidity">Add Liquidity</TabsTrigger>
+            </TabsList>
+            
+            {/* Swap Content */}
+            <TabsContent value="swap">
+              <Card className="border-none shadow-xl bg-card/80 backdrop-blur-sm">
+                <CardHeader>
+                  <CardTitle>Swap</CardTitle>
+                  <CardDescription>Trade tokens instantly</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">You pay</span>
+                      <span className="font-mono text-muted-foreground">Bal: {pool.token0.balance}</span>
+                    </div>
+                    <div className="relative">
+                      <Input 
+                        type="number" 
+                        placeholder="0.0" 
+                        className="pl-4 pr-24 h-14 text-lg font-mono bg-secondary/50 border-transparent focus:border-primary"
+                        value={amount0}
+                        onChange={(e) => setAmount0(e.target.value)}
+                      />
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2 px-2 py-1 rounded-md bg-background shadow-xs">
+                        <span>{pool.token0.icon}</span>
+                        <span className="font-semibold text-sm">{pool.token0.symbol}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-center -my-2 relative z-10">
+                    <div className="bg-card p-2 rounded-full border shadow-sm">
+                      <ArrowDown className="w-4 h-4 text-muted-foreground" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">You receive</span>
+                      <span className="font-mono text-muted-foreground">Bal: {pool.token1.balance}</span>
+                    </div>
+                    <div className="relative">
+                      <Input 
+                        type="number" 
+                        placeholder="0.0" 
+                        className="pl-4 pr-24 h-14 text-lg font-mono bg-secondary/50 border-transparent focus:border-primary"
+                        value={amount1}
+                        onChange={(e) => setAmount1(e.target.value)}
+                      />
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2 px-2 py-1 rounded-md bg-background shadow-xs">
+                        <span>{pool.token1.icon}</span>
+                        <span className="font-semibold text-sm">{pool.token1.symbol}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-4">
+                    <Button className="w-full h-12 text-lg font-medium shadow-lg hover:shadow-xl transition-all">
+                      Swap
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Liquidity Content */}
+            <TabsContent value="liquidity">
+               <Card className="border-none shadow-xl bg-card/80 backdrop-blur-sm">
+                <CardHeader>
+                  <CardTitle>Add Liquidity V3</CardTitle>
+                  <CardDescription>Earn fees by providing liquidity</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  
+                  {/* Price Range */}
+                  <div className="space-y-4">
+                    <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Set Price Range</h4>
+                    <div className="flex gap-4">
+                      <div className="space-y-2 flex-1">
+                        <label className="text-xs text-muted-foreground">Min Price</label>
+                        <div className="flex items-center gap-2 bg-secondary/30 p-2 rounded-md border border-border">
+                           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setMinPrice((parseFloat(minPrice) * 0.99).toFixed(2))}><Minus className="w-3 h-3"/></Button>
+                           <Input 
+                            className="h-8 text-center font-mono bg-transparent border-none p-0 focus-visible:ring-0" 
+                            value={minPrice}
+                            onChange={(e) => setMinPrice(e.target.value)}
+                           />
+                           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setMinPrice((parseFloat(minPrice) * 1.01).toFixed(2))}><Plus className="w-3 h-3"/></Button>
+                        </div>
+                        <p className="text-xs text-center text-muted-foreground">{pool.token1.symbol} per {pool.token0.symbol}</p>
+                      </div>
+                      
+                      <div className="space-y-2 flex-1">
+                        <label className="text-xs text-muted-foreground">Max Price</label>
+                         <div className="flex items-center gap-2 bg-secondary/30 p-2 rounded-md border border-border">
+                           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setMaxPrice((parseFloat(maxPrice) * 0.99).toFixed(2))}><Minus className="w-3 h-3"/></Button>
+                           <Input 
+                            className="h-8 text-center font-mono bg-transparent border-none p-0 focus-visible:ring-0" 
+                            value={maxPrice}
+                            onChange={(e) => setMaxPrice(e.target.value)}
+                           />
+                           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setMaxPrice((parseFloat(maxPrice) * 1.01).toFixed(2))}><Plus className="w-3 h-3"/></Button>
+                        </div>
+                        <p className="text-xs text-center text-muted-foreground">{pool.token1.symbol} per {pool.token0.symbol}</p>
+                      </div>
+                    </div>
+                    <div className="text-center text-xs text-muted-foreground bg-secondary/20 py-1 rounded-sm">
+                      Current Price: {pool.currentPrice} {pool.token1.symbol} per {pool.token0.symbol}
+                    </div>
+                  </div>
+
+                  {/* Deposit Amounts */}
+                  <div className="space-y-4 border-t pt-4">
+                     <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Deposit Amounts</h4>
+                     
+                     <div className="space-y-2">
+                        <div className="flex justify-between text-xs">
+                          <span>{pool.token0.symbol}</span>
+                          <span className="font-mono text-muted-foreground">Bal: {pool.token0.balance}</span>
+                        </div>
+                        <div className="relative">
+                          <Input 
+                            type="number" 
+                            placeholder="0.0" 
+                            className="pl-3 pr-20 h-10 font-mono"
+                            value={depositAmount0}
+                            onChange={(e) => setDepositAmount0(e.target.value)}
+                          />
+                          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-xs">
+                            {pool.token0.icon} {pool.token0.symbol}
+                          </div>
+                        </div>
+                     </div>
+
+                     <div className="space-y-2">
+                        <div className="flex justify-between text-xs">
+                          <span>{pool.token1.symbol}</span>
+                          <span className="font-mono text-muted-foreground">Bal: {pool.token1.balance}</span>
+                        </div>
+                        <div className="relative">
+                          <Input 
+                            type="number" 
+                            placeholder="0.0" 
+                            className="pl-3 pr-20 h-10 font-mono"
+                            value={depositAmount1}
+                            onChange={(e) => setDepositAmount1(e.target.value)}
+                          />
+                          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-xs">
+                            {pool.token1.icon} {pool.token1.symbol}
+                          </div>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div className="pt-2">
+                    <Button className="w-full h-10 font-medium">
+                      Add Liquidity
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
           
           <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-100 dark:border-blue-900/50 flex gap-3 items-start">
             <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
