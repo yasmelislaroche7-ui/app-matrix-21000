@@ -7,8 +7,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/pool/1", icon: LayoutDashboard, label: "WLD/USDC" },
-    { href: "/pool/2", icon: ArrowRightLeft, label: "WLD/ETH" },
-    { href: "/pool/3", icon: ArrowRightLeft, label: "ETH/USDC" },
+    { href: "/pool/2", icon: ArrowRightLeft, label: "SUSHI/WLD" },
+    { href: "/pool/3", icon: ArrowRightLeft, label: "WLD/GOLD" },
     { href: "/profile", icon: UserCircle, label: "Profile" },
   ];
 
@@ -19,6 +19,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="p-6 border-b border-border/50">
           <h1 className="text-2xl font-display font-bold tracking-tighter">
             World<span className="text-primary/60">Swap</span>
+            <span className="ml-2 text-xs bg-primary text-primary-foreground px-1.5 py-0.5 rounded-sm align-top font-mono">V3</span>
           </h1>
         </div>
         <nav className="flex-1 p-4 space-y-2">

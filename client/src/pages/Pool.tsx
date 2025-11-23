@@ -35,6 +35,7 @@ export default function Pool() {
             <h1 className="text-3xl font-display font-bold">{pool.pair}</h1>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground text-sm font-mono">
+            <span className="bg-primary/5 px-2 py-0.5 rounded-md text-primary border border-primary/20">V3 Pool</span>
             <span className="bg-primary/5 px-2 py-0.5 rounded-md text-primary">0.3% Fee Tier</span>
             <span>•</span>
             <span className="flex items-center gap-1 text-green-600">
