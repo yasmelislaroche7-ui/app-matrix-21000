@@ -143,8 +143,8 @@ export default function Pool() {
             </span>
           </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <Button variant="outline" className="gap-2 font-mono border-primary/20 hover:bg-primary/10 hover:text-primary transition-all">
+        <div className="flex flex-col gap-2 min-w-[160px]">
+          <Button variant="outline" className="w-full gap-2 font-mono border-primary/20 hover:bg-primary/10 hover:text-primary transition-all">
             <Wallet className="w-4 h-4" />
             0x3f...9a21
           </Button>
