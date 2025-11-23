@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, TrendingUp, TrendingDown, Minus, Plus, LogOut, Loader2, X } from "lucide-react";
+import { AlertCircle, TrendingUp, TrendingDown, Minus, Plus, LogOut, Loader2, X, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useOutOfRangeAlert } from "@/lib/out-of-range-context";
+import { Link } from "wouter";
 
 interface OpenPosition {
   id: string;
@@ -140,6 +141,76 @@ export default function OpenPositions() {
           Manage your active V3 liquidity positions and track in-range/out-of-range status.
         </p>
       </div>
+
+      {/* Fund Locations Card */}
+      <Card className="border-2 border-primary/50 bg-gradient-to-br from-primary/10 to-background relative overflow-hidden shadow-[0_0_30px_rgba(34,197,94,0.2)]">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Info className="w-5 h-5 text-primary" />
+            Your Fund Locations
+          </CardTitle>
+          <CardDescription>Overview of capital allocated across all pools</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Link href="/pool/1">
+              <div className="bg-black/40 border border-primary/20 p-4 rounded-lg hover:border-primary/40 cursor-pointer transition-all group hover:bg-black/50">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">⚫💲</span>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">WLD / USDC</p>
+                      <p className="text-xs text-muted-foreground">100.5 WLD + 500 USDC</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">Total Value:</span>
+                  <p className="font-mono text-sm font-bold text-primary">$1,002.41</p>
+                </div>
+              </div>
+            </Link>
+            <Link href="/pool/2">
+              <div className="bg-black/40 border border-primary/20 p-4 rounded-lg hover:border-primary/40 cursor-pointer transition-all group hover:bg-black/50">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">🍣⚫</span>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">SUSHI / WLD</p>
+                      <p className="text-xs text-muted-foreground">250 SUSHI + 85.5 WLD</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">Total Value:</span>
+                  <p className="font-mono text-sm font-bold text-primary">$835.50</p>
+                </div>
+              </div>
+            </Link>
+            <Link href="/pool/3">
+              <div className="bg-black/40 border border-primary/20 p-4 rounded-lg hover:border-primary/40 cursor-pointer transition-all group hover:bg-black/50">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">🍣💲</span>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">SUSHI / USDC</p>
+                      <p className="text-xs text-muted-foreground">520 SUSHI + 850 USDC</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">Total Value:</span>
+                  <p className="font-mono text-sm font-bold text-primary">$1,954.40</p>
+                </div>
+              </div>
+            </Link>
+          </div>
+          <div className="bg-primary/5 border border-primary/20 p-4 rounded-lg mt-4 flex items-center justify-between">
+            <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Total Capital Invested</p>
+            <p className="font-mono font-bold text-2xl text-primary">$3,792.31</p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

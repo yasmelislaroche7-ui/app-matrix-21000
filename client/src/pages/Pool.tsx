@@ -337,62 +337,8 @@ export default function Pool() {
           </div>
         </div>
 
-        {/* Right Column: Tabs for Swap / Liquidity + Fund Locations */}
+        {/* Right Column: Tabs for Swap / Liquidity */}
         <div className="space-y-6">
-          {/* Fund Locations Card */}
-          <Card className="border border-primary/30 bg-gradient-to-br from-primary/5 to-black/20 hover:border-primary/50 transition-all duration-300">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Info className="w-4 h-4 text-primary" />
-                Fund Locations
-              </CardTitle>
-              <CardDescription className="text-xs">Where your capital is allocated</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Link href="/pool/1">
-                <div className="bg-black/40 border border-primary/20 p-3 rounded-lg hover:border-primary/40 cursor-pointer transition-all group">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">⚫💲</span>
-                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">WLD / USDC</p>
-                    </div>
-                    <span className="text-xs text-muted-foreground">$1,002.41</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">100.5 WLD + 500 USDC</p>
-                </div>
-              </Link>
-              <Link href="/pool/2">
-                <div className="bg-black/40 border border-primary/20 p-3 rounded-lg hover:border-primary/40 cursor-pointer transition-all group">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">🍣⚫</span>
-                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">SUSHI / WLD</p>
-                    </div>
-                    <span className="text-xs text-muted-foreground">$835.50</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">250 SUSHI + 85.5 WLD</p>
-                </div>
-              </Link>
-              <Link href="/pool/3">
-                <div className="bg-black/40 border border-primary/20 p-3 rounded-lg hover:border-primary/40 cursor-pointer transition-all group">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">🍣💲</span>
-                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">SUSHI / USDC</p>
-                    </div>
-                    <span className="text-xs text-muted-foreground">$1,954.40</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">520 SUSHI + 850 USDC</p>
-                </div>
-              </Link>
-              <div className="bg-primary/5 border border-primary/20 p-3 rounded-lg mt-4 pt-3 border-t-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground uppercase font-bold">Total Invested</p>
-                  <p className="font-mono font-bold text-primary">$3,792.31</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
           <Tabs defaultValue="swap" className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-4 bg-secondary/50 p-1 rounded-lg border border-white/5">
               <TabsTrigger value="swap" className="data-[state=active]:bg-primary data-[state=active]:text-black font-medium data-[state=active]:shadow-[0_0_10px_rgba(34,197,94,0.3)] transition-all duration-300">Swap</TabsTrigger>
