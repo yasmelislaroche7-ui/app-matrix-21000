@@ -47,7 +47,7 @@ export const SMART_CONTRACT_CONFIG = {
       name: "SUSHI/WLD",
       address: import.meta.env.VITE_POOL_2_ADDRESS || "0xE2b3BBE86dA7463e3995488ad07D832760906E54",  // Verified pool address
       tokens: ["SUSHI", "WLD"],
-      fee: 3000,
+      fee: 10000,  // 1% fee tier
       poolId: "sushiWld",
     },
     "3": {
