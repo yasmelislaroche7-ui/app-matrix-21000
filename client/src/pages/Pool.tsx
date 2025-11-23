@@ -210,7 +210,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(25, 0)}
                       data-testid="button-25-token0"
                     >
@@ -219,7 +219,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(50, 0)}
                       data-testid="button-50-token0"
                     >
@@ -228,7 +228,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(75, 0)}
                       data-testid="button-75-token0"
                     >
@@ -237,7 +237,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(100, 0)}
                       data-testid="button-max-token0"
                     >
@@ -263,7 +263,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(25, 1)}
                       data-testid="button-25-token1"
                     >
@@ -272,7 +272,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(50, 1)}
                       data-testid="button-50-token1"
                     >
@@ -281,7 +281,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(75, 1)}
                       data-testid="button-75-token1"
                     >
@@ -290,7 +290,7 @@ export default function Pool() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-[10px] h-5 px-1.5 py-0 font-medium"
+                      className="text-[9px] h-4 px-1 py-0 font-medium"
                       onClick={() => handlePercentage(100, 1)}
                       data-testid="button-max-token1"
                     >
@@ -328,7 +328,7 @@ export default function Pool() {
               <Button
                 onClick={() => depositMutation.mutate()}
                 disabled={depositMutation.isPending || !amount0 || !amount1}
-                className="w-full h-8 text-sm"
+                className="w-full h-7 text-xs"
                 data-testid="button-deposit"
               >
                 {depositMutation.isPending ? "Depositando..." : "Depositar Liquidez"}
@@ -352,7 +352,7 @@ export default function Pool() {
                             disabled={withdrawMutation.isPending}
                             variant="outline"
                             size="sm"
-                            className="h-8 text-sm"
+                            className="h-7 text-xs"
                             data-testid={`button-withdraw-${position.id}`}
                           >
                             {withdrawMutation.isPending ? "Retirando..." : "Retirar"}
