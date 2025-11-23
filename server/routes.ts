@@ -6,6 +6,8 @@ import { insertChatMessageSchema, insertUserReactionSchema, insertUserActivitySc
 import { fromZodError } from "zod-validation-error";
 import { Decimal } from "decimal.js";
 import { isValidWalletAddress, chatLimiter, logSecurityEvent } from "./security";
+import { positionMonitor, generateMockPosition } from "./uniswap-v3";
+import { getPoolStats, getUserLiquidity, updateUserLiquidity, withdrawLiquidity, getPositionHealth, startLiquidityMonitoring, stopLiquidityMonitoring } from "./liquidity-service";
 
 // Commission percentages
 const COMMISSION_RATES = {
@@ -146,9 +148,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }, 5000); // 5 seconds broadcast interval (API fetch respects 30s cooldown)
 
+  // Start Uniswap V3 liquidity monitoring
+  startLiquidityMonitoring();
+
+  // Listen for liquidity position updates and broadcast to clients
+  positionMonitor.addUpdateListener((update) => {
+    const message = JSON.stringify({
+      type: "liquidity_update",
+      data: update,
+      timestamp: new Date().toISOString(),
+    });
+    
+    connectedClients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+  });
+
   // Clean up interval on server shutdown
   httpServer.on("close", () => {
     clearInterval(priceUpdateInterval);
+    stopLiquidityMonitoring();
   });
 
   // API Routes
@@ -668,25 +689,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Mock endpoint for pool data (will be replaced with Web3 integration)
+  // Get pool data with Uniswap V3 liquidity information
   app.get("/api/pools/:poolId", async (req, res) => {
     try {
       const { poolId } = req.params;
       
-      // This is mock data - in production, this would fetch from blockchain
-      const mockPoolData = {
-        id: poolId,
-        tvl: "$2.4M",
-        volume24h: "$180K",
-        apy: "12.5%",
-        currentPrice: 2.45,
-        price: "2.45 USDC"
-      };
+      // Get real liquidity pool stats from Uniswap V3 monitoring
+      const poolStats = getPoolStats(poolId);
       
-      res.json(mockPoolData);
+      if (!poolStats) {
+        return res.status(404).json({ error: "Pool not found" });
+      }
+      
+      const position = positionMonitor.getPosition(poolId);
+      
+      res.json({
+        id: poolId,
+        ...poolStats,
+        realTimeData: position ? {
+          currentPrice: position.currentPrice,
+          liquidity: position.liquidity,
+          inRange: position.inRange,
+          currentTick: position.currentTick,
+          minTick: position.minTick,
+          maxTick: position.maxTick,
+          feesOwed0: position.feesOwed0,
+          feesOwed1: position.feesOwed1,
+        } : null
+      });
     } catch (error) {
       console.error("Error fetching pool data:", error);
       res.status(500).json({ error: "Failed to fetch pool data" });
+    }
+  });
+
+  // Get all pools with liquidity stats
+  app.get("/api/pools", async (req, res) => {
+    try {
+      const poolStats = [
+        getPoolStats("pool-1"),
+        getPoolStats("pool-2"),
+        getPoolStats("pool-3"),
+      ].filter(Boolean);
+      
+      res.json(poolStats);
+    } catch (error) {
+      console.error("Error fetching pools:", error);
+      res.status(500).json({ error: "Failed to fetch pools" });
+    }
+  });
+
+  // Get user liquidity in a specific pool
+  app.get("/api/liquidity/:walletAddress/:poolId", async (req, res) => {
+    try {
+      const { walletAddress, poolId } = req.params;
+      
+      if (!isValidWalletAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      const userLiquidity = getUserLiquidity(walletAddress);
+      const position = userLiquidity.find(p => p.poolId === poolId);
+      
+      if (!position) {
+        return res.status(404).json({ error: "No liquidity in this pool" });
+      }
+      
+      const health = getPositionHealth(position);
+      
+      res.json({
+        ...position,
+        health,
+        realTimeUpdates: positionMonitor.getPosition(poolId)
+      });
+    } catch (error) {
+      console.error("Error fetching user liquidity:", error);
+      res.status(500).json({ error: "Failed to fetch user liquidity" });
+    }
+  });
+
+  // Get all liquidity for a wallet
+  app.get("/api/liquidity/:walletAddress", async (req, res) => {
+    try {
+      const { walletAddress } = req.params;
+      
+      if (!isValidWalletAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      const liquidity = getUserLiquidity(walletAddress);
+      const enriched = liquidity.map(pos => ({
+        ...pos,
+        health: getPositionHealth(pos),
+        realTimeData: positionMonitor.getPosition(pos.poolId)
+      }));
+      
+      res.json(enriched);
+    } catch (error) {
+      console.error("Error fetching user liquidity:", error);
+      res.status(500).json({ error: "Failed to fetch user liquidity" });
+    }
+  });
+
+  // Update liquidity position (deposit)
+  app.post("/api/liquidity/deposit", async (req, res) => {
+    try {
+      const { walletAddress, poolId, token0Amount, token1Amount, minPrice, maxPrice } = req.body;
+      
+      if (!isValidWalletAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      const position = updateUserLiquidity(walletAddress, poolId, token0Amount, token1Amount, minPrice, maxPrice);
+      
+      // Start monitoring this pool if not already
+      const pool = getPoolStats(poolId);
+      if (pool && !positionMonitor.getPosition(poolId)) {
+        positionMonitor.startMonitoring(poolId, pool.pair);
+      }
+      
+      res.json({
+        success: true,
+        position,
+        message: "Liquidity deposited successfully"
+      });
+    } catch (error) {
+      console.error("Error depositing liquidity:", error);
+      res.status(500).json({ error: "Failed to deposit liquidity" });
+    }
+  });
+
+  // Withdraw liquidity from position
+  app.post("/api/liquidity/withdraw", async (req, res) => {
+    try {
+      const { walletAddress, poolId, percentage } = req.body;
+      
+      if (!isValidWalletAddress(walletAddress)) {
+        return res.status(400).json({ error: "Invalid wallet address" });
+      }
+      
+      if (percentage < 0 || percentage > 100) {
+        return res.status(400).json({ error: "Percentage must be between 0 and 100" });
+      }
+      
+      const result = withdrawLiquidity(walletAddress, poolId, percentage);
+      
+      res.json({
+        success: true,
+        withdrawn: result,
+        message: `${percentage}% of liquidity withdrawn successfully`
+      });
+    } catch (error) {
+      console.error("Error withdrawing liquidity:", error);
+      res.status(500).json({ error: "Failed to withdraw liquidity" });
+    }
+  });
+
+  // Get real-time liquidity monitoring data
+  app.get("/api/liquidity-monitor/:poolId", async (req, res) => {
+    try {
+      const { poolId } = req.params;
+      
+      const position = positionMonitor.getPosition(poolId);
+      
+      if (!position) {
+        return res.status(404).json({ error: "No position data available for this pool" });
+      }
+      
+      res.json({
+        poolId,
+        position,
+        monitoringActive: true,
+        lastUpdate: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error fetching liquidity monitoring data:", error);
+      res.status(500).json({ error: "Failed to fetch monitoring data" });
     }
   });
 
