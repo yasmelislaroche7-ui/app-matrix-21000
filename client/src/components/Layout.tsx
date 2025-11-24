@@ -225,6 +225,50 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Floating Navigation */}
       <FloatingNav />
+      
+      {/* Hidden swap trigger button for floating nav */}
+      <SwapButton />
     </div>
+  );
+}
+
+import { useState } from "react";
+import { SwapDialog } from "@/components/SwapDialog";
+import { toast } from "sonner";
+
+function SwapButton() {
+  const [showSwapDialog, setShowSwapDialog] = useState(false);
+  const [isSwapping, setIsSwapping] = useState(false);
+
+  const handleSwap = async (amount: string, fromToken: string, toToken: string) => {
+    try {
+      setIsSwapping(true);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      toast.success(`Intercambiados ${amount} ${fromToken} por ${(parseFloat(amount) * 2.45).toFixed(4)} ${toToken}`);
+      setShowSwapDialog(false);
+    } catch (error) {
+      toast.error("Error al intercambiar tokens");
+    } finally {
+      setIsSwapping(false);
+    }
+  };
+
+  return (
+    <>
+      <button 
+        id="swap-dialog-trigger" 
+        onClick={() => setShowSwapDialog(true)} 
+        style={{ display: 'none' }}
+      />
+      <SwapDialog
+        isOpen={showSwapDialog}
+        onConfirm={handleSwap}
+        onCancel={() => setShowSwapDialog(false)}
+        isLoading={isSwapping}
+        poolName="WLD/USDC"
+        token0Symbol="WLD"
+        token1Symbol="USDC"
+      />
+    </>
   );
 }
