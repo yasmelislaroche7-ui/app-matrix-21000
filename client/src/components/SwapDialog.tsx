@@ -64,28 +64,30 @@ export function SwapDialog({
   const netOutput = amount ? (parseFloat(estimatedOutput) - parseFloat(swapFee)).toFixed(4) : "0.00";
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="max-w-md border-border/50 bg-gradient-to-b from-card/95 to-card/85 backdrop-blur-xl">
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <button
-              onClick={onCancel}
-              className="flex items-center justify-center w-8 h-8 rounded-full bg-muted/40 hover:bg-muted/60 transition-colors -ml-2"
-              data-testid="button-swap-back"
-              title="Atrás"
-            >
-              <ChevronLeft className="w-4 h-4 text-foreground" />
-            </button>
-            <DialogTitle className="text-xl flex items-center gap-2 bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent flex-1 text-center">
+    <>
+      {/* Floating Back Button */}
+      {isOpen && (
+        <button
+          onClick={onCancel}
+          className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600 transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-110"
+          data-testid="button-swap-back-floating"
+          title="Cerrar Swap"
+        >
+          <ChevronLeft className="w-6 h-6" />
+        </button>
+      )}
+      
+      <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
+        <DialogContent className="max-w-md border-border/50 bg-gradient-to-b from-card/95 to-card/85 backdrop-blur-xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center gap-2 bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent text-center justify-center">
               <ArrowRightLeft className="w-5 h-5 text-cyan-400" />
               Intercambiar Tokens
             </DialogTitle>
-            <div className="w-8" />
-          </div>
-          <DialogDescription className="text-sm text-muted-foreground text-center">
-            Pool: {selectedPool} • Deslizamiento: {slippage}%
-          </DialogDescription>
-        </DialogHeader>
+            <DialogDescription className="text-sm text-muted-foreground text-center">
+              Pool: {selectedPool} • Deslizamiento: {slippage}%
+            </DialogDescription>
+          </DialogHeader>
 
         <div className="space-y-4 py-2">
           {/* From Token */}
@@ -261,5 +263,6 @@ export function SwapDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
