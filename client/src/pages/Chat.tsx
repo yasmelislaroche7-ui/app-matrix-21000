@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ThumbsUp, ThumbsDown, MessageCircle } from "lucide-react";
+import { ThumbsUp, ThumbsDown, MessageCircle, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Chat() {
@@ -103,11 +104,23 @@ export default function Chat() {
 
   const allMessages = [...(chatMessages || []), ...messages].slice(-50); // Show last 50
 
+  const [, navigate] = useLocation();
+
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-4xl font-bold tracking-tight">Chat Comunitario</h1>
-        <p className="text-muted-foreground text-lg">Conecta con otros liquidadores en tiempo real</p>
+      <div className="flex items-start gap-4">
+        <button
+          onClick={() => navigate("/")}
+          className="flex items-center justify-center w-10 h-10 rounded-full bg-muted/40 hover:bg-muted/60 transition-colors mt-1"
+          data-testid="button-chat-back"
+          title="Atrás"
+        >
+          <ChevronLeft className="w-5 h-5 text-foreground" />
+        </button>
+        <div className="space-y-2 flex-1">
+          <h1 className="text-4xl font-bold tracking-tight">Chat Comunitario</h1>
+          <p className="text-muted-foreground text-lg">Conecta con otros liquidadores en tiempo real</p>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">
