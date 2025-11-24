@@ -27,7 +27,7 @@ export function FloatingNav() {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  "h-2.5 w-2.5 p-0 rounded-none text-[3px] transition-all duration-200 hover:bg-transparent",
+                  "h-3 w-3 p-0 rounded-full text-[3px] transition-all duration-200 hover:bg-transparent",
                   isActive
                     ? "bg-primary/70 text-primary-foreground"
                     : "text-muted-foreground/70 hover:text-foreground"
