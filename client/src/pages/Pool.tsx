@@ -5,11 +5,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, AlertCircle, Info, ExternalLink, Github } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, AlertCircle, Info, ExternalLink, Github, Gift } from "lucide-react";
 import { useParams } from "wouter";
 import { toast } from "sonner";
 import CandlestickChart, { generateMockCandleData } from "@/components/CandlestickChart";
 import { TransactionConfirmationDialog } from "@/components/TransactionConfirmationDialog";
+import { RewardClaimDialog } from "@/components/RewardClaimDialog";
 
 const POOLS = {
   "1": { name: "WLD/USDC", tokens: ["WLD", "USDC"], icon: "🌍", color: "from-blue-500 to-cyan-500" },
@@ -33,6 +34,8 @@ export default function Pool() {
   const [activeInput, setActiveInput] = useState<"token0" | "token1">("token0");
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isConfirmingTx, setIsConfirmingTx] = useState(false);
+  const [showRewardDialog, setShowRewardDialog] = useState(false);
+  const [isClaimingReward, setIsClaimingReward] = useState(false);
 
   const pool = POOLS[id as keyof typeof POOLS] || POOLS["1"];
 
@@ -266,6 +269,36 @@ export default function Pool() {
     setShowConfirmation(true);
   };
 
+  // Claim rewards function
+  const claimRewards = async () => {
+    setIsClaimingReward(true);
+    try {
+      if (!userWallet) throw new Error("Wallet not connected");
+
+      const res = await fetch(`/api/positions/${id}/claim-rewards`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          walletAddress: userWallet,
+          poolId: `pool-${id}`,
+        }),
+      });
+
+      if (!res.ok) throw new Error("Failed to claim rewards");
+      const result = await res.json();
+
+      toast.success("✅ Recompensas reclamadas exitosamente");
+      setShowRewardDialog(false);
+      queryClient.invalidateQueries({ queryKey: ["positions", userWallet] });
+      return result;
+    } catch (err: any) {
+      toast.error("❌ " + (err.message || "Error al reclamar recompensas"));
+      throw err;
+    } finally {
+      setIsClaimingReward(false);
+    }
+  };
+
   const withdrawMutation = useMutation({
     mutationFn: async (positionId: string) => {
       if (!userWallet) throw new Error("Wallet not connected");
@@ -341,6 +374,39 @@ export default function Pool() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Rewards Section */}
+      <Card className="border-border/30 bg-gradient-to-br from-amber-500/5 to-orange-500/5">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-2">
+            <Gift className="w-5 h-5 text-amber-500" />
+            <CardTitle className="text-lg">Recompensas Pendientes</CardTitle>
+          </div>
+          <CardDescription>Comisiones acumuladas esperando ser reclamadas</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="p-3 bg-blue-500/10 border-blue-500/20">
+              <p className="text-xs text-muted-foreground mb-1">{pool.tokens[0]} Ganado</p>
+              <p className="text-sm font-bold text-blue-400">+2.45 {pool.tokens[0]}</p>
+            </Card>
+            <Card className="p-3 bg-purple-500/10 border-purple-500/20">
+              <p className="text-xs text-muted-foreground mb-1">{pool.tokens[1]} Ganado</p>
+              <p className="text-sm font-bold text-purple-400">+125.50 {pool.tokens[1]}</p>
+            </Card>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => setShowRewardDialog(true)}
+              disabled={isClaimingReward}
+              className="flex-1 h-3 text-[6px]"
+              data-testid="button-claim-rewards"
+            >
+              {isClaimingReward ? "Reclamando..." : "Reclamar Recompensas"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <CandlestickChart 
         data={candleData} 
@@ -672,6 +738,20 @@ export default function Pool() {
           }}
         />
       )}
+
+      {/* Reward Claim Dialog */}
+      <RewardClaimDialog
+        isOpen={showRewardDialog}
+        onConfirm={claimRewards}
+        onCancel={() => setShowRewardDialog(false)}
+        isLoading={isClaimingReward}
+        poolName={pool.name}
+        token0Symbol={pool.tokens[0]}
+        token1Symbol={pool.tokens[1]}
+        rewardToken0="2.45"
+        rewardToken1="125.50"
+        totalReward="562.35"
+      />
     </div>
   );
 }
