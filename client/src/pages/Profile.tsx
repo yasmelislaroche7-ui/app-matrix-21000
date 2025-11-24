@@ -105,7 +105,7 @@ export default function Profile() {
 
   if (!userWallet) {
     return (
-      <>
+      <div className="relative">
         <BackButton />
         <div className="space-y-8">
           <div className="space-y-2">
@@ -135,23 +135,23 @@ export default function Profile() {
             </CardContent>
           </Card>
         </div>
-      </>
+      </div>
     );
   }
 
   if (isLoading) {
     return (
-      <>
+      <div className="relative">
         <BackButton />
         <div className="space-y-4">
           <h1 className="text-3xl font-bold">Cargando perfil...</h1>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="relative">
       <BackButton />
       <div className="space-y-8">
         <div className="flex justify-between items-start">
@@ -307,6 +307,6 @@ export default function Profile() {
         </TabsContent>
       </Tabs>
     </div>
-    </>
+    </div>
   );
 }

@@ -99,7 +99,7 @@ export default function Security() {
   };
 
   return (
-    <>
+    <div className="relative">
       <BackButton />
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 md:p-8">
         <div className="max-w-6xl mx-auto space-y-8">
@@ -281,6 +281,6 @@ export default function Security() {
         </Card>
       </div>
     </div>
-    </>
+    </div>
   );
 }

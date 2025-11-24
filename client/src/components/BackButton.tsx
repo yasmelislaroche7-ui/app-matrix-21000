@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { X } from "lucide-react";
 import { useLocation } from "wouter";
 
 export function BackButton() {
@@ -7,11 +7,11 @@ export function BackButton() {
   return (
     <button
       onClick={() => navigate("/")}
-      className="fixed top-4 left-4 z-50 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600 transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-110 font-bold text-lg"
+      className="absolute top-4 left-4 z-40 flex items-center justify-center w-8 h-8 text-red-600 hover:text-red-700 transition-colors duration-200"
       data-testid="button-back-main"
-      title="Volver a Inicio"
+      title="Cerrar"
     >
-      <ChevronLeft className="w-7 h-7" />
+      <X className="w-6 h-6" />
     </button>
   );
 }

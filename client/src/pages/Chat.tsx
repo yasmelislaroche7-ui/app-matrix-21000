@@ -106,7 +106,7 @@ export default function Chat() {
   const allMessages = [...(chatMessages || []), ...messages].slice(-50); // Show last 50
 
   return (
-    <>
+    <div className="relative">
       <BackButton />
       <div className="space-y-8">
         <div className="space-y-2">
@@ -171,6 +171,6 @@ export default function Chat() {
         </Button>
       </div>
     </div>
-    </>
+    </div>
   );
 }

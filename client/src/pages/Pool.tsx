@@ -325,17 +325,17 @@ export default function Pool() {
 
   if (isLoading) {
     return (
-      <>
+      <div className="relative">
         <BackButton />
         <div className="space-y-4">
           <h1 className="text-3xl font-bold">Cargando pool...</h1>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="relative">
       <BackButton />
       <div className="space-y-8">
         <div className="space-y-2">
@@ -759,6 +759,6 @@ export default function Pool() {
         totalReward="562.35"
       />
     </div>
-    </>
+    </div>
   );
 }
