@@ -13,6 +13,9 @@ import SmartContractInfo from "@/pages/SmartContractInfo";
 import EmergencyControl from "@/pages/EmergencyControl";
 import Chat from "@/pages/Chat";
 import Security from "@/pages/Security";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import TermsOfService from "@/pages/TermsOfService";
+import WorldcoinVerification from "@/pages/WorldcoinVerification";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -27,6 +30,9 @@ function Router() {
         <Route path="/emergency" component={EmergencyControl} />
         <Route path="/chat" component={Chat} />
         <Route path="/security" component={Security} />
+        <Route path="/privacy" component={PrivacyPolicy} />
+        <Route path="/terms" component={TermsOfService} />
+        <Route path="/worldcoin-verification" component={WorldcoinVerification} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

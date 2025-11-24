@@ -179,7 +179,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <footer className="md:pl-72 border-t border-border/30 bg-gradient-to-r from-card/50 via-card/40 to-background/50 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-10 py-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4 flex-wrap justify-center md:justify-start">
+            <div className="flex items-center gap-3 flex-wrap justify-center md:justify-start">
               <a
                 href="https://uniswap.org"
                 target="_blank"
@@ -200,9 +200,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 data-testid="link-github"
               >
                 <Github className="w-3.5 h-3.5" />
-                <span>GitHub Repository</span>
+                <span>GitHub</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
+              <div className="w-px h-4 bg-border/50 hidden sm:block" />
+              <Link href="/privacy" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="link-footer-privacy">
+                <span>Privacy</span>
+              </Link>
+              <div className="w-px h-4 bg-border/50 hidden sm:block" />
+              <Link href="/terms" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors" data-testid="link-footer-terms">
+                <span>Terms</span>
+              </Link>
+              <div className="w-px h-4 bg-border/50 hidden sm:block" />
+              <Link href="/worldcoin-verification" className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-cyan-400 transition-colors" data-testid="link-footer-worldcoin">
+                <span>🌍 World Verified</span>
+              </Link>
             </div>
             <div className="text-xs text-muted-foreground/70">
               <p>Powered by World Chain | Built with Uniswap V3</p>
