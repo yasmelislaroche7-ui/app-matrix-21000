@@ -2,31 +2,49 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { AlertCircle, ArrowRightLeft, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertCircle, ArrowRightLeft, Loader2, TrendingUp } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface SwapDialogProps {
   isOpen: boolean;
   onConfirm: (amount: string, fromToken: string, toToken: string) => Promise<void>;
   onCancel: () => void;
   isLoading: boolean;
-  poolName: string;
-  token0Symbol: string;
-  token1Symbol: string;
+  availablePools?: Array<{ name: string; token0: string; token1: string }>;
 }
+
+const TOKENS = ["WLD", "USDC", "SUSHI"];
+const DEFAULT_POOLS = [
+  { name: "WLD/USDC", token0: "WLD", token1: "USDC" },
+  { name: "SUSHI/WLD", token0: "SUSHI", token1: "WLD" },
+  { name: "SUSHI/USDC", token0: "SUSHI", token1: "USDC" },
+];
 
 export function SwapDialog({
   isOpen,
   onConfirm,
   onCancel,
   isLoading,
-  poolName,
-  token0Symbol,
-  token1Symbol,
+  availablePools = DEFAULT_POOLS,
 }: SwapDialogProps) {
   const [amount, setAmount] = useState("");
-  const [fromToken, setFromToken] = useState(token0Symbol);
-  const [toToken, setToToken] = useState(token1Symbol);
+  const [fromToken, setFromToken] = useState("WLD");
+  const [toToken, setToToken] = useState("USDC");
+  const [selectedPool, setSelectedPool] = useState("WLD/USDC");
+  const [slippage, setSlippage] = useState("0.5");
+  const [priceImpact, setPriceImpact] = useState("0.12%");
+
+  // Update selected pool when tokens change
+  useEffect(() => {
+    const pool = availablePools.find(
+      p => (p.token0 === fromToken && p.token1 === toToken) ||
+           (p.token0 === toToken && p.token1 === fromToken)
+    );
+    if (pool) {
+      setSelectedPool(pool.name);
+    }
+  }, [fromToken, toToken, availablePools]);
 
   const handleSwap = async () => {
     if (!amount || parseFloat(amount) <= 0) {
@@ -43,103 +61,159 @@ export function SwapDialog({
 
   const estimatedOutput = amount ? (parseFloat(amount) * 2.45).toFixed(4) : "0.00";
   const swapFee = amount ? (parseFloat(amount) * 0.01).toFixed(4) : "0.00";
+  const netOutput = amount ? (parseFloat(estimatedOutput) - parseFloat(swapFee)).toFixed(4) : "0.00";
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="max-w-md border-border/50 bg-card/90 backdrop-blur-sm">
+      <DialogContent className="max-w-md border-border/50 bg-gradient-to-b from-card/95 to-card/85 backdrop-blur-xl">
         <DialogHeader>
-          <DialogTitle className="text-xl flex items-center gap-2">
+          <DialogTitle className="text-xl flex items-center gap-2 bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
             <ArrowRightLeft className="w-5 h-5 text-cyan-400" />
             Intercambiar Tokens
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            {poolName} - Intercambia tokens al mejor precio
+            Pool: {selectedPool} • Deslizamiento: {slippage}%
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 py-2">
           {/* From Token */}
           <div className="space-y-2">
-            <label className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">
-              De: {fromToken}
-            </label>
-            <div className="relative">
+            <div className="flex items-center justify-between">
+              <label className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">
+                Enviar
+              </label>
+              <span className="text-xs text-muted-foreground">Balance: 1000.00</span>
+            </div>
+            <div className="flex gap-2">
               <Input
                 type="number"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="bg-muted/40 border-border/30 text-sm h-10"
+                className="bg-muted/40 border-border/30 text-base h-12 font-semibold"
                 data-testid="input-swap-amount"
               />
-              <button
-                onClick={() => setAmount("1")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-primary transition-colors"
+              <Select value={fromToken} onValueChange={setFromToken}>
+                <SelectTrigger className="w-24 bg-muted/40 border-border/30 h-12">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border/30">
+                  {TOKENS.map((token) => (
+                    <SelectItem key={token} value={token}>
+                      {token}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAmount("100")}
+                className="h-12 text-xs bg-primary/20 hover:bg-primary/30 border-primary/30"
                 data-testid="button-swap-amount-max"
               >
                 Max
-              </button>
+              </Button>
             </div>
           </div>
 
-          {/* Swap Button */}
+          {/* Swap Arrow */}
           <div className="flex justify-center">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleSwapTokens}
-              className="h-8 w-8 p-0 rounded-full bg-primary/20 hover:bg-primary/40"
+              className="h-9 w-9 p-0 rounded-full bg-gradient-to-br from-cyan-500/30 to-blue-500/30 hover:from-cyan-500/50 hover:to-blue-500/50 border border-cyan-500/30 transition-all duration-200"
               data-testid="button-swap-tokens"
-              title="Cambiar tokens"
+              title="Cambiar direccion"
             >
-              <ArrowRightLeft className="w-4 h-4" />
+              <ArrowRightLeft className="w-4 h-4 text-cyan-400" />
             </Button>
           </div>
 
           {/* To Token */}
           <div className="space-y-2">
-            <label className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">
-              Para: {toToken}
-            </label>
-            <div className="relative">
+            <div className="flex items-center justify-between">
+              <label className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">
+                Recibir
+              </label>
+              <span className="text-xs text-emerald-400 font-semibold">≈ {estimatedOutput}</span>
+            </div>
+            <div className="flex gap-2">
               <Input
                 type="number"
                 placeholder="0.00"
                 value={estimatedOutput}
                 disabled
-                className="bg-muted/40 border-border/30 text-sm h-10 text-muted-foreground"
+                className="bg-muted/40 border-border/30 text-base h-12 font-semibold text-muted-foreground"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                Estimado
-              </span>
+              <Select value={toToken} onValueChange={setToToken}>
+                <SelectTrigger className="w-24 bg-muted/40 border-border/30 h-12">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-border/30">
+                  {TOKENS.map((token) => (
+                    <SelectItem key={token} value={token}>
+                      {token}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 flex items-center justify-center">
+                <TrendingUp className="w-4 h-4 text-emerald-400" />
+              </div>
             </div>
           </div>
 
-          {/* Price Info */}
-          <Card className="p-3 bg-muted/40 border-border/30">
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Precio ({fromToken}/{toToken})</span>
-                <span className="font-semibold text-foreground">2.45</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Comisión (1%)</span>
-                <span className="font-semibold text-orange-400">{swapFee} {fromToken}</span>
-              </div>
-              <div className="border-t border-border/30 pt-2 flex items-center justify-between">
-                <span className="text-muted-foreground">Recibirás</span>
-                <span className="font-semibold text-emerald-400">{estimatedOutput} {toToken}</span>
-              </div>
+          {/* Swap Details */}
+          <Card className="p-3 bg-muted/30 border-border/30 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Precio</span>
+              <span className="font-semibold text-foreground">1 {fromToken} = 2.45 {toToken}</span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Impacto de Precio</span>
+              <span className="font-semibold text-yellow-400">{priceImpact}</span>
+            </div>
+            <div className="border-t border-border/30 pt-2 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Comisión (1%)</span>
+              <span className="font-semibold text-orange-400">{swapFee} {fromToken}</span>
+            </div>
+            <div className="border-t border-border/30 pt-2 flex items-center justify-between text-xs font-semibold">
+              <span className="text-foreground">Total a Recibir</span>
+              <span className="text-emerald-400 text-sm">{netOutput} {toToken}</span>
             </div>
           </Card>
 
+          {/* Slippage Settings */}
+          <div className="space-y-2">
+            <label className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">
+              Tolerancia de Deslizamiento
+            </label>
+            <div className="flex gap-2">
+              {["0.1", "0.5", "1.0"].map((value) => (
+                <Button
+                  key={value}
+                  variant={slippage === value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSlippage(value)}
+                  className="flex-1 text-xs"
+                  data-testid={`button-slippage-${value}`}
+                >
+                  {value}%
+                </Button>
+              ))}
+            </div>
+          </div>
+
           {/* Warning */}
-          <div className="flex items-start gap-2 p-2.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
             <AlertCircle className="w-4 h-4 text-yellow-500 mt-0.5 flex-shrink-0" />
             <div className="text-xs space-y-1">
-              <p className="font-semibold text-yellow-600 dark:text-yellow-400">Deslizamiento Esperado</p>
+              <p className="font-semibold text-yellow-600 dark:text-yellow-400">Verificar transacción</p>
               <p className="text-yellow-600/90 dark:text-yellow-400/80">
-                El precio puede variar hasta un 0.5% durante la ejecución
+                Revisa el precio y la comisión antes de confirmar
               </p>
             </div>
           </div>
@@ -150,7 +224,7 @@ export function SwapDialog({
             variant="outline"
             onClick={onCancel}
             disabled={isLoading}
-            className="h-3 text-[6px]"
+            className="h-10 text-sm"
             data-testid="button-cancel-swap"
           >
             Cancelar
@@ -158,18 +232,18 @@ export function SwapDialog({
           <Button
             onClick={handleSwap}
             disabled={isLoading || !amount || parseFloat(amount) <= 0}
-            className="h-3 text-[6px]"
+            className="h-10 text-sm bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700"
             data-testid="button-confirm-swap"
           >
             {isLoading ? (
               <>
-                <Loader2 className="w-2 h-2 mr-1 animate-spin" />
-                Intercambiando...
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Procesando...
               </>
             ) : (
               <>
-                <ArrowRightLeft className="w-2 h-2 mr-1" />
-                Intercambiar
+                <ArrowRightLeft className="w-4 h-4 mr-2" />
+                Intercambiar Ahora
               </>
             )}
           </Button>

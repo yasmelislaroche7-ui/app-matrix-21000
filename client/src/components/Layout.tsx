@@ -69,6 +69,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <MessageCircle className="w-5 h-5" />
           </button>
         </Link>
+        {/* Swap Input Button - Small Floating Below Chat */}
+        <button
+          onClick={() => {
+            const swapBtn = document.getElementById('swap-dialog-trigger');
+            if (swapBtn) swapBtn.click();
+          }}
+          className="flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 text-white hover:from-cyan-600 hover:to-blue-600 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-110"
+          data-testid="button-swap-input-floating"
+          title="Intercambiar Tokens"
+        >
+          <ArrowRightLeft className="w-3.5 h-3.5" />
+        </button>
       </div>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-72 fixed inset-y-0 left-0 border-r border-border/40 bg-gradient-to-b from-card/80 via-card/60 to-background backdrop-blur-2xl z-50">
@@ -265,9 +277,6 @@ function SwapButton() {
         onConfirm={handleSwap}
         onCancel={() => setShowSwapDialog(false)}
         isLoading={isSwapping}
-        poolName="WLD/USDC"
-        token0Symbol="WLD"
-        token1Symbol="USDC"
       />
     </>
   );
