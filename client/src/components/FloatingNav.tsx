@@ -17,7 +17,7 @@ export function FloatingNav() {
 
   return (
     <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-40 hidden md:block">
-      <div className="flex gap-0.5 justify-center items-center bg-card/80 backdrop-blur-sm rounded px-0.5 py-0.5 border border-border/50 shadow-lg h-4">
+      <div className="flex gap-0 justify-center items-center bg-card/80 backdrop-blur-sm rounded px-0 py-0.5 border border-border/50 shadow-lg h-3">
         {navItems.map((item, idx) => {
           const isActive = location === item.href;
           
@@ -27,7 +27,7 @@ export function FloatingNav() {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  "h-3 w-3 p-0 rounded-none text-[4px] transition-all duration-200 hover:bg-transparent",
+                  "h-2.5 w-2.5 p-0 rounded-none text-[3px] transition-all duration-200 hover:bg-transparent",
                   isActive
                     ? "bg-primary/70 text-primary-foreground"
                     : "text-muted-foreground/70 hover:text-foreground"
@@ -35,7 +35,7 @@ export function FloatingNav() {
                 data-testid={`floating-nav-${item.label.toLowerCase()}`}
                 title={item.label}
               >
-                <item.icon className="w-1.5 h-1.5" />
+                <item.icon className="w-1 h-1" />
               </Button>
             </Link>
           );
