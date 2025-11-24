@@ -10,8 +10,7 @@ export function FloatingNav() {
   const navItems = [
     { href: "/pool/1", icon: LayoutDashboard, label: "Pool", position: "top-0 left-1/2 -translate-x-1/2" },
     { href: "/positions", icon: Layers, label: "Pos", position: "top-1/3 right-0" },
-    { href: "/chat", icon: MessageCircle, label: "Chat", position: "bottom-1/3 right-0" },
-    { href: "/contracts", icon: Code2, label: "Code", position: "bottom-0 left-1/2 -translate-x-1/2" },
+    { href: "/contracts", icon: Code2, label: "Code", position: "bottom-1/3 right-0" },
     { href: "/profile", icon: User, label: "Prof", position: "top-1/2 left-0 -translate-y-1/2" },
   ];
 

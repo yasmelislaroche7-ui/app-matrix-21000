@@ -26,8 +26,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Price Ticker */}
       <PriceTicker />
       
-      {/* Profile Button Top Right */}
-      <div className="fixed top-4 right-4 z-40 md:top-6 md:right-6">
+      {/* Profile and Chat Buttons Top Right */}
+      <div className="fixed top-4 right-4 z-40 md:top-6 md:right-6 flex flex-col gap-2">
         <Link href="/profile">
           <button
             className={cn(
@@ -40,6 +40,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
             title="Profile"
           >
             <UserCircle className="w-5 h-5" />
+          </button>
+        </Link>
+        <Link href="/chat">
+          <button
+            className={cn(
+              "flex items-center justify-center w-10 h-10 rounded-full transition-all duration-200 border",
+              location === "/chat"
+                ? "bg-primary/80 text-primary-foreground border-primary/40 shadow-lg"
+                : "bg-card/80 border-border/40 text-muted-foreground hover:bg-primary/20 hover:text-primary"
+            )}
+            data-testid="button-chat-top-right"
+            title="Chat"
+          >
+            <MessageCircle className="w-5 h-5" />
           </button>
         </Link>
       </div>
