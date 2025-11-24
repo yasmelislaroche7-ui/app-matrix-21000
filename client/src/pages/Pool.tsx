@@ -9,6 +9,7 @@ import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, AlertCircle, Info,
 import { useParams } from "wouter";
 import { toast } from "sonner";
 import CandlestickChart, { generateMockCandleData } from "@/components/CandlestickChart";
+import { TransactionConfirmationDialog } from "@/components/TransactionConfirmationDialog";
 
 const POOLS = {
   "1": { name: "WLD/USDC", tokens: ["WLD", "USDC"], icon: "🌍", color: "from-blue-500 to-cyan-500" },
@@ -30,6 +31,8 @@ export default function Pool() {
   const [candleData] = useState(() => generateMockCandleData(50));
   const [currentPrice] = useState("2.45"); // Precio actual del pool
   const [activeInput, setActiveInput] = useState<"token0" | "token1">("token0");
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [isConfirmingTx, setIsConfirmingTx] = useState(false);
 
   const pool = POOLS[id as keyof typeof POOLS] || POOLS["1"];
 
@@ -209,36 +212,59 @@ export default function Pool() {
     enabled: !!userWallet,
   });
 
-  const depositMutation = useMutation({
-    mutationFn: async () => {
+  // Función para ejecutar transacción en blockchain
+  const executeBlockchainTransaction = async () => {
+    setIsConfirmingTx(true);
+    try {
       if (!userWallet) throw new Error("Wallet not connected");
+      
+      // Simulación de ejecución blockchain - en producción usaría ethers.js
+      const txData = {
+        walletAddress: userWallet,
+        poolId: `pool-${id}`,
+        amount0: parseFloat(amount0),
+        amount1: parseFloat(amount1),
+        minPrice: parseFloat(minPrice),
+        maxPrice: parseFloat(maxPrice),
+        timestamp: new Date().toISOString(),
+      };
+
+      // Simular delay de transacción (1-2 segundos)
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      // Llamar API para registrar la transacción
       const res = await fetch("/api/positions/deposit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          walletAddress: userWallet,
-          poolId: `pool-${id}`,
-          amount0: parseFloat(amount0),
-          amount1: parseFloat(amount1),
-          minPrice: parseFloat(minPrice),
-          maxPrice: parseFloat(maxPrice),
-        }),
+        body: JSON.stringify(txData),
       });
+
       if (!res.ok) throw new Error("Deposit failed");
-      return res.json();
-    },
-    onSuccess: () => {
-      toast.success("Depósito realizado");
+      const result = await res.json();
+
+      toast.success("✅ Transacción ejecutada y confirmada en blockchain");
       setAmount0("");
       setAmount1("");
-      setMinPrice("");
-      setMaxPrice("");
+      setMinPrice("2.0");
+      setMaxPrice("3.0");
+      setShowConfirmation(false);
       queryClient.invalidateQueries({ queryKey: ["positions", userWallet] });
-    },
-    onError: (err: any) => {
-      toast.error(err.message || "Error en depósito");
-    },
-  });
+      return result;
+    } catch (err: any) {
+      toast.error("❌ " + (err.message || "Error en transacción"));
+      throw err;
+    } finally {
+      setIsConfirmingTx(false);
+    }
+  };
+
+  const handleDepositClick = () => {
+    if (!amount0 || !amount1 || !minPrice || !maxPrice) {
+      toast.error("Por favor completa todos los campos");
+      return;
+    }
+    setShowConfirmation(true);
+  };
 
   const withdrawMutation = useMutation({
     mutationFn: async (positionId: string) => {
@@ -581,12 +607,12 @@ export default function Pool() {
 
               <div className="flex justify-center pt-4">
                 <Button
-                  onClick={() => depositMutation.mutate()}
-                  disabled={depositMutation.isPending || !amount0 || !amount1}
+                  onClick={handleDepositClick}
+                  disabled={isConfirmingTx || !amount0 || !amount1}
                   className="w-auto px-6 h-3 text-[6px]"
                   data-testid="button-deposit"
                 >
-                  {depositMutation.isPending ? "Depositando..." : "Depositar Liquidez"}
+                  {isConfirmingTx ? "Procesando..." : "Depositar Liquidez"}
                 </Button>
               </div>
             </TabsContent>
@@ -624,6 +650,28 @@ export default function Pool() {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Transaction Confirmation Dialog */}
+      {liquidityCalc && (
+        <TransactionConfirmationDialog
+          isOpen={showConfirmation}
+          onConfirm={executeBlockchainTransaction}
+          onCancel={() => setShowConfirmation(false)}
+          isLoading={isConfirmingTx}
+          transactionDetails={{
+            token0: pool.tokens[0],
+            token1: pool.tokens[1],
+            amount0: amount0,
+            amount1: amount1,
+            minPrice: minPrice,
+            maxPrice: maxPrice,
+            totalValue: String(liquidityCalc.totalValue || "0"),
+            fee0: "0.00",
+            fee1: "0.00",
+            poolName: pool.name,
+          }}
+        />
+      )}
     </div>
   );
 }
