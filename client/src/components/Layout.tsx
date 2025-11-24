@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, AlertCircle, Code2, Shield, MessageCircle } from "lucide-react";
+import { LayoutDashboard, Wallet, Settings, ArrowRightLeft, UserCircle, Layers, AlertCircle, Code2, Shield, MessageCircle, ExternalLink, Github } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useOutOfRangeAlert } from "@/lib/out-of-range-context";
 import { PriceTicker } from "@/components/PriceTicker";
@@ -155,11 +155,47 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Main Content */}
-      <main className="md:pl-72 min-h-screen pb-24 md:pb-0">
+      <main className="md:pl-72 min-h-screen pb-24 md:pb-12">
         <div className="max-w-6xl mx-auto p-4 md:p-6 lg:p-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {children}
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="md:pl-72 border-t border-border/30 bg-gradient-to-r from-card/50 via-card/40 to-background/50 backdrop-blur-sm">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-10 py-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4 flex-wrap justify-center md:justify-start">
+              <a
+                href="https://uniswap.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
+                data-testid="link-uniswap"
+              >
+                <span className="text-lg">🦄</span>
+                <span>Uniswap V3</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <div className="w-px h-4 bg-border/50 hidden sm:block" />
+              <a
+                href="https://github.com/Replit/WorldSwapV3"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
+                data-testid="link-github"
+              >
+                <Github className="w-3.5 h-3.5" />
+                <span>GitHub Repository</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <div className="text-xs text-muted-foreground/70">
+              <p>Powered by World Chain | Built with Uniswap V3</p>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       {/* Floating Navigation */}
       <FloatingNav />

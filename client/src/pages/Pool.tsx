@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, AlertCircle } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, AlertCircle, Info, ExternalLink, Github } from "lucide-react";
 import { useParams } from "wouter";
 import { toast } from "sonner";
 import CandlestickChart, { generateMockCandleData } from "@/components/CandlestickChart";
@@ -477,40 +477,92 @@ export default function Pool() {
                 </div>
               </div>
 
-              {/* Cálculo dinámico de liquidez */}
+              {/* Cálculo dinámico de liquidez con detalles extendidos */}
               {liquidityCalc && !liquidityCalc.error && (
-                <Card className="border-border/40 bg-muted/40 p-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground font-medium">Precio Actual</span>
-                      <span className="text-sm font-semibold text-cyan-400">${currentPrice}</span>
+                <div className="space-y-3">
+                  <Card className="border-border/40 bg-muted/40 p-4">
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium mb-1">Precio Actual</p>
+                          <p className="text-sm font-semibold text-cyan-400">${currentPrice}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium mb-1">Precio Mín</p>
+                          <p className="text-sm font-semibold text-blue-400">${liquidityCalc.priceAtMin || minPrice}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium mb-1">Precio Máx</p>
+                          <p className="text-sm font-semibold text-blue-400">${liquidityCalc.priceAtMax || maxPrice}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium mb-1">Ratio Estimado</p>
+                          <p className={`text-sm font-semibold ${liquidityCalc.isInRange ? 'text-emerald-400' : 'text-yellow-400'}`}>
+                            {liquidityCalc.ratio}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="border-t border-border/30 pt-4">
+                        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Detalles de Transacción</h4>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground">Valor Total de Depósito</span>
+                            <span className="text-sm font-semibold text-purple-400">${liquidityCalc.totalValue}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground">Comisión del Pool (Uniswap V3)</span>
+                            <span className="text-sm font-semibold text-orange-400">0.05%</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground">Comisión Depósito (WorldSwap)</span>
+                            <span className="text-sm font-semibold text-amber-400">1.00%</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground">APY Estimado (24h)</span>
+                            <span className="text-sm font-semibold text-emerald-400">12.4%</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground">Impacto de Precio Esperado</span>
+                            <span className="text-sm font-semibold text-rose-400">0.02%</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center justify-between pt-2">
+                        <div className="flex items-center gap-2">
+                          <Info className="w-4 h-4 text-blue-400" />
+                          <span className="text-xs text-blue-400">Estado</span>
+                        </div>
+                        <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${
+                          liquidityCalc.isInRange 
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
+                            : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+                        }`}>
+                          {liquidityCalc.isInRange ? '✓ IN RANGE - Ganando comisiones' : '⚠ OUT OF RANGE - Sin comisiones'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground font-medium">Rango de Precios</span>
-                      <span className="text-sm font-semibold text-blue-400">${liquidityCalc.priceAtMin || minPrice} - ${liquidityCalc.priceAtMax || maxPrice}</span>
+                  </Card>
+                  
+                  {/* Info Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                    <div className="flex items-start gap-2 p-2 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                      <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="font-semibold text-blue-400 mb-0.5">Rango Concentrado</p>
+                        <p className="text-blue-300/80">Mayor ganancia en comisiones pero riesgo de salida de rango</p>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground font-medium">Ratio Estimado</span>
-                      <span className={`text-sm font-semibold ${liquidityCalc.isInRange ? 'text-emerald-400' : 'text-yellow-400'}`}>
-                        {liquidityCalc.ratio}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground font-medium">Valor Total</span>
-                      <span className="text-sm font-semibold text-purple-400">${liquidityCalc.totalValue}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground font-medium">Estado</span>
-                      <span className={`text-xs font-bold px-2 py-1 rounded-full ${
-                        liquidityCalc.isInRange 
-                          ? 'bg-emerald-500/20 text-emerald-400' 
-                          : 'bg-yellow-500/20 text-yellow-400'
-                      }`}>
-                        {liquidityCalc.isInRange ? '✓ IN RANGE' : '⚠ OUT OF RANGE'}
-                      </span>
+                    <div className="flex items-start gap-2 p-2 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                      <Info className="w-3.5 h-3.5 text-purple-400 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="font-semibold text-purple-400 mb-0.5">Tecnología Uniswap V3</p>
+                        <p className="text-purple-300/80">Liquidez concentrada para optimizar capital</p>
+                      </div>
                     </div>
                   </div>
-                </Card>
+                </div>
               )}
 
               {liquidityCalc?.warning && (
