@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, ArrowRightLeft, Loader2, TrendingUp } from "lucide-react";
+import { AlertCircle, ArrowRightLeft, Loader2, TrendingUp, ChevronLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 
 interface SwapDialogProps {
@@ -67,11 +67,22 @@ export function SwapDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="max-w-md border-border/50 bg-gradient-to-b from-card/95 to-card/85 backdrop-blur-xl">
         <DialogHeader>
-          <DialogTitle className="text-xl flex items-center gap-2 bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
-            <ArrowRightLeft className="w-5 h-5 text-cyan-400" />
-            Intercambiar Tokens
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={onCancel}
+              className="flex items-center justify-center w-8 h-8 rounded-full bg-muted/40 hover:bg-muted/60 transition-colors -ml-2"
+              data-testid="button-swap-back"
+              title="Atrás"
+            >
+              <ChevronLeft className="w-4 h-4 text-foreground" />
+            </button>
+            <DialogTitle className="text-xl flex items-center gap-2 bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent flex-1 text-center">
+              <ArrowRightLeft className="w-5 h-5 text-cyan-400" />
+              Intercambiar Tokens
+            </DialogTitle>
+            <div className="w-8" />
+          </div>
+          <DialogDescription className="text-sm text-muted-foreground text-center">
             Pool: {selectedPool} • Deslizamiento: {slippage}%
           </DialogDescription>
         </DialogHeader>
