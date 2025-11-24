@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Shield, AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
+import { BackButton } from "@/components/BackButton";
 
 export default function Security() {
   const vulnerabilities = [
@@ -98,8 +99,10 @@ export default function Security() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 md:p-8">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <>
+      <BackButton />
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 md:p-8">
+        <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
         <div className="space-y-2">
           <div className="flex items-center gap-3">
@@ -278,5 +281,6 @@ export default function Security() {
         </Card>
       </div>
     </div>
+    </>
   );
 }

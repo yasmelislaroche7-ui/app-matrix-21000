@@ -1,15 +1,14 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Wallet, LogOut, TrendingUp, BarChart3, ChevronLeft } from "lucide-react";
+import { Wallet, LogOut, TrendingUp, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
+import { BackButton } from "@/components/BackButton";
 
 export default function Profile() {
-  const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const [userWallet, setUserWallet] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -106,84 +105,70 @@ export default function Profile() {
 
   if (!userWallet) {
     return (
-      <div className="space-y-8">
-        <div className="flex items-start gap-4">
-          <button
-            onClick={() => navigate("/")}
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-muted/40 hover:bg-muted/60 transition-colors mt-1"
-            data-testid="button-profile-back"
-            title="Atrás"
-          >
-            <ChevronLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <div className="space-y-2 flex-1">
+      <>
+        <BackButton />
+        <div className="space-y-8">
+          <div className="space-y-2">
             <h1 className="text-4xl font-bold tracking-tight">Mi Perfil</h1>
             <p className="text-muted-foreground text-lg">Conecta tu cartera para ver tu información</p>
           </div>
-        </div>
 
-        <Card className="text-center py-16 border-border/30 bg-gradient-to-br from-card/50 to-card/20 backdrop-blur">
-          <CardContent className="space-y-6">
-            <div className="flex justify-center">
-              <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
-                <Wallet className="w-12 h-12 text-primary/60" />
+          <Card className="text-center py-16 border-border/30 bg-gradient-to-br from-card/50 to-card/20 backdrop-blur">
+            <CardContent className="space-y-6">
+              <div className="flex justify-center">
+                <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
+                  <Wallet className="w-12 h-12 text-primary/60" />
+                </div>
               </div>
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold mb-2">Cartera No Conectada</h2>
-              <p className="text-muted-foreground text-base">Conecta tu cartera de blockchain para acceder a tu perfil y administrar tu liquidez</p>
-            </div>
-            <Button
-              onClick={() => connectWalletMutation.mutate()}
-              disabled={connectWalletMutation.isPending}
-              data-testid="button-connect-wallet"
-              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-primary to-primary/80"
-            >
-              {connectWalletMutation.isPending ? "Conectando..." : "Conectar Cartera"}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+              <div>
+                <h2 className="text-2xl font-bold mb-2">Cartera No Conectada</h2>
+                <p className="text-muted-foreground text-base">Conecta tu cartera de blockchain para acceder a tu perfil y administrar tu liquidez</p>
+              </div>
+              <Button
+                onClick={() => connectWalletMutation.mutate()}
+                disabled={connectWalletMutation.isPending}
+                data-testid="button-connect-wallet"
+                className="w-full h-12 text-base font-semibold bg-gradient-to-r from-primary to-primary/80"
+              >
+                {connectWalletMutation.isPending ? "Conectando..." : "Conectar Cartera"}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-3xl font-bold">Cargando perfil...</h1>
-      </div>
+      <>
+        <BackButton />
+        <div className="space-y-4">
+          <h1 className="text-3xl font-bold">Cargando perfil...</h1>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-start gap-4">
-        <button
-          onClick={() => navigate("/")}
-          className="flex items-center justify-center w-10 h-10 rounded-full bg-muted/40 hover:bg-muted/60 transition-colors mt-1"
-          data-testid="button-profile-back-connected"
-          title="Atrás"
-        >
-          <ChevronLeft className="w-5 h-5 text-foreground" />
-        </button>
-        <div className="space-y-2 flex-1">
-          <div className="flex justify-between items-start">
-            <div>
-              <h1 className="text-4xl font-bold tracking-tight">Mi Perfil</h1>
-              <p className="text-muted-foreground text-lg">Administra tu cuenta y visualiza tus datos</p>
-            </div>
-            <Button
-              variant="outline"
-              onClick={disconnectWallet}
-              data-testid="button-disconnect"
-              className="border-red-500/30 text-red-500 hover:bg-red-500/10"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Desconectar
-            </Button>
+    <>
+      <BackButton />
+      <div className="space-y-8">
+        <div className="flex justify-between items-start">
+          <div className="space-y-2">
+            <h1 className="text-4xl font-bold tracking-tight">Mi Perfil</h1>
+            <p className="text-muted-foreground text-lg">Administra tu cuenta y visualiza tus datos</p>
           </div>
+          <Button
+            variant="outline"
+            onClick={disconnectWallet}
+            data-testid="button-disconnect"
+            className="border-red-500/30 text-red-500 hover:bg-red-500/10"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Desconectar
+          </Button>
         </div>
-      </div>
 
       <Card data-testid="card-wallet-info" className="border-border/30 bg-gradient-to-br from-card/50 to-card/20">
         <CardHeader className="border-b border-border/20">
@@ -322,5 +307,6 @@ export default function Profile() {
         </TabsContent>
       </Tabs>
     </div>
+    </>
   );
 }

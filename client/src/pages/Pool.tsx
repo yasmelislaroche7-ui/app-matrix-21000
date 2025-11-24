@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import CandlestickChart, { generateMockCandleData } from "@/components/CandlestickChart";
 import { TransactionConfirmationDialog } from "@/components/TransactionConfirmationDialog";
 import { RewardClaimDialog } from "@/components/RewardClaimDialog";
+import { BackButton } from "@/components/BackButton";
 
 const POOLS = {
   "1": { name: "WLD/USDC", tokens: ["WLD", "USDC"], icon: "🌍", color: "from-blue-500 to-cyan-500" },
@@ -324,15 +325,20 @@ export default function Pool() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-3xl font-bold">Cargando pool...</h1>
-      </div>
+      <>
+        <BackButton />
+        <div className="space-y-4">
+          <h1 className="text-3xl font-bold">Cargando pool...</h1>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
+    <>
+      <BackButton />
+      <div className="space-y-8">
+        <div className="space-y-2">
         <div className="flex items-center gap-3">
           <span className="text-5xl">{pool.icon}</span>
           <div>
@@ -753,5 +759,6 @@ export default function Pool() {
         totalReward="562.35"
       />
     </div>
+    </>
   );
 }

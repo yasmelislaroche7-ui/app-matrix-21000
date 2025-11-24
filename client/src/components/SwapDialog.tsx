@@ -65,15 +65,23 @@ export function SwapDialog({
 
   return (
     <>
-      {/* Floating Back Button */}
+      {/* Floating Back Button - Always visible when swap is open */}
+      {isOpen && (
+        <div 
+          onClick={onCancel}
+          className="fixed inset-0 z-40"
+          style={{ pointerEvents: 'none' }}
+        />
+      )}
+      
       {isOpen && (
         <button
           onClick={onCancel}
-          className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600 transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-110"
+          className="fixed top-6 left-6 z-50 flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-pink-600 text-white hover:from-red-700 hover:to-pink-700 transition-all duration-200 shadow-2xl hover:shadow-2xl hover:scale-125 font-bold"
           data-testid="button-swap-back-floating"
           title="Cerrar Swap"
         >
-          <ChevronLeft className="w-6 h-6" />
+          <ChevronLeft className="w-8 h-8" strokeWidth={3} />
         </button>
       )}
       
