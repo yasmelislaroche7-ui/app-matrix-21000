@@ -25,8 +25,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Price Ticker */}
       <PriceTicker />
       
-      {/* Profile and Chat Buttons Top Right */}
+      {/* Profile, Chat, and Security Buttons Top Right */}
       <div className="fixed top-4 right-4 z-40 md:top-6 md:right-6 flex flex-col gap-2">
+        <Link href="/security">
+          <button
+            className={cn(
+              "flex items-center justify-center w-10 h-10 rounded-full transition-all duration-200 border",
+              location === "/security"
+                ? "bg-cyan-500/80 text-white border-cyan-400/40 shadow-lg"
+                : "bg-card/80 border-border/40 text-muted-foreground hover:bg-cyan-500/20 hover:text-cyan-400"
+            )}
+            data-testid="button-security-top-right"
+            title="Security Audit"
+          >
+            <Shield className="w-5 h-5" />
+          </button>
+        </Link>
         <Link href="/profile">
           <button
             className={cn(
