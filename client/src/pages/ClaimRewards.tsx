@@ -45,7 +45,18 @@ const ClaimRewards: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      {/* Back Button - Top Left */}
+      <Link href="/bots">
+        <button
+          className="fixed top-20 left-3 z-50 w-8 h-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded flex items-center justify-center text-sm shadow-lg hover:shadow-red-600/50 transition-all"
+          data-testid="button-close-modal"
+          title="Volver"
+        >
+          ✕
+        </button>
+      </Link>
+
       {/* Header */}
       <div className="border-b border-yellow-500/40 pb-4">
         <h1 className="text-xs font-bold tracking-widest text-yellow-500">{'>'}  RECLAMA RECOMPENSAS | COBRA TUS GANANCIAS</h1>
@@ -135,16 +146,6 @@ const ClaimRewards: React.FC = () => {
           </div>
         </Card>
       </div>
-
-      {/* Back Button */}
-      <Link href="/bots">
-        <Button
-          className="w-full bg-green-600/80 text-black hover:opacity-80 border-0 text-xs font-bold h-9 rounded"
-          data-testid="button-back-menu"
-        >
-          ◀ VOLVER AL MENÚ PRINCIPAL
-        </Button>
-      </Link>
     </div>
   );
 };
