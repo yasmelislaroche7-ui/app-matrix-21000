@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Brain, Zap, TrendingUp, AlertCircle } from 'lucide-react';
 
 interface Bot {
   id: string;
@@ -22,10 +21,18 @@ interface Bot {
   aiRecommendation: string;
 }
 
+const BotConfig = {
+  '1': { emoji: '⚡', color: 'cyan', name: 'OPTIMIZER', icon: '🎯' },
+  '2': { emoji: '💰', color: 'emerald', name: 'HARVESTER', icon: '🌾' },
+  '3': { emoji: '🌊', color: 'blue', name: 'VOLATILITY', icon: '📊' },
+  '4': { emoji: '🚀', color: 'purple', name: 'COMPOUND', icon: '📈' },
+};
+
 const TradingBots: React.FC = () => {
   const [bots, setBots] = useState<Bot[]>([]);
   const [loading, setLoading] = useState(true);
   const [executing, setExecuting] = useState<string | null>(null);
+  const [selectedBot, setSelectedBot] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchBots = async () => {
@@ -42,7 +49,7 @@ const TradingBots: React.FC = () => {
             pair: 'ETH/USDC',
             isActive: true,
             aiStrategy: 'Dynamic Range',
-            strategyDescription: 'Rango dinámico basado en volatilidad',
+            strategyDescription: 'Rango dinámico basado en volatilidad IA',
             profitLoss: '2450.75',
             totalTrades: 156,
             winRate: '78.5',
@@ -50,7 +57,7 @@ const TradingBots: React.FC = () => {
             allocatedAmount: '15',
             currentValue: '17450.75',
             rebalanceFrequency: 'hourly',
-            aiRecommendation: 'Reduce rango superior 2%',
+            aiRecommendation: 'Reduce rango 2% - volatilidad bajando',
           },
           {
             id: '2',
@@ -58,7 +65,7 @@ const TradingBots: React.FC = () => {
             pair: 'ETH/USDC',
             isActive: true,
             aiStrategy: 'Smart Harvest',
-            strategyDescription: 'Recolección inteligente de fees',
+            strategyDescription: 'Recolección automática de comisiones',
             profitLoss: '1820.50',
             totalTrades: 89,
             winRate: '82.1',
@@ -66,7 +73,7 @@ const TradingBots: React.FC = () => {
             allocatedAmount: '12',
             currentValue: '13820.50',
             rebalanceFrequency: 'daily',
-            aiRecommendation: 'Ejecutar harvest ahora - ventana 3.2%',
+            aiRecommendation: 'Óptimo para ejecutar - ventana 3.2%',
           },
           {
             id: '3',
@@ -74,7 +81,7 @@ const TradingBots: React.FC = () => {
             pair: 'SUSHI/ETH',
             isActive: true,
             aiStrategy: 'Sentiment Analysis',
-            strategyDescription: 'Análisis de sentimiento de mercado',
+            strategyDescription: 'Analiza mercado en tiempo real',
             profitLoss: '1150.25',
             totalTrades: 201,
             winRate: '71.6',
@@ -82,7 +89,7 @@ const TradingBots: React.FC = () => {
             allocatedAmount: '8',
             currentValue: '9150.25',
             rebalanceFrequency: 'hourly',
-            aiRecommendation: 'Volatilidad alta - estrechar rango',
+            aiRecommendation: 'Volatilidad ALTA - proteger rango',
           },
           {
             id: '4',
@@ -90,7 +97,7 @@ const TradingBots: React.FC = () => {
             pair: 'WLD/ETH',
             isActive: false,
             aiStrategy: 'Yield Max',
-            strategyDescription: 'Compounding automático con IA',
+            strategyDescription: 'Reinversión automática inteligente',
             profitLoss: '3200.80',
             totalTrades: 412,
             winRate: '85.3',
@@ -98,7 +105,7 @@ const TradingBots: React.FC = () => {
             allocatedAmount: '20',
             currentValue: '23200.80',
             rebalanceFrequency: 'daily',
-            aiRecommendation: 'Sistema listo para activar',
+            aiRecommendation: 'Listos para despegar - activate YA',
           },
         ]);
       } finally {
@@ -130,8 +137,7 @@ const TradingBots: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
-      const result = await response.json();
-      console.log('Strategy executed:', result);
+      await response.json();
     } catch (error) {
       console.error('Error executing strategy:', error);
     } finally {
@@ -139,115 +145,178 @@ const TradingBots: React.FC = () => {
     }
   };
 
+  const ProgressBar = ({ value, max = 100 }: { value: number; max?: number }) => {
+    const percentage = (value / max) * 100;
+    return (
+      <div className="w-full h-1.5 bg-green-900/30 rounded-full overflow-hidden">
+        <div
+          className="h-full bg-gradient-to-r from-green-500 to-green-400 transition-all"
+          style={{ width: `${Math.min(percentage, 100)}%` }}
+        />
+      </div>
+    );
+  };
+
   return (
     <div className="relative">
-      {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center gap-2 mb-2">
-          <Brain className="w-4 h-4 text-green-400" />
-          <h1 className="text-sm font-bold tracking-wider text-green-500" data-testid="heading-trading-bots">
-            {'>'}  BOTS INTELIGENTES UNISWAP V3
-          </h1>
+      {/* Header Epic */}
+      <div className="mb-8 border-b border-green-500/40 pb-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">🤖</span>
+            <div>
+              <h1 className="text-xs font-bold tracking-widest text-green-500">{'>'}  NEURAL TRADING NETWORK V3.0</h1>
+              <p className="text-xs text-green-700 mt-1">{'>'}  4 BOTS IA ORCHESTRANDO LIQUIDEZ UNISWAP</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-green-600 font-mono">[●●●●] SISTEMA VIVO</p>
+            <p className="text-xs text-green-500 mt-1">🌐 CONECTADO A RED</p>
+          </div>
         </div>
-        <div className="h-px w-full bg-green-500/30"></div>
-        <p className="text-xs text-green-600 mt-2">{'>'}  Gestión automática de liquidez con IA neural</p>
+        <div className="grid grid-cols-4 gap-2 text-xs text-green-600">
+          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
+            <p className="text-green-700">TOTAL GANANCIAS</p>
+            <p className="text-green-400 font-bold text-sm">${bots.reduce((sum, b) => sum + parseFloat(b.profitLoss), 0).toFixed(0)}</p>
+          </div>
+          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
+            <p className="text-green-700">APY PROMEDIO</p>
+            <p className="text-green-400 font-bold text-sm">
+              {(bots.reduce((sum, b) => sum + parseFloat(b.apy), 0) / bots.length).toFixed(1)}%
+            </p>
+          </div>
+          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
+            <p className="text-green-700">ACTIVOS</p>
+            <p className="text-green-400 font-bold text-sm">{bots.filter(b => b.isActive).length}/4</p>
+          </div>
+          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
+            <p className="text-green-700">TRADES TOTALES</p>
+            <p className="text-green-400 font-bold text-sm">{bots.reduce((s, b) => s + b.totalTrades, 0)}</p>
+          </div>
+        </div>
       </div>
 
       {loading ? (
-        <div className="text-center py-8">
-          <div className="inline-block text-xs text-green-500 animate-pulse font-mono">
-            [▓▓▓▓░░░░] Inicializando...
+        <div className="text-center py-12">
+          <div className="inline-block text-sm text-green-500 animate-pulse font-mono">
+            ⏳ INICIALIZANDO RED NEURONAL...
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {bots.map((bot) => {
+            const config = BotConfig[bot.id as keyof typeof BotConfig];
             const profitLoss = parseFloat(bot.profitLoss);
             const isProfit = profitLoss >= 0;
+            const winRate = parseFloat(bot.winRate);
+            const isSelected = selectedBot === bot.id;
 
             return (
               <Card
                 key={bot.id}
-                className="bg-black border border-green-500/40 rounded-sm relative overflow-hidden group hover:border-green-400/60 transition-colors"
+                onClick={() => setSelectedBot(isSelected ? null : bot.id)}
+                className={`bg-black border rounded-sm cursor-pointer transition-all ${
+                  isSelected
+                    ? `border-${config.color}-400 shadow-lg shadow-${config.color}-500/50`
+                    : `border-${config.color}-500/40 hover:border-${config.color}-500/60`
+                }`}
                 data-testid={`card-bot-${bot.id}`}
               >
                 <div className="relative p-4 space-y-3">
-                  {/* Header */}
+                  {/* Bot Header con Personalidad */}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1">
-                      <h3 className="text-xs font-bold text-green-500" data-testid={`text-bot-name-${bot.id}`}>
-                        {bot.botName}
-                      </h3>
-                      <p className="text-xs text-green-700">{bot.pair}</p>
+                    <div className="flex items-start gap-2 flex-1">
+                      <span className="text-2xl">{config.emoji}</span>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-1">
+                          <h3 className="text-xs font-bold text-green-500" data-testid={`text-bot-name-${bot.id}`}>
+                            {bot.botName}
+                          </h3>
+                          <span className="text-xs text-green-700">{config.icon}</span>
+                        </div>
+                        <p className="text-xs text-green-700">{bot.pair} • {config.name}</p>
+                      </div>
                     </div>
-                    <Badge
-                      className={`text-xs py-0.5 px-1.5 ${
-                        bot.isActive
-                          ? 'bg-green-500/20 text-green-400 border-green-500/40'
-                          : 'bg-yellow-700/20 text-yellow-400 border-yellow-700/40'
-                      } border`}
-                      data-testid={`badge-status-${bot.id}`}
-                    >
-                      {bot.isActive ? '●' : '○'}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        className={`text-xs py-0.5 px-1.5 ${
+                          bot.isActive
+                            ? 'bg-green-500/20 text-green-400 border-green-500/40'
+                            : 'bg-yellow-700/20 text-yellow-400 border-yellow-700/40'
+                        } border animate-pulse`}
+                        data-testid={`badge-status-${bot.id}`}
+                      >
+                        {bot.isActive ? '🟢' : '🟡'}
+                      </Badge>
+                      <Switch
+                        checked={bot.isActive}
+                        onCheckedChange={() => handleToggleBot(bot.id, bot.isActive)}
+                        data-testid={`switch-active-${bot.id}`}
+                      />
+                    </div>
                   </div>
 
-                  {/* Strategy */}
-                  <div className="text-xs space-y-1">
-                    <p className="text-green-700">{'>'}  ESTRATEGIA</p>
-                    <p className="text-green-500 font-mono text-xs">{bot.aiStrategy}</p>
-                    <p className="text-green-800 text-xs">{bot.strategyDescription}</p>
+                  {/* Estrategia con estilo */}
+                  <div className={`bg-${config.color}-500/5 border-l-2 border-${config.color}-500/50 pl-2 py-2 text-xs space-y-1`}>
+                    <p className={`text-${config.color}-700 text-xs font-bold`}>{'>'}  {bot.aiStrategy}</p>
+                    <p className={`text-${config.color}-600 text-xs`}>{bot.strategyDescription}</p>
                   </div>
 
-                  {/* Stats */}
-                  <div className="grid grid-cols-4 gap-2 text-xs">
-                    <div>
-                      <p className="text-green-700 text-xs">GAIN</p>
-                      <p className={`text-xs font-bold ${isProfit ? 'text-green-400' : 'text-red-400'}`}>
-                        ${profitLoss.toFixed(0)}
+                  {/* Stats Dashboard */}
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="bg-green-500/10 p-2 rounded">
+                      <p className="text-green-700 text-xs">📈 GANANCIAS</p>
+                      <p className={`text-sm font-bold ${isProfit ? 'text-green-400' : 'text-red-400'}`}>
+                        {isProfit ? '✓' : '✗'} ${Math.abs(profitLoss).toFixed(0)}
                       </p>
+                      <ProgressBar value={Math.min(profitLoss, 5000)} max={5000} />
                     </div>
-                    <div>
-                      <p className="text-green-700 text-xs">APY</p>
-                      <p className="text-green-400 font-bold text-xs">{bot.apy}%</p>
+                    <div className="bg-blue-500/10 p-2 rounded">
+                      <p className="text-blue-700 text-xs">📊 APY</p>
+                      <p className="text-sm font-bold text-blue-400">{bot.apy}%</p>
+                      <ProgressBar value={parseFloat(bot.apy)} max={400} />
                     </div>
-                    <div>
-                      <p className="text-green-700 text-xs">TRD</p>
-                      <p className="text-green-400 font-bold text-xs">{bot.totalTrades}</p>
+                    <div className="bg-purple-500/10 p-2 rounded">
+                      <p className="text-purple-700 text-xs">🎯 WIN RATE</p>
+                      <p className="text-sm font-bold text-purple-400">{bot.winRate}%</p>
+                      <ProgressBar value={winRate} max={100} />
                     </div>
-                    <div>
-                      <p className="text-green-700 text-xs">WIN</p>
-                      <p className="text-green-400 font-bold text-xs">{bot.winRate}%</p>
-                    </div>
-                  </div>
-
-                  {/* AI Recommendation */}
-                  <div className="bg-black/50 border-l border-yellow-600/40 pl-2 py-2 text-xs">
-                    <p className="text-yellow-600 text-xs">{'>'}  IA RECOMENDACIÓN</p>
-                    <p className="text-yellow-500/80 text-xs">{bot.aiRecommendation}</p>
-                  </div>
-
-                  {/* Position */}
-                  <div className="grid grid-cols-2 gap-2 text-xs border-t border-green-700/30 pt-2">
-                    <div>
-                      <p className="text-green-700 text-xs">FONDO</p>
-                      <p className="text-green-400 font-bold text-xs">{bot.allocatedAmount} ETH</p>
-                    </div>
-                    <div>
-                      <p className="text-green-700 text-xs">VALOR</p>
-                      <p className="text-green-400 font-bold text-xs">${parseFloat(bot.currentValue).toFixed(0)}</p>
+                    <div className="bg-cyan-500/10 p-2 rounded">
+                      <p className="text-cyan-700 text-xs">💱 TRADES</p>
+                      <p className="text-sm font-bold text-cyan-400">{bot.totalTrades}</p>
+                      <ProgressBar value={Math.min(bot.totalTrades, 500)} max={500} />
                     </div>
                   </div>
 
-                  {/* Rebalance & Toggle */}
-                  <div className="flex items-center justify-between text-xs border-t border-green-700/30 pt-2">
-                    <span className="text-green-700">REBALANCE: <span className="text-green-500 text-xs">{bot.rebalanceFrequency}</span></span>
-                    <Switch
-                      checked={bot.isActive}
-                      onCheckedChange={() => handleToggleBot(bot.id, bot.isActive)}
-                      data-testid={`switch-active-${bot.id}`}
-                    />
+                  {/* AI Recommendation con más estilo */}
+                  <div className="bg-yellow-500/10 border border-yellow-500/30 rounded p-2">
+                    <p className="text-yellow-600 text-xs font-bold">💡 IA INSIGHTS</p>
+                    <p className="text-yellow-500/90 text-xs mt-1 font-mono">{bot.aiRecommendation}</p>
                   </div>
+
+                  {/* Posición y Fondos */}
+                  {isSelected && (
+                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-green-700/30 pt-2 mt-2">
+                      <div className="space-y-1">
+                        <p className="text-green-700">💰 CAPITAL ASIGNADO</p>
+                        <p className="text-green-400 font-bold">{bot.allocatedAmount} ETH</p>
+                        <p className="text-xs text-green-600">≈ ${(parseFloat(bot.allocatedAmount) * 2500).toFixed(0)} USD</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-green-700">📌 VALOR ACTUAL</p>
+                        <p className="text-green-400 font-bold">${parseFloat(bot.currentValue).toFixed(0)}</p>
+                        <p className="text-xs text-green-600">ROI: +{((parseFloat(bot.profitLoss) / parseFloat(bot.allocatedAmount)) * 100).toFixed(1)}%</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-green-700">⏱️ REBALANCE</p>
+                        <p className="text-green-400 font-bold capitalize">{bot.rebalanceFrequency}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-green-700">🔄 RANGO ACTIVO</p>
+                        <p className="text-green-400 font-bold text-xs">±2.5% FLUCTUACIÓN</p>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Actions */}
                   <div className="flex gap-2 border-t border-green-700/30 pt-2">
@@ -255,18 +324,18 @@ const TradingBots: React.FC = () => {
                       size="sm"
                       onClick={() => handleExecuteStrategy(bot.id)}
                       disabled={executing === bot.id}
-                      className="flex-1 bg-green-600/80 text-black hover:bg-green-500 border-0 text-xs py-1 h-auto"
+                      className={`flex-1 bg-${config.color}-600/80 text-black hover:bg-${config.color}-500 border-0 text-xs py-1 h-auto font-bold`}
                       data-testid={`button-execute-${bot.id}`}
                     >
-                      {executing === bot.id ? 'EXEC...' : 'EJECUTAR'}
+                      {executing === bot.id ? '⏳ EJECUTANDO...' : '▶ EJECUTAR IA'}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      className="flex-1 border-green-500/40 text-green-500 hover:bg-green-500/10 text-xs py-1 h-auto"
+                      className={`flex-1 border-${config.color}-500/40 text-${config.color}-500 hover:bg-${config.color}-500/10 text-xs py-1 h-auto font-bold`}
                       data-testid={`button-stats-${bot.id}`}
                     >
-                      STATS
+                      📊 STATS
                     </Button>
                   </div>
                 </div>
@@ -275,30 +344,6 @@ const TradingBots: React.FC = () => {
           })}
         </div>
       )}
-
-      {/* Footer Stats */}
-      <div className="mt-6 border border-green-500/30 p-3 bg-black/50 backdrop-blur-md text-xs">
-        <div className="grid grid-cols-4 gap-4">
-          <div>
-            <p className="text-green-700">{'>'}  ACTIVOS</p>
-            <p className="text-green-400 font-bold text-sm">{bots.filter(b => b.isActive).length}/4</p>
-          </div>
-          <div>
-            <p className="text-green-700">{'>'}  GANANCIAS</p>
-            <p className="text-green-400 font-bold text-sm">${bots.reduce((sum, b) => sum + parseFloat(b.profitLoss), 0).toFixed(0)}</p>
-          </div>
-          <div>
-            <p className="text-green-700">{'>'}  APY PRO</p>
-            <p className="text-green-400 font-bold text-sm">
-              {(bots.reduce((sum, b) => sum + parseFloat(b.apy), 0) / bots.length).toFixed(1)}%
-            </p>
-          </div>
-          <div>
-            <p className="text-green-700">{'>'}  ESTADO</p>
-            <p className="text-green-400 font-bold text-sm animate-pulse">[●] ON</p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };
