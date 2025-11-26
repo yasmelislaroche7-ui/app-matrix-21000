@@ -3,6 +3,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import neoAvatar from '@assets/generated_images/neo_matrix_character_3d_avatar.png';
+import trinityAvatar from '@assets/generated_images/trinity_matrix_character_3d_avatar.png';
+import morpheusAvatar from '@assets/generated_images/morpheus_matrix_character_3d_avatar.png';
+import sentinelaAvatar from '@assets/generated_images/sentinela_matrix_agent_3d_avatar.png';
 
 interface Bot {
   id: string;
@@ -21,11 +25,11 @@ interface Bot {
   aiRecommendation: string;
 }
 
-const BotConfig: Record<string, { emoji: string; colorClass: string; name: string; icon: string }> = {
-  '1': { emoji: '⚡', colorClass: 'cyan', name: 'OPTIMIZER', icon: '🎯' },
-  '2': { emoji: '💰', colorClass: 'emerald', name: 'HARVESTER', icon: '🌾' },
-  '3': { emoji: '🌊', colorClass: 'blue', name: 'VOLATILITY', icon: '📊' },
-  '4': { emoji: '🚀', colorClass: 'purple', name: 'COMPOUND', icon: '📈' },
+const BotConfig: Record<string, { emoji: string; colorClass: string; name: string; icon: string; avatar: string }> = {
+  '1': { emoji: '⚡', colorClass: 'cyan', name: 'NEO', icon: '🔮', avatar: neoAvatar },
+  '2': { emoji: '💰', colorClass: 'emerald', name: 'TRINITY', icon: '💎', avatar: trinityAvatar },
+  '3': { emoji: '🌊', colorClass: 'blue', name: 'MORPHEO', icon: '👑', avatar: morpheusAvatar },
+  '4': { emoji: '🚀', colorClass: 'purple', name: 'CENTILENA', icon: '⚔️', avatar: sentinelaAvatar },
 };
 
 const colorStyles = {
@@ -56,7 +60,7 @@ const TradingBots: React.FC = () => {
         setBots([
           {
             id: '1',
-            botName: 'Optimizer V1',
+            botName: 'Neo',
             pair: 'ETH/USDC',
             isActive: true,
             aiStrategy: 'Dynamic Range',
@@ -72,7 +76,7 @@ const TradingBots: React.FC = () => {
           },
           {
             id: '2',
-            botName: 'Fee Harvester',
+            botName: 'Trinity',
             pair: 'ETH/USDC',
             isActive: true,
             aiStrategy: 'Smart Harvest',
@@ -88,7 +92,7 @@ const TradingBots: React.FC = () => {
           },
           {
             id: '3',
-            botName: 'Volatility Watcher',
+            botName: 'Morpheo',
             pair: 'SUSHI/ETH',
             isActive: true,
             aiStrategy: 'Sentiment Analysis',
@@ -104,7 +108,7 @@ const TradingBots: React.FC = () => {
           },
           {
             id: '4',
-            botName: 'Compound Bot',
+            botName: 'Centilena',
             pair: 'WLD/ETH',
             isActive: false,
             aiStrategy: 'Yield Max',
@@ -182,7 +186,7 @@ const TradingBots: React.FC = () => {
             <span className="text-3xl">🤖</span>
             <div>
               <h1 className="text-xs font-bold tracking-widest text-green-500">{'>'}  NEURAL TRADING NETWORK V3.0</h1>
-              <p className="text-xs text-green-700 mt-1">{'>'}  4 BOTS IA ORCHESTRANDO LIQUIDEZ UNISWAP</p>
+              <p className="text-xs text-green-700 mt-1">{'>'}  NEO • TRINITY • MORPHEO • CENTILENA | MATRIX AGENTS</p>
             </div>
           </div>
           <div className="text-right">
@@ -234,6 +238,15 @@ const TradingBots: React.FC = () => {
                 data-testid={`card-bot-${bot.id}`}
               >
                 <div className="relative p-4 space-y-3">
+                  {/* Bot Avatar - Full Character */}
+                  <div className="flex justify-center mb-2">
+                    <img 
+                      src={config.avatar} 
+                      alt={bot.botName}
+                      className="h-40 w-40 object-cover rounded-sm border border-green-500/40 shadow-lg shadow-green-500/20"
+                    />
+                  </div>
+
                   {/* Bot Header */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 flex-1">
