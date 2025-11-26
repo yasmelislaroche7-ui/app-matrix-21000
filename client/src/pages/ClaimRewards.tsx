@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -134,6 +135,16 @@ const ClaimRewards: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      {/* Back Button */}
+      <Link href="/bots">
+        <Button
+          className="w-full bg-green-600/80 text-black hover:opacity-80 border-0 text-xs font-bold h-9 rounded"
+          data-testid="button-back-menu"
+        >
+          ◀ VOLVER AL MENÚ PRINCIPAL
+        </Button>
+      </Link>
     </div>
   );
 };
