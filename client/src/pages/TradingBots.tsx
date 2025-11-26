@@ -21,11 +21,18 @@ interface Bot {
   aiRecommendation: string;
 }
 
-const BotConfig = {
-  '1': { emoji: '⚡', color: 'cyan', name: 'OPTIMIZER', icon: '🎯' },
-  '2': { emoji: '💰', color: 'emerald', name: 'HARVESTER', icon: '🌾' },
-  '3': { emoji: '🌊', color: 'blue', name: 'VOLATILITY', icon: '📊' },
-  '4': { emoji: '🚀', color: 'purple', name: 'COMPOUND', icon: '📈' },
+const BotConfig: Record<string, { emoji: string; colorClass: string; name: string; icon: string }> = {
+  '1': { emoji: '⚡', colorClass: 'cyan', name: 'OPTIMIZER', icon: '🎯' },
+  '2': { emoji: '💰', colorClass: 'emerald', name: 'HARVESTER', icon: '🌾' },
+  '3': { emoji: '🌊', colorClass: 'blue', name: 'VOLATILITY', icon: '📊' },
+  '4': { emoji: '🚀', colorClass: 'purple', name: 'COMPOUND', icon: '📈' },
+};
+
+const colorStyles = {
+  cyan: { border: 'border-cyan-500/40', hover: 'hover:border-cyan-500/60', text: 'text-cyan-400', bg: 'bg-cyan-500/10', label: 'text-cyan-700', button: 'bg-cyan-600/80' },
+  emerald: { border: 'border-emerald-500/40', hover: 'hover:border-emerald-500/60', text: 'text-emerald-400', bg: 'bg-emerald-500/10', label: 'text-emerald-700', button: 'bg-emerald-600/80' },
+  blue: { border: 'border-blue-500/40', hover: 'hover:border-blue-500/60', text: 'text-blue-400', bg: 'bg-blue-500/10', label: 'text-blue-700', button: 'bg-blue-600/80' },
+  purple: { border: 'border-purple-500/40', hover: 'hover:border-purple-500/60', text: 'text-purple-400', bg: 'bg-purple-500/10', label: 'text-purple-700', button: 'bg-purple-600/80' },
 };
 
 const TradingBots: React.FC = () => {
@@ -39,7 +46,11 @@ const TradingBots: React.FC = () => {
       try {
         const response = await fetch('/api/trading-bots');
         const data = await response.json();
-        setBots(data || []);
+        if (Array.isArray(data)) {
+          setBots(data);
+        } else {
+          throw new Error('Invalid data format');
+        }
       } catch (error) {
         console.error('Error fetching bots:', error);
         setBots([
@@ -157,6 +168,11 @@ const TradingBots: React.FC = () => {
     );
   };
 
+  const getColorStyle = (color: string) => colorStyles[color as keyof typeof colorStyles] || colorStyles.cyan;
+
+  const totalGains = bots.reduce((sum, b) => sum + parseFloat(b.profitLoss || '0'), 0);
+  const avgApy = bots.length > 0 ? bots.reduce((sum, b) => sum + parseFloat(b.apy || '0'), 0) / bots.length : 0;
+
   return (
     <div className="relative">
       {/* Header Epic */}
@@ -177,13 +193,11 @@ const TradingBots: React.FC = () => {
         <div className="grid grid-cols-4 gap-2 text-xs text-green-600">
           <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
             <p className="text-green-700">TOTAL GANANCIAS</p>
-            <p className="text-green-400 font-bold text-sm">${bots.reduce((sum, b) => sum + parseFloat(b.profitLoss), 0).toFixed(0)}</p>
+            <p className="text-green-400 font-bold text-sm">${totalGains.toFixed(0)}</p>
           </div>
           <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
             <p className="text-green-700">APY PROMEDIO</p>
-            <p className="text-green-400 font-bold text-sm">
-              {(bots.reduce((sum, b) => sum + parseFloat(b.apy), 0) / bots.length).toFixed(1)}%
-            </p>
+            <p className="text-green-400 font-bold text-sm">{avgApy.toFixed(1)}%</p>
           </div>
           <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
             <p className="text-green-700">ACTIVOS</p>
@@ -205,25 +219,22 @@ const TradingBots: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {bots.map((bot) => {
-            const config = BotConfig[bot.id as keyof typeof BotConfig];
-            const profitLoss = parseFloat(bot.profitLoss);
+            const config = BotConfig[bot.id] || BotConfig['1'];
+            const style = getColorStyle(config.colorClass);
+            const profitLoss = parseFloat(bot.profitLoss || '0');
             const isProfit = profitLoss >= 0;
-            const winRate = parseFloat(bot.winRate);
+            const winRate = parseFloat(bot.winRate || '0');
             const isSelected = selectedBot === bot.id;
 
             return (
               <Card
                 key={bot.id}
                 onClick={() => setSelectedBot(isSelected ? null : bot.id)}
-                className={`bg-black border rounded-sm cursor-pointer transition-all ${
-                  isSelected
-                    ? `border-${config.color}-400 shadow-lg shadow-${config.color}-500/50`
-                    : `border-${config.color}-500/40 hover:border-${config.color}-500/60`
-                }`}
+                className={`bg-black border rounded-sm cursor-pointer transition-all ${style.border} ${style.hover}`}
                 data-testid={`card-bot-${bot.id}`}
               >
                 <div className="relative p-4 space-y-3">
-                  {/* Bot Header con Personalidad */}
+                  {/* Bot Header */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 flex-1">
                       <span className="text-2xl">{config.emoji}</span>
@@ -256,13 +267,13 @@ const TradingBots: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Estrategia con estilo */}
-                  <div className={`bg-${config.color}-500/5 border-l-2 border-${config.color}-500/50 pl-2 py-2 text-xs space-y-1`}>
-                    <p className={`text-${config.color}-700 text-xs font-bold`}>{'>'}  {bot.aiStrategy}</p>
-                    <p className={`text-${config.color}-600 text-xs`}>{bot.strategyDescription}</p>
+                  {/* Strategy */}
+                  <div className={`${style.bg} border-l-2 border-opacity-50 pl-2 py-2 text-xs space-y-1`} style={{ borderLeftColor: 'currentColor' }}>
+                    <p className={`${style.label} text-xs font-bold`}>{'>'}  {bot.aiStrategy}</p>
+                    <p className="text-green-600 text-xs">{bot.strategyDescription}</p>
                   </div>
 
-                  {/* Stats Dashboard */}
+                  {/* Stats */}
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="bg-green-500/10 p-2 rounded">
                       <p className="text-green-700 text-xs">📈 GANANCIAS</p>
@@ -274,10 +285,10 @@ const TradingBots: React.FC = () => {
                     <div className="bg-blue-500/10 p-2 rounded">
                       <p className="text-blue-700 text-xs">📊 APY</p>
                       <p className="text-sm font-bold text-blue-400">{bot.apy}%</p>
-                      <ProgressBar value={parseFloat(bot.apy)} max={400} />
+                      <ProgressBar value={parseFloat(bot.apy || '0')} max={400} />
                     </div>
                     <div className="bg-purple-500/10 p-2 rounded">
-                      <p className="text-purple-700 text-xs">🎯 WIN RATE</p>
+                      <p className="text-purple-700 text-xs">🎯 WIN</p>
                       <p className="text-sm font-bold text-purple-400">{bot.winRate}%</p>
                       <ProgressBar value={winRate} max={100} />
                     </div>
@@ -288,32 +299,24 @@ const TradingBots: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* AI Recommendation con más estilo */}
+                  {/* AI Recommendation */}
                   <div className="bg-yellow-500/10 border border-yellow-500/30 rounded p-2">
                     <p className="text-yellow-600 text-xs font-bold">💡 IA INSIGHTS</p>
                     <p className="text-yellow-500/90 text-xs mt-1 font-mono">{bot.aiRecommendation}</p>
                   </div>
 
-                  {/* Posición y Fondos */}
+                  {/* Expanded Info */}
                   {isSelected && (
                     <div className="grid grid-cols-2 gap-2 text-xs border-t border-green-700/30 pt-2 mt-2">
                       <div className="space-y-1">
-                        <p className="text-green-700">💰 CAPITAL ASIGNADO</p>
+                        <p className="text-green-700">💰 CAPITAL</p>
                         <p className="text-green-400 font-bold">{bot.allocatedAmount} ETH</p>
-                        <p className="text-xs text-green-600">≈ ${(parseFloat(bot.allocatedAmount) * 2500).toFixed(0)} USD</p>
+                        <p className="text-xs text-green-600">≈ ${(parseFloat(bot.allocatedAmount) * 2500).toFixed(0)}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-green-700">📌 VALOR ACTUAL</p>
+                        <p className="text-green-700">📌 VALOR</p>
                         <p className="text-green-400 font-bold">${parseFloat(bot.currentValue).toFixed(0)}</p>
-                        <p className="text-xs text-green-600">ROI: +{((parseFloat(bot.profitLoss) / parseFloat(bot.allocatedAmount)) * 100).toFixed(1)}%</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-green-700">⏱️ REBALANCE</p>
-                        <p className="text-green-400 font-bold capitalize">{bot.rebalanceFrequency}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-green-700">🔄 RANGO ACTIVO</p>
-                        <p className="text-green-400 font-bold text-xs">±2.5% FLUCTUACIÓN</p>
+                        <p className="text-xs text-green-600">ROI: +{((profitLoss / parseFloat(bot.allocatedAmount)) * 100).toFixed(1)}%</p>
                       </div>
                     </div>
                   )}
@@ -324,15 +327,15 @@ const TradingBots: React.FC = () => {
                       size="sm"
                       onClick={() => handleExecuteStrategy(bot.id)}
                       disabled={executing === bot.id}
-                      className={`flex-1 bg-${config.color}-600/80 text-black hover:bg-${config.color}-500 border-0 text-xs py-1 h-auto font-bold`}
+                      className={`flex-1 ${style.button} text-black hover:opacity-80 border-0 text-xs py-1 h-auto font-bold`}
                       data-testid={`button-execute-${bot.id}`}
                     >
-                      {executing === bot.id ? '⏳ EJECUTANDO...' : '▶ EJECUTAR IA'}
+                      {executing === bot.id ? '⏳ EJECUTANDO...' : '▶ EJECUTAR'}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      className={`flex-1 border-${config.color}-500/40 text-${config.color}-500 hover:bg-${config.color}-500/10 text-xs py-1 h-auto font-bold`}
+                      className={`flex-1 ${style.border} text-green-500 hover:bg-green-500/10 text-xs py-1 h-auto font-bold`}
                       data-testid={`button-stats-${bot.id}`}
                     >
                       📊 STATS
