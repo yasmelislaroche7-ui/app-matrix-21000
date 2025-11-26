@@ -13,13 +13,16 @@ import {
   type InsertEmergencyRefund,
   type TransactionRecord,
   type InsertTransactionRecord,
+  type TradingBot,
+  type InsertTradingBot,
   chatMessages,
   userReactions,
   userActivity,
   commissions,
   openPositions,
   emergencyRefunds,
-  transactionRecords
+  transactionRecords,
+  tradingBots
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
@@ -63,6 +66,14 @@ export interface IStorage {
   getPositionTransactionHistory(positionId: string, limit?: number): Promise<TransactionRecord[]>;
   updateTransactionRecordStatus(recordId: string, status: string, transactionHash?: string): Promise<TransactionRecord>;
   getAllTransactionRecords(limit?: number): Promise<TransactionRecord[]>;
+  
+  // Trading bots operations
+  createTradingBot(bot: InsertTradingBot): Promise<TradingBot>;
+  getAllTradingBots(): Promise<TradingBot[]>;
+  getTradingBot(botId: string): Promise<TradingBot | undefined>;
+  updateTradingBot(botId: string, updates: Partial<InsertTradingBot>): Promise<TradingBot>;
+  deleteTradingBot(botId: string): Promise<void>;
+  toggleTradingBot(botId: string, isActive: boolean): Promise<TradingBot>;
 }
 
 export class DbStorage implements IStorage {

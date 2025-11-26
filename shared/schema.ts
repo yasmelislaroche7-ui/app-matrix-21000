@@ -137,6 +137,27 @@ export const transactionRecords = pgTable("transaction_records", {
   confirmedAt: timestamp("confirmed_at"),
 });
 
+// Trading bots configuration
+export const tradingBots = pgTable("trading_bots", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  botName: text("bot_name").notNull(),
+  botType: varchar("bot_type", { length: 50 }).notNull(), // 'range_trading', 'momentum', 'arbitrage', 'liquidity_provider'
+  poolId: text("pool_id").notNull(),
+  pair: text("pair").notNull(),
+  isActive: boolean("is_active").notNull().default(false),
+  profitLoss: numeric("profit_loss", { precision: 20, scale: 8 }).notNull().default('0'),
+  totalTrades: integer("total_trades").notNull().default(0),
+  winRate: numeric("win_rate", { precision: 5, scale: 2 }).notNull().default('0'),
+  apy: numeric("apy", { precision: 8, scale: 2 }).notNull().default('0'),
+  allocatedAmount: numeric("allocated_amount", { precision: 20, scale: 8 }).notNull(),
+  currentValue: numeric("current_value", { precision: 20, scale: 8 }).notNull(),
+  minPrice: numeric("min_price", { precision: 20, scale: 8 }).notNull(),
+  maxPrice: numeric("max_price", { precision: 20, scale: 8 }).notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   id: true,
@@ -186,6 +207,12 @@ export const insertTransactionRecordSchema = createInsertSchema(transactionRecor
   confirmedAt: true,
 });
 
+export const insertTradingBotSchema = createInsertSchema(tradingBots).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
@@ -213,3 +240,6 @@ export type EmergencyRefund = typeof emergencyRefunds.$inferSelect;
 
 export type InsertTransactionRecord = z.infer<typeof insertTransactionRecordSchema>;
 export type TransactionRecord = typeof transactionRecords.$inferSelect;
+
+export type InsertTradingBot = z.infer<typeof insertTradingBotSchema>;
+export type TradingBot = typeof tradingBots.$inferSelect;
