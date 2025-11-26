@@ -40,6 +40,39 @@ const SubscriptionSystem: React.FC = () => {
         </div>
       </div>
 
+      {/* ACTION BUTTON - PROMINENT CTA */}
+      {!isPremium && (
+        <div className="mb-6 bg-gradient-to-r from-yellow-500/30 to-orange-500/30 border-2 border-yellow-500/70 rounded-sm p-4 backdrop-blur-md shadow-2xl shadow-yellow-500/40 animate-pulse">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs text-yellow-400 font-bold mb-1">⚡ UNLOCK EXTREME PROFITS NOW!</p>
+              <p className="text-xs text-yellow-300">Neo Volatil: 300-500% APY | $1,000 = $4,000-$6,000 in 1 year</p>
+            </div>
+            <Button
+              onClick={handleUpgradeBot}
+              className="bg-yellow-500/90 text-black hover:bg-yellow-400 border-0 text-xs font-bold h-11 px-6 rounded backdrop-blur-md shadow-lg whitespace-nowrap"
+              data-testid="button-subscribe-prominent"
+            >
+              💎 PAGAR 1 WLD
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {isPremium && (
+        <div className="mb-6 bg-gradient-to-r from-green-500/30 to-emerald-500/30 border-2 border-green-500/70 rounded-sm p-4 backdrop-blur-md shadow-2xl shadow-green-500/40">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs text-green-400 font-bold mb-1">✨ PREMIUM ACTIVO!</p>
+              <p className="text-xs text-green-300">Neo Volatil con 300-500% APY habilitado • Acceso vitalicio permanente</p>
+            </div>
+            <Badge className="bg-green-500/20 text-green-400 border-green-500/40 border text-xs">
+              ✓ SUSCRITO
+            </Badge>
+          </div>
+        </div>
+      )}
+
       {/* User Info */}
       <Card className="bg-black/50 border border-purple-500/40 p-4">
         <div className="grid grid-cols-2 gap-4">
