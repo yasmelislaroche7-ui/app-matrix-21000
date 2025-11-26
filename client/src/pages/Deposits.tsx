@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +40,13 @@ const Deposits: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Exit Button */}
+      <Link href="/bots">
+        <Button className="bg-red-600 hover:bg-red-700 text-white border-0 text-xs font-bold h-8 rounded px-3" data-testid="button-exit">
+          ✕ SALIR
+        </Button>
+      </Link>
+
       {/* Header */}
       <div className="border-b border-cyan-500/40 pb-4">
         <h1 className="text-xs font-bold tracking-widest text-cyan-500">{'>'}  DEPOSITA | INYECTA CAPITAL</h1>

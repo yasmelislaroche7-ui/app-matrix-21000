@@ -45,16 +45,12 @@ const ClaimRewards: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 relative">
-      {/* Back Button - Top Left */}
+    <div className="space-y-6">
+      {/* Exit Button */}
       <Link href="/bots">
-        <button
-          className="fixed top-16 left-48 z-50 w-8 h-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded flex items-center justify-center text-lg shadow-lg hover:shadow-red-600/50 transition-all"
-          data-testid="button-close-modal"
-          title="Volver"
-        >
-          ✕
-        </button>
+        <Button className="bg-red-600 hover:bg-red-700 text-white border-0 text-xs font-bold h-8 rounded px-3" data-testid="button-exit">
+          ✕ SALIR
+        </Button>
       </Link>
 
       {/* Header */}

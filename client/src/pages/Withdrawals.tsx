@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -39,6 +40,13 @@ const Withdrawals: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Exit Button */}
+      <Link href="/bots">
+        <Button className="bg-red-600 hover:bg-red-700 text-white border-0 text-xs font-bold h-8 rounded px-3" data-testid="button-exit">
+          ✕ SALIR
+        </Button>
+      </Link>
+
       {/* Header */}
       <div className="border-b border-red-500/40 pb-4">
         <h1 className="text-xs font-bold tracking-widest text-red-500">{'>'}  RETIRA | EXTRAE FONDOS</h1>
