@@ -162,24 +162,41 @@ const FundsManagement: React.FC = () => {
               className="w-full bg-black/20 border border-green-500/50 rounded px-3 py-2 text-xs text-green-400 placeholder-green-700 focus:outline-none focus:border-green-500 backdrop-blur-md"
               data-testid="input-deposit-amount"
             />
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 grid grid-cols-5 gap-2">
               <Button
-                onClick={() => setDepositAmount('10.0')}
-                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded backdrop-blur-md"
+                onClick={() => setDepositAmount(((userBalance * 0.25).toFixed(4)))}
+                className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+                data-testid="button-deposit-25"
               >
-                10.0 {tokenSymbol}
+                25%
               </Button>
               <Button
-                onClick={() => setDepositAmount('25.0')}
-                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded backdrop-blur-md"
+                onClick={() => setDepositAmount(((userBalance * 0.50).toFixed(4)))}
+                className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+                data-testid="button-deposit-50"
               >
-                25.0 {tokenSymbol}
+                50%
               </Button>
               <Button
-                onClick={() => setDepositAmount('45.0')}
-                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded backdrop-blur-md"
+                onClick={() => setDepositAmount(((userBalance * 0.75).toFixed(4)))}
+                className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+                data-testid="button-deposit-75"
               >
-                45.0 {tokenSymbol}
+                75%
+              </Button>
+              <Button
+                onClick={() => setDepositAmount(((userBalance * 1.0).toFixed(4)))}
+                className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+                data-testid="button-deposit-100"
+              >
+                100%
+              </Button>
+              <Button
+                onClick={() => setDepositAmount((userBalance.toFixed(4)))}
+                className="bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/40 border border-cyan-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+                data-testid="button-deposit-max"
+              >
+                MAX
               </Button>
             </div>
           </Card>
@@ -340,24 +357,41 @@ const FundsManagement: React.FC = () => {
           )}
 
           {/* Quick Actions */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             <Button
               onClick={() => setWithdrawPercentage([25])}
               className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+              data-testid="button-withdraw-25"
             >
               25%
             </Button>
             <Button
               onClick={() => setWithdrawPercentage([50])}
               className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+              data-testid="button-withdraw-50"
             >
               50%
             </Button>
             <Button
+              onClick={() => setWithdrawPercentage([75])}
+              className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+              data-testid="button-withdraw-75"
+            >
+              75%
+            </Button>
+            <Button
               onClick={() => setWithdrawPercentage([100])}
               className="bg-red-500/20 text-red-400 hover:bg-red-500/40 border border-red-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+              data-testid="button-withdraw-100"
             >
               100%
+            </Button>
+            <Button
+              onClick={() => setWithdrawPercentage([100])}
+              className="bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/40 border border-cyan-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
+              data-testid="button-withdraw-max"
+            >
+              MAX
             </Button>
           </div>
 
