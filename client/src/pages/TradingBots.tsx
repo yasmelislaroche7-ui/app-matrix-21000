@@ -205,7 +205,7 @@ const TradingBots: React.FC = () => {
             ▶ TRADING BOTS UNISWAP V3
           </h1>
           <div className="h-1 w-32 bg-green-500 glow"></div>
-          <p className="text-sm text-green-400 mt-2">> Sistema de bots autónomos para liquidity pools</p>
+          <p className="text-sm text-green-400 mt-2">{'>'}  Sistema de bots autónomos para liquidity pools</p>
         </div>
 
         {loading ? (
@@ -255,7 +255,7 @@ const TradingBots: React.FC = () => {
 
                     {/* Type */}
                     <div className="text-xs text-green-600">
-                      > TIPO: <span className="text-green-400">{getBotTypeLabel(bot.botType)}</span>
+                      {'>'}  TIPO: <span className="text-green-400">{getBotTypeLabel(bot.botType)}</span>
                     </div>
 
                     {/* Stats Grid */}
@@ -351,20 +351,20 @@ const TradingBots: React.FC = () => {
         {/* System Stats Footer */}
         <div className="mt-12 border border-green-500 p-4 bg-black/50 backdrop-blur">
           <div className="text-xs text-green-600 space-y-1">
-            <p>> BOTS ACTIVOS: <span className="text-green-400">{bots.filter(b => b.isActive).length}/4</span></p>
+            <p>{'>'}  BOTS ACTIVOS: <span className="text-green-400">{bots.filter(b => b.isActive).length}/4</span></p>
             <p>
-              > GANANCIAS TOTALES:{' '}
+              {'>'}  GANANCIAS TOTALES:{' '}
               <span className="text-green-400">
                 ${bots.reduce((sum, b) => sum + parseFloat(b.profitLoss), 0).toFixed(2)}
               </span>
             </p>
             <p>
-              > APY PROMEDIO:{' '}
+              {'>'}  APY PROMEDIO:{' '}
               <span className="text-green-400">
                 {(bots.reduce((sum, b) => sum + parseFloat(b.apy), 0) / bots.length).toFixed(1)}%
               </span>
             </p>
-            <p>> ESTADO: <span className="text-green-400 animate-pulse">[●] CONECTADO</span></p>
+            <p>{'>'}  ESTADO: <span className="text-green-400 animate-pulse">[●] CONECTADO</span></p>
           </div>
         </div>
       </div>
