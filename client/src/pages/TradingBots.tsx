@@ -54,6 +54,7 @@ const TradingBots: React.FC = () => {
   const [executing, setExecuting] = useState<string | null>(null);
   const [selectedBot, setSelectedBot] = useState<string | null>(null);
   const [isPremium] = useState(false); // Demo: false by default
+  const [neoRiskMode, setNeoRiskMode] = useState<'safe' | 'volatile'>('safe');
   const [centinelaStats, setCentinelaStats] = useState<CentinelaStats>({
     commissionsDeposited: 4.82,
     ownerDeposited: 5.00,
@@ -293,6 +294,40 @@ const TradingBots: React.FC = () => {
                       </div>
                     )}
                   </div>
+
+                  {/* Neo Risk Mode Toggle Button */}
+                  {bot.id === '1' && !isCentinela && (
+                    <div className="flex gap-2 justify-center px-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNeoRiskMode('safe');
+                        }}
+                        className={`flex-1 py-2 px-3 rounded text-xs font-bold transition-all border ${
+                          neoRiskMode === 'safe'
+                            ? 'bg-blue-600/80 text-black border-blue-500 shadow-lg shadow-blue-500/30'
+                            : 'bg-blue-500/20 text-blue-400 border-blue-500/50'
+                        }`}
+                        data-testid="button-neo-safe-mode"
+                      >
+                        🛡️ SEGURO
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNeoRiskMode('volatile');
+                        }}
+                        className={`flex-1 py-2 px-3 rounded text-xs font-bold transition-all border ${
+                          neoRiskMode === 'volatile'
+                            ? 'bg-yellow-600/80 text-black border-yellow-500 shadow-lg shadow-yellow-500/30'
+                            : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/50'
+                        }`}
+                        data-testid="button-neo-volatile-mode"
+                      >
+                        ⚠️ VOLÁTIL
+                      </button>
+                    </div>
+                  )}
 
                   {/* Centinela Special Info Overlay */}
                   {isCentinela && (
