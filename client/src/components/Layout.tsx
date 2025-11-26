@@ -195,7 +195,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Top Navigation Bar */}
-      <nav className="fixed top-0 inset-x-0 bg-black/40 border-b border-green-500/50 z-40 backdrop-blur-lg">
+      <nav className="fixed top-0 inset-x-0 bg-black/10 border-b border-green-500/50 z-40 backdrop-blur-md">
         <div className="max-w-full px-3 py-1.5 flex items-center justify-between">
           <Link href="/bots" className="flex items-center gap-1.5 hover:scale-105 transition-transform">
             <span className="text-lg">🚀</span>
@@ -218,7 +218,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Sidebar Navigation */}
-      <aside className="fixed left-0 top-12 bottom-0 w-44 bg-black/30 border-r border-green-500/50 overflow-y-auto backdrop-blur-lg z-30 p-2 space-y-0.5">
+      <aside className="fixed left-0 top-12 bottom-0 w-44 bg-black/10 border-r border-green-500/50 overflow-y-auto backdrop-blur-md z-30 p-2 space-y-0.5">
         {/* Pause/Resume Operations Button */}
         <div
           onClick={() => setIsPaused(!isPaused)}
@@ -278,7 +278,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Footer */}
-      <footer className="fixed bottom-0 inset-x-0 ml-44 bg-black/95 border-t border-green-500/30 backdrop-blur-md z-20">
+      <footer className="fixed bottom-0 inset-x-0 ml-44 bg-black/20 border-t border-green-500/30 backdrop-blur-md z-20">
         <div className="px-2 py-0.5 text-[9px] text-green-600 flex items-center justify-between gap-1">
           <span className="font-mono truncate">{'>'}  SYS</span>
           <span className="text-green-400 animate-pulse flex-shrink-0">[✓]</span>
