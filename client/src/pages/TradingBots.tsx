@@ -220,36 +220,36 @@ const TradingBots: React.FC = () => {
   return (
     <div className="relative">
       {/* Header Epic */}
-      <div className="mb-8 border-b border-green-500/40 pb-4">
+      <div className="mb-8 border-b border-red-500/40 pb-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <span className="text-3xl">🤖</span>
             <div>
-              <h1 className="text-xs font-bold tracking-widest text-green-500">{'>'}  NEURAL TRADING NETWORK V3.0</h1>
-              <p className="text-xs text-green-700 mt-1">{'>'}  NEO • TRINITY • MORPHEO • CENTILENA | MATRIX AGENTS</p>
+              <h1 className="text-xs font-bold tracking-widest text-red-500">{'>'}  NEURAL TRADING NETWORK V3.0</h1>
+              <p className="text-xs text-red-700 mt-1">{'>'}  NEO • TRINITY • MORPHEO • CENTILENA | MATRIX AGENTS</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-green-600 font-mono">[●●●●] SISTEMA VIVO</p>
-            <p className="text-xs text-green-500 mt-1">🌐 CONECTADO A RED</p>
+            <p className="text-xs text-red-600 font-mono">[●●●●] SISTEMA VIVO</p>
+            <p className="text-xs text-red-500 mt-1">🌐 CONECTADO A RED</p>
           </div>
         </div>
-        <div className="grid grid-cols-4 gap-2 text-xs text-green-600">
-          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
-            <p className="text-green-700">TOTAL GANANCIAS</p>
-            <p className="text-green-400 font-bold text-sm">${totalGains.toFixed(0)}</p>
+        <div className="grid grid-cols-4 gap-2 text-xs text-red-600">
+          <div className="bg-red-500/10 p-2 rounded border border-red-500/20">
+            <p className="text-red-700">TOTAL GANANCIAS</p>
+            <p className="text-red-400 font-bold text-sm">${totalGains.toFixed(0)}</p>
           </div>
-          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
-            <p className="text-green-700">APY PROMEDIO</p>
-            <p className="text-green-400 font-bold text-sm">{avgApy.toFixed(1)}%</p>
+          <div className="bg-red-500/10 p-2 rounded border border-red-500/20">
+            <p className="text-red-700">APY PROMEDIO</p>
+            <p className="text-red-400 font-bold text-sm">{avgApy.toFixed(1)}%</p>
           </div>
-          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
-            <p className="text-green-700">ACTIVOS</p>
-            <p className="text-green-400 font-bold text-sm">{bots.filter(b => b.isActive).length}/4</p>
+          <div className="bg-red-500/10 p-2 rounded border border-red-500/20">
+            <p className="text-red-700">ACTIVOS</p>
+            <p className="text-red-400 font-bold text-sm">{bots.filter(b => b.isActive).length}/4</p>
           </div>
-          <div className="bg-green-500/10 p-2 rounded border border-green-500/20">
-            <p className="text-green-700">TRADES TOTALES</p>
-            <p className="text-green-400 font-bold text-sm">{bots.reduce((s, b) => s + b.totalTrades, 0)}</p>
+          <div className="bg-red-500/10 p-2 rounded border border-red-500/20">
+            <p className="text-red-700">TRADES TOTALES</p>
+            <p className="text-red-400 font-bold text-sm">{bots.reduce((s, b) => s + b.totalTrades, 0)}</p>
           </div>
         </div>
       </div>
