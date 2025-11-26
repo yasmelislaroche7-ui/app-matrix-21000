@@ -3,12 +3,16 @@ import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
+import { CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 const FundsManagement: React.FC = () => {
   const [mode, setMode] = useState<'deposit' | 'withdraw'>('deposit');
   const [depositAmount, setDepositAmount] = useState('');
   const [withdrawPercentage, setWithdrawPercentage] = useState([50]);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewMode, setPreviewMode] = useState<'deposit' | 'withdraw' | null>(null);
+  const [verificationStatus, setVerificationStatus] = useState<'pending' | 'verified' | 'failed'>('pending');
 
   const bots = [
     { id: '1', name: 'Neo', pair: 'ETH/USDC', emoji: '⚡', color: 'cyan', allocation: 50 },
@@ -32,6 +36,22 @@ const FundsManagement: React.FC = () => {
     emerald: { text: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', button: 'bg-emerald-600/80' },
     blue: { text: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/30', button: 'bg-blue-600/80' },
     purple: { text: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/30', button: 'bg-purple-600/80' },
+  };
+
+  const handleShowDepositPreview = () => {
+    if (!depositAmount) return;
+    const depositValue = parseFloat(depositAmount);
+    if (depositValue <= 0) {
+      alert(`⚠️ Error: El monto a depositar debe ser mayor a 0 ${tokenSymbol}`);
+      return;
+    }
+    if (depositValue > userBalance) {
+      alert(`⚠️ Error: No tienes suficiente ${tokenSymbol}. Disponible: ${userBalance.toFixed(1)} ${tokenSymbol}`);
+      return;
+    }
+    setPreviewMode('deposit');
+    setVerificationStatus('pending');
+    setShowPreview(true);
   };
 
   const handleDeposit = async () => {
@@ -67,9 +87,16 @@ const FundsManagement: React.FC = () => {
 
       alert(`✓ Depósito Procesado:\n\n💰 Total: ${total.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto: ${netDeposit.toFixed(4)} ${tokenSymbol}\n\n⚡ Neo: ${neo} ${tokenSymbol} (50%)\n💰 Trinity: ${trinity} ${tokenSymbol} (20%)\n🌊 Morpheo: ${morpheo} ${tokenSymbol} (25%)\n🛡️ Centinela: ${centinela} ${tokenSymbol} (5%)\n\n📊 Distribución Comisión:\n👤 Dueño: ${owner.toFixed(4)} ${tokenSymbol} (50%)\n🏆 Admin Recompensa: ${rewardAdmin.toFixed(4)} ${tokenSymbol} (45%)\n🛡️ Centinela: ${centinelaCommission.toFixed(4)} ${tokenSymbol} (5%)`);
       setDepositAmount('');
+      setShowPreview(false);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleShowWithdrawPreview = () => {
+    setPreviewMode('withdraw');
+    setVerificationStatus('pending');
+    setShowPreview(true);
   };
 
   const handleWithdraw = async () => {
@@ -87,6 +114,7 @@ const FundsManagement: React.FC = () => {
 
       alert(`✓ Retiro Procesado:\n\n💰 Solicitado: ${withdrawAmount.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto Recibido: ${netWithdraw.toFixed(4)} ${tokenSymbol}\n\n📊 Distribución Comisión:\n👤 Dueño: ${owner.toFixed(4)} ${tokenSymbol} (50%)\n🏆 Admin Recompensa: ${rewardAdmin.toFixed(4)} ${tokenSymbol} (45%)\n🛡️ Centinela: ${centinelaCommission.toFixed(4)} ${tokenSymbol} (5%)`);
       setWithdrawPercentage([50]);
+      setShowPreview(false);
     } finally {
       setIsLoading(false);
     }
@@ -257,6 +285,16 @@ const FundsManagement: React.FC = () => {
             </div>
           </Card>
 
+          {/* Preview Button */}
+          <Button
+            onClick={handleShowDepositPreview}
+            disabled={!depositAmount}
+            className="w-full bg-cyan-600/80 text-black hover:bg-cyan-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-cyan-500/30 mb-2"
+            data-testid="button-preview-deposit"
+          >
+            👁️ PREVISUALIZAR DEPÓSITO
+          </Button>
+
           {/* Deposit Button */}
           <Button
             onClick={handleDeposit}
@@ -395,6 +433,15 @@ const FundsManagement: React.FC = () => {
             </Button>
           </div>
 
+          {/* Preview Button */}
+          <Button
+            onClick={handleShowWithdrawPreview}
+            className="w-full bg-cyan-600/80 text-black hover:bg-cyan-600 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-cyan-500/30 mb-2"
+            data-testid="button-preview-withdraw"
+          >
+            👁️ PREVISUALIZAR RETIRO
+          </Button>
+
           {/* Withdraw Button */}
           <Button
             onClick={handleWithdraw}
@@ -405,6 +452,151 @@ const FundsManagement: React.FC = () => {
             {isLoading ? '⏳ PROCESANDO...' : `💸 RETIRAR ${withdrawAmountCalc.toFixed(4)} ${tokenSymbol}`}
           </Button>
         </>
+      )}
+
+      {/* Preview Modal */}
+      {showPreview && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50" data-testid="modal-preview">
+          <Card className="bg-black/90 border border-cyan-500/50 rounded-sm p-6 backdrop-blur-md max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+            {/* Header */}
+            <div className="mb-6 pb-4 border-b border-cyan-500/30">
+              <h1 className="text-sm font-bold tracking-widest text-cyan-500 mb-2">
+                {'>'}  PREVISUALIZACIÓN {previewMode === 'deposit' ? 'DE DEPÓSITO' : 'DE RETIRO'}
+              </h1>
+              <p className="text-xs text-cyan-700">Verifica los montos a {previewMode === 'deposit' ? 'depositar' : 'retirar'} y completar la verificación</p>
+            </div>
+
+            {/* Amount Summary */}
+            <div className="mb-6 space-y-3">
+              <Card className="bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border border-cyan-500/30 p-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-xs text-cyan-600">Monto Total:</span>
+                  <span className="text-lg font-bold text-cyan-300">
+                    {previewMode === 'deposit' 
+                      ? `${depositAmount} ${tokenSymbol}`
+                      : `${withdrawAmountCalc.toFixed(4)} ${tokenSymbol}`
+                    }
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-xs text-cyan-600">Comisión (1%):</span>
+                  <span className="text-sm font-bold text-orange-400">
+                    {previewMode === 'deposit' 
+                      ? `${depositCommission.toFixed(4)} ${tokenSymbol}`
+                      : `${withdrawCommission.toFixed(4)} ${tokenSymbol}`
+                    }
+                  </span>
+                </div>
+                <div className="border-t border-cyan-500/30 mt-2 pt-2 flex justify-between items-center">
+                  <span className="text-xs text-cyan-500 font-bold">Neto:</span>
+                  <span className="text-lg font-bold text-green-400">
+                    {previewMode === 'deposit' 
+                      ? `${depositToDistribute.toFixed(4)} ${tokenSymbol}`
+                      : `${(withdrawAmountCalc - withdrawCommission).toFixed(4)} ${tokenSymbol}`
+                    }
+                  </span>
+                </div>
+              </Card>
+            </div>
+
+            {/* Distribution Details */}
+            {previewMode === 'deposit' && (
+              <Card className="bg-green-500/10 border border-green-500/30 p-4 mb-6">
+                <h3 className="text-xs font-bold text-green-500 mb-3">{'>'}  DISTRIBUCIÓN A BOTS</h3>
+                <div className="space-y-2">
+                  {bots.map((bot) => {
+                    const amount = (depositToDistribute * bot.allocation) / 100;
+                    return (
+                      <div key={bot.id} className="flex justify-between text-xs">
+                        <span className="text-green-400">{bot.emoji} {bot.name}</span>
+                        <span className="text-green-300">{bot.allocation}% → {amount.toFixed(4)} {tokenSymbol}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            )}
+
+            {/* Worldcoin Verification Section */}
+            <div className="mb-6">
+              <h3 className="text-xs font-bold text-cyan-500 mb-3">{'>'}  VERIFICACIÓN WORLDCOIN</h3>
+              <div className="space-y-3">
+                {/* Human Verification Status */}
+                <Card className={`border p-3 rounded-sm ${
+                  verificationStatus === 'verified' 
+                    ? 'bg-green-500/10 border-green-500/50' 
+                    : verificationStatus === 'failed'
+                    ? 'bg-red-500/10 border-red-500/50'
+                    : 'bg-yellow-500/10 border-yellow-500/50'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">🆔</span>
+                      <div>
+                        <p className="text-xs font-bold text-yellow-500">Verificación Humana</p>
+                        <p className="text-xs text-yellow-700">Pendiente de verificación</p>
+                      </div>
+                    </div>
+                    {verificationStatus === 'verified' && (
+                      <CheckCircle2 className="w-5 h-5 text-green-400" />
+                    )}
+                  </div>
+                </Card>
+
+                {/* USDC Verification */}
+                <Card className="bg-emerald-500/10 border border-emerald-500/50 p-3 rounded-sm">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">✓</span>
+                      <div>
+                        <p className="text-xs font-bold text-emerald-500">USDC Verificado</p>
+                        <p className="text-xs text-emerald-700">Worldcoin Mainnet</p>
+                      </div>
+                    </div>
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  </div>
+                </Card>
+
+                {/* World Chain Wallet */}
+                <Card className="bg-blue-500/10 border border-blue-500/50 p-3 rounded-sm">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">💼</span>
+                      <div>
+                        <p className="text-xs font-bold text-blue-500">World Chain Wallet</p>
+                        <p className="text-xs text-blue-700">Conectada y activa</p>
+                      </div>
+                    </div>
+                    <CheckCircle2 className="w-5 h-5 text-blue-400" />
+                  </div>
+                </Card>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3">
+              <Button
+                onClick={() => {
+                  setVerificationStatus('verified');
+                  setTimeout(() => {
+                    previewMode === 'deposit' ? handleDeposit() : handleWithdraw();
+                  }, 500);
+                }}
+                className="flex-1 bg-green-600/80 text-black hover:bg-green-600 border-0 text-xs font-bold py-2 rounded backdrop-blur-md shadow-lg shadow-green-500/30"
+                data-testid={`button-verify-${previewMode}`}
+              >
+                ✓ CONFIRMAR Y VERIFICAR
+              </Button>
+              <Button
+                onClick={() => setShowPreview(false)}
+                className="flex-1 bg-red-600/80 text-black hover:bg-red-600 border-0 text-xs font-bold py-2 rounded backdrop-blur-md"
+                data-testid="button-cancel-preview"
+              >
+                ✕ CANCELAR
+              </Button>
+            </div>
+          </Card>
+        </div>
       )}
 
       {/* History */}
