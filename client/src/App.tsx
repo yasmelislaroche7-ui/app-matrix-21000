@@ -21,6 +21,7 @@ import FundsManagement from "@/pages/FundsManagement";
 import ClaimRewards from "@/pages/ClaimRewards";
 import WorldcoinCompliance from "@/pages/WorldcoinCompliance";
 import SubscriptionSystem from "@/pages/SubscriptionSystem";
+import Accounting from "@/pages/Accounting";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -32,6 +33,7 @@ function Router() {
         <Route path="/funds" component={FundsManagement} />
         <Route path="/rewards" component={ClaimRewards} />
         <Route path="/subscriptions" component={SubscriptionSystem} />
+        <Route path="/accounting" component={Accounting} />
         <Route path="/worldcoin-compliance" component={WorldcoinCompliance} />
         <Route path="/pool/:id" component={Pool} />
         <Route path="/profile" component={Profile} />

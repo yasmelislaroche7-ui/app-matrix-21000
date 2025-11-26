@@ -376,6 +376,39 @@ const TradingBots: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Market Data - Real-time */}
+                  {bot.marketData && (
+                    <div className={`${style.bg} rounded p-3 mx-4 text-xs space-y-2 border border-opacity-40`} style={{ borderColor: 'currentColor' }}>
+                      <p className={`${style.label} font-bold mb-2`}>{'>'}  DATOS DE MERCADO EN VIVO</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="bg-black/40 rounded p-2">
+                          <p className="text-gray-500 text-xs">💰 Precio</p>
+                          <p className={`${style.text} font-bold`}>${bot.marketData.currentPrice.toFixed(4)}</p>
+                        </div>
+                        <div className={`rounded p-2 ${bot.marketData.trend === 'up' ? 'bg-green-500/20' : bot.marketData.trend === 'down' ? 'bg-red-500/20' : 'bg-yellow-500/20'}`}>
+                          <p className="text-gray-500 text-xs">📊 Tendencia</p>
+                          <p className={`font-bold ${bot.marketData.trend === 'up' ? 'text-green-400' : bot.marketData.trend === 'down' ? 'text-red-400' : 'text-yellow-400'}`}>
+                            {getTrendEmoji(bot.marketData.trend)} {bot.marketData.priceChangePercent24h > 0 ? '+' : ''}{bot.marketData.priceChangePercent24h.toFixed(2)}%
+                          </p>
+                        </div>
+                        <div className="bg-black/40 rounded p-2">
+                          <p className="text-gray-500 text-xs">📈 Volatilidad</p>
+                          <p className={`${style.text} font-bold`}>{(bot.marketData.volatility * 100).toFixed(2)}%</p>
+                        </div>
+                        <div className="bg-black/40 rounded p-2">
+                          <p className="text-gray-500 text-xs">📉 RSI</p>
+                          <p className={`font-bold ${bot.marketData.rsi > 70 ? 'text-red-400' : bot.marketData.rsi < 30 ? 'text-green-400' : 'text-yellow-400'}`}>
+                            {bot.marketData.rsi.toFixed(1)}
+                          </p>
+                        </div>
+                        <div className="bg-black/40 rounded p-2 col-span-2">
+                          <p className="text-gray-500 text-xs">💱 Volumen 24h</p>
+                          <p className={`${style.text} font-bold`}>{formatVolume(bot.marketData.volume24h)}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Strategy */}
                   <div className={`${style.bg} border-l-2 border-opacity-50 pl-2 py-2 text-xs space-y-1 mx-4`} style={{ borderLeftColor: 'currentColor' }}>
                     <p className={`${style.label} text-xs font-bold`}>{'>'}  {bot.aiStrategy}</p>
