@@ -39,11 +39,22 @@ const colorStyles = {
   purple: { border: 'border-purple-500/40', hover: 'hover:border-purple-500/60', text: 'text-purple-400', bg: 'bg-purple-500/10', label: 'text-purple-700', button: 'bg-purple-600/80' },
 };
 
+interface CentinelaStats {
+  commissionsDeposited: number;
+  ownerDeposited: number;
+  rewardsDistributed: number;
+}
+
 const TradingBots: React.FC = () => {
   const [bots, setBots] = useState<Bot[]>([]);
   const [loading, setLoading] = useState(true);
   const [executing, setExecuting] = useState<string | null>(null);
   const [selectedBot, setSelectedBot] = useState<string | null>(null);
+  const [centinelaStats, setCentinelaStats] = useState<CentinelaStats>({
+    commissionsDeposited: 4.82,
+    ownerDeposited: 5.00,
+    rewardsDistributed: 3.47,
+  });
 
   useEffect(() => {
     const fetchBots = async () => {
@@ -229,6 +240,7 @@ const TradingBots: React.FC = () => {
             const isProfit = profitLoss >= 0;
             const winRate = parseFloat(bot.winRate || '0');
             const isSelected = selectedBot === bot.id;
+            const isCentinela = bot.id === '4';
 
             return (
               <Card
@@ -239,16 +251,63 @@ const TradingBots: React.FC = () => {
               >
                 <div className="relative p-4 space-y-3">
                   {/* Bot Avatar - Full Character */}
-                  <div className="flex justify-center mb-2">
+                  <div className="flex justify-center mb-2 relative">
                     <img 
                       src={config.avatar} 
                       alt={bot.botName}
                       className="h-40 w-40 object-cover rounded-sm border border-green-500/40 shadow-lg shadow-green-500/20"
                     />
+                    
+                    {/* Centinela Badge */}
+                    {isCentinela && (
+                      <div className="absolute top-0 right-0 bg-purple-600/90 border border-purple-400 px-2 py-1 rounded text-xs text-purple-200 font-bold">
+                        🛡️ CENTINELA
+                      </div>
+                    )}
                   </div>
 
+                  {/* Centinela Special Info Overlay */}
+                  {isCentinela && (
+                    <Card className="bg-purple-500/15 border border-purple-500/50 rounded-sm p-3 space-y-2">
+                      <p className="text-xs font-bold text-purple-400">{'>'}  FONDO DE RECOMPENSAS COMUNITARIO</p>
+                      
+                      <div className="space-y-2 text-xs">
+                        <div className="flex justify-between items-center bg-purple-900/30 p-2 rounded">
+                          <span className="text-purple-400">💰 Comisiones Acumuladas:</span>
+                          <span className="text-purple-300 font-bold">{centinelaStats.commissionsDeposited.toFixed(4)} ETH</span>
+                        </div>
+                        
+                        <div className="flex justify-between items-center bg-purple-900/30 p-2 rounded">
+                          <span className="text-purple-400">👤 Depósito del Dueño:</span>
+                          <span className="text-purple-300 font-bold">{centinelaStats.ownerDeposited.toFixed(4)} ETH</span>
+                        </div>
+                        
+                        <div className="flex justify-between items-center bg-green-900/30 p-2 rounded">
+                          <span className="text-green-400">🎁 Recompensas Distribuidas:</span>
+                          <span className="text-green-300 font-bold">{centinelaStats.rewardsDistributed.toFixed(4)} ETH</span>
+                        </div>
+                        
+                        <div className="border-t border-purple-500/30 pt-2">
+                          <div className="flex justify-between items-center bg-purple-900/50 p-2 rounded font-bold">
+                            <span className="text-purple-300">💎 Total Activo:</span>
+                            <span className="text-yellow-400">{(centinelaStats.commissionsDeposited + centinelaStats.ownerDeposited).toFixed(4)} ETH</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <p className="text-xs text-purple-500 italic border-t border-purple-500/30 pt-2 mt-2">
+                        ℹ️ Solo el dueño puede depositar • Trabaja 24/7 con comisiones del sistema
+                      </p>
+                    </Card>
+                  )}
+                </div>
+
+                {/* Regular Bot Info - Hidden for Centinela when collapsed */}
+                {!isCentinela && (
+                  <div className="relative p-4 space-y-3 border-t border-green-500/20">
+
                   {/* Bot Header */}
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2 px-4">
                     <div className="flex items-start gap-2 flex-1">
                       <span className="text-2xl">{config.emoji}</span>
                       <div className="flex-1">
@@ -281,13 +340,13 @@ const TradingBots: React.FC = () => {
                   </div>
 
                   {/* Strategy */}
-                  <div className={`${style.bg} border-l-2 border-opacity-50 pl-2 py-2 text-xs space-y-1`} style={{ borderLeftColor: 'currentColor' }}>
+                  <div className={`${style.bg} border-l-2 border-opacity-50 pl-2 py-2 text-xs space-y-1 mx-4`} style={{ borderLeftColor: 'currentColor' }}>
                     <p className={`${style.label} text-xs font-bold`}>{'>'}  {bot.aiStrategy}</p>
                     <p className="text-green-600 text-xs">{bot.strategyDescription}</p>
                   </div>
 
                   {/* Stats */}
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-xs mx-4">
                     <div className="bg-green-500/10 p-2 rounded">
                       <p className="text-green-700 text-xs">📈 GANANCIAS</p>
                       <p className={`text-sm font-bold ${isProfit ? 'text-green-400' : 'text-red-400'}`}>
@@ -313,14 +372,14 @@ const TradingBots: React.FC = () => {
                   </div>
 
                   {/* AI Recommendation */}
-                  <div className="bg-yellow-500/10 border border-yellow-500/30 rounded p-2">
+                  <div className="bg-yellow-500/10 border border-yellow-500/30 rounded p-2 mx-4">
                     <p className="text-yellow-600 text-xs font-bold">💡 IA INSIGHTS</p>
                     <p className="text-yellow-500/90 text-xs mt-1 font-mono">{bot.aiRecommendation}</p>
                   </div>
 
                   {/* Expanded Info */}
                   {isSelected && (
-                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-green-700/30 pt-2 mt-2">
+                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-green-700/30 pt-2 mt-2 mx-4 pb-2">
                       <div className="space-y-1">
                         <p className="text-green-700">💰 CAPITAL</p>
                         <p className="text-green-400 font-bold">{bot.allocatedAmount} ETH</p>
@@ -335,7 +394,7 @@ const TradingBots: React.FC = () => {
                   )}
 
                   {/* Actions */}
-                  <div className="flex gap-2 border-t border-green-700/30 pt-2">
+                  <div className="flex gap-2 border-t border-green-700/30 pt-2 mx-4">
                     <Button
                       size="sm"
                       onClick={() => handleExecuteStrategy(bot.id)}
@@ -354,7 +413,8 @@ const TradingBots: React.FC = () => {
                       📊 STATS
                     </Button>
                   </div>
-                </div>
+                  </div>
+                )}
               </Card>
             );
           })}
