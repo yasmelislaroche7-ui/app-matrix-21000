@@ -36,15 +36,24 @@ const FundsManagement: React.FC = () => {
 
   const handleDeposit = async () => {
     if (!depositAmount) return;
+    
+    const depositValue = parseFloat(depositAmount);
+    
+    // Protección contra depósito de 0
+    if (depositValue <= 0) {
+      alert(`⚠️ Error: El monto a depositar debe ser mayor a 0 ${tokenSymbol}`);
+      return;
+    }
+    
     setIsLoading(true);
     try {
       await new Promise(r => setTimeout(r, 2000));
-      if (parseFloat(depositAmount) > userBalance) {
+      if (depositValue > userBalance) {
         alert(`⚠️ Error: No tienes suficiente ${tokenSymbol}. Disponible: ${userBalance.toFixed(1)} ${tokenSymbol}`);
         return;
       }
 
-      const total = parseFloat(depositAmount);
+      const total = depositValue;
       const commission = total * 0.01; // 1% comisión
       const netDeposit = total - commission;
       const neo = (netDeposit * 0.5).toFixed(4);
