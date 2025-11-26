@@ -97,7 +97,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <main className="ml-44 mt-16 min-h-[calc(100vh-4rem)] pb-4">
+      <main className="ml-44 mt-16 min-h-[calc(100vh-4rem)] pb-16">
         <div className="relative z-10 p-4">
           {children}
         </div>
@@ -105,9 +105,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Footer */}
       <footer className="fixed bottom-0 inset-x-0 ml-44 bg-black/95 border-t border-green-500/30 backdrop-blur-md z-20">
-        <div className="px-4 py-2 text-xs text-green-600 flex items-center justify-between">
-          <span className="font-mono">{'>'}  SISTEMA NEURAL ACTIVO | BOTS TRADING V3.0</span>
-          <span className="text-green-400 animate-pulse">[✓] VERIFICADO</span>
+        <div className="px-3 py-1 text-[10px] text-green-600 flex items-center justify-between gap-2">
+          <span className="font-mono truncate">{'>'}  SISTEMA</span>
+          <span className="text-green-400 animate-pulse flex-shrink-0">[✓]</span>
         </div>
       </footer>
     </div>
