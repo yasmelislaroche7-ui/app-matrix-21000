@@ -21,155 +21,173 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-black text-green-500 font-mono overflow-hidden">
-      {/* Matrix background with digital rain and city code */}
+      {/* Matrix background with enhanced digital rain and visual effects */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        {/* City Matrix Background */}
-        <div className="absolute inset-0 opacity-20">
-          <svg className="w-full h-full" viewBox="0 0 1400 800">
-            <defs>
-              <pattern id="cityPattern" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
-                {/* Building 1 */}
-                <rect x="10" y="20" width="40" height="160" fill="none" stroke="#00ff00" strokeWidth="1" />
-                <line x1="15" y1="30" x2="45" y2="30" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="45" x2="45" y2="45" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="60" x2="45" y2="60" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="75" x2="45" y2="75" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="90" x2="45" y2="90" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="105" x2="45" y2="105" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="120" x2="45" y2="120" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="135" x2="45" y2="135" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="15" y1="150" x2="45" y2="150" stroke="#00ff00" strokeWidth="0.5" />
-                
-                {/* Building 2 */}
-                <rect x="60" y="40" width="35" height="140" fill="none" stroke="#00ff00" strokeWidth="1" />
-                <line x1="65" y1="50" x2="90" y2="50" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="65" y1="65" x2="90" y2="65" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="65" y1="80" x2="90" y2="80" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="65" y1="95" x2="90" y2="95" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="65" y1="110" x2="90" y2="110" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="65" y1="125" x2="90" y2="125" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="65" y1="140" x2="90" y2="140" stroke="#00ff00" strokeWidth="0.5" />
-                
-                {/* Building 3 */}
-                <rect x="110" y="50" width="45" height="130" fill="none" stroke="#00ff00" strokeWidth="1" />
-                <line x1="118" y1="60" x2="145" y2="60" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="118" y1="75" x2="145" y2="75" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="118" y1="90" x2="145" y2="90" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="118" y1="105" x2="145" y2="105" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="118" y1="120" x2="145" y2="120" stroke="#00ff00" strokeWidth="0.5" />
-                <line x1="118" y1="135" x2="145" y2="135" stroke="#00ff00" strokeWidth="0.5" />
-              </pattern>
-            </defs>
-            <rect width="1400" height="800" fill="url(#cityPattern)" />
-          </svg>
-        </div>
-
-        {/* Digital Rain - Multiple layers */}
-        <svg className="absolute inset-0 w-full h-full opacity-40">
+        {/* Enhanced Digital Rain SVG Layer */}
+        <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
           <defs>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
             <style>{`
-              @keyframes rain1 { 
+              @keyframes rainFast { 
                 0% { transform: translateY(-100px); opacity: 0; } 
-                10% { opacity: 0.8; } 
-                90% { opacity: 0.8; } 
-                100% { transform: translateY(800px); opacity: 0; } 
+                5% { opacity: 1; } 
+                95% { opacity: 1; } 
+                100% { transform: translateY(1000px); opacity: 0; } 
               }
-              @keyframes rain2 { 
+              @keyframes rainMedium { 
                 0% { transform: translateY(-100px); opacity: 0; } 
-                10% { opacity: 0.6; } 
-                90% { opacity: 0.6; } 
-                100% { transform: translateY(800px); opacity: 0; } 
+                5% { opacity: 0.9; } 
+                95% { opacity: 0.9; } 
+                100% { transform: translateY(1000px); opacity: 0; } 
               }
-              @keyframes rain3 { 
+              @keyframes rainSlow { 
                 0% { transform: translateY(-100px); opacity: 0; } 
-                10% { opacity: 0.4; } 
-                90% { opacity: 0.4; } 
-                100% { transform: translateY(800px); opacity: 0; } 
+                5% { opacity: 0.8; } 
+                95% { opacity: 0.8; } 
+                100% { transform: translateY(1000px); opacity: 0; } 
               }
-              .rain-fast { animation: rain1 4s linear infinite; }
-              .rain-medium { animation: rain2 6s linear infinite; }
-              .rain-slow { animation: rain3 8s linear infinite; }
+              @keyframes pulse-glow {
+                0%, 100% { opacity: 0.6; }
+                50% { opacity: 1; }
+              }
+              @keyframes flicker {
+                0%, 100% { opacity: 1; }
+                50% { opacity: 0.7; }
+              }
+              .rain-stream-fast { animation: rainFast 3s linear infinite; }
+              .rain-stream-medium { animation: rainMedium 5s linear infinite; }
+              .rain-stream-slow { animation: rainSlow 7s linear infinite; }
+              .glow-text { filter: url(#glow); }
+              .pulse { animation: pulse-glow 2s ease-in-out infinite; }
+              .flicker-text { animation: flicker 0.15s infinite; }
             `}</style>
           </defs>
-          
-          {/* Fast rain layer */}
-          {Array.from({ length: 40 }).map((_, i) => (
-            <text
-              key={`fast-${i}`}
-              x={Math.random() * 1400}
-              y={Math.random() * 800}
-              fontSize="12"
-              fill="#00ff00"
-              className="rain-fast"
-              style={{ animationDelay: `${Math.random() * 4}s` }}
-            >
-              {String.fromCharCode(33 + Math.random() * 94)}
-            </text>
-          ))}
-          
-          {/* Medium rain layer */}
-          {Array.from({ length: 30 }).map((_, i) => (
-            <text
-              key={`medium-${i}`}
-              x={Math.random() * 1400}
-              y={Math.random() * 800}
-              fontSize="14"
-              fill="#00ff00"
-              className="rain-medium"
-              style={{ animationDelay: `${Math.random() * 6}s` }}
-            >
-              {String.fromCharCode(48 + Math.random() * 10)} {/* 0-9 */}
-            </text>
-          ))}
-          
-          {/* Slow rain layer with code-like characters */}
-          {Array.from({ length: 25 }).map((_, i) => {
-            const codeChars = ['0', '1', 'λ', 'ψ', 'Φ', '∴', '◇', '◆', 'ω', '∞'];
+
+          {/* Vertical data streams - Fast */}
+          {Array.from({ length: 50 }).map((_, i) => {
+            const x = (i / 50) * 1400;
+            const chars = ['0', '1', '█', '▓', '▒', '░', '│', '─', '┤', '├', '┬', '┴', '└', '┘', '┼'];
+            return (
+              <g key={`stream-fast-${i}`}>
+                {Array.from({ length: 8 }).map((_, j) => (
+                  <text
+                    key={`text-${j}`}
+                    x={x}
+                    y={j * 30}
+                    fontSize="16"
+                    fill={j % 2 === 0 ? '#00ff00' : '#00ffaa'}
+                    className="rain-stream-fast glow-text flicker-text"
+                    style={{
+                      animationDelay: `${Math.random() * 3}s`,
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    {chars[Math.floor(Math.random() * chars.length)]}
+                  </text>
+                ))}
+              </g>
+            );
+          })}
+
+          {/* Medium speed streams */}
+          {Array.from({ length: 30 }).map((_, i) => {
+            const x = Math.random() * 1400;
             return (
               <text
-                key={`slow-${i}`}
-                x={Math.random() * 1400}
-                y={Math.random() * 800}
-                fontSize="16"
-                fill="#00ff00"
-                className="rain-slow"
-                style={{ 
-                  animationDelay: `${Math.random() * 8}s`,
-                  fontWeight: 'bold'
+                key={`stream-medium-${i}`}
+                x={x}
+                y={0}
+                fontSize="14"
+                fill="#00ff88"
+                className="rain-stream-medium glow-text"
+                style={{
+                  animationDelay: `${Math.random() * 5}s`,
+                  fontWeight: 'bold',
                 }}
               >
-                {codeChars[Math.floor(Math.random() * codeChars.length)]}
+                {String.fromCharCode(48 + Math.floor(Math.random() * 10))}
               </text>
             );
           })}
+
+          {/* Glowing data points */}
+          {Array.from({ length: 40 }).map((_, i) => (
+            <circle
+              key={`glow-${i}`}
+              cx={Math.random() * 1400}
+              cy={Math.random() * 800}
+              r="2"
+              fill="#00ff00"
+              className="pulse"
+              style={{ animationDelay: `${Math.random() * 2}s` }}
+              opacity="0.6"
+            />
+          ))}
         </svg>
 
-        {/* Code strings floating (city matrix effect) */}
-        <div className="absolute inset-0 overflow-hidden opacity-30">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="absolute font-mono text-xs text-green-500 whitespace-nowrap"
-              style={{
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
-                animation: `float ${15 + Math.random() * 10}s infinite linear`,
-                animationDelay: `${i * 2}s`,
-              }}
-            >
-              {Array.from({ length: 20 }).map(() => 
-                String.fromCharCode(48 + Math.random() * 10)
-              ).join('')}
-            </div>
-          ))}
+        {/* Scanline effect */}
+        <div className="absolute inset-0 pointer-events-none" style={{
+          backgroundImage: 'repeating-linear-gradient(0deg, rgba(0, 255, 0, 0.03) 0px, rgba(0, 255, 0, 0.03) 1px, transparent 1px, transparent 2px)',
+          animation: 'scanlines 8s linear infinite',
+        }}/>
+
+        {/* Enhanced floating code strings */}
+        <div className="absolute inset-0 overflow-hidden">
+          {Array.from({ length: 12 }).map((_, i) => {
+            const codeLines = [
+              'λ(x,y) => {render(matrix)}',
+              '┤ NEURO_LOAD: 98.7% │',
+              '█▓▒░ TRADING_ENGINE ░▒▓█',
+              '◇ WORLDCOIN_VERIFIED ◇',
+              '→ UNISWAP_V3_ACTIVE ←',
+              '│ LIQUID_POOLS: 4/4 │',
+            ];
+            const code = codeLines[i % codeLines.length];
+            return (
+              <div
+                key={`float-${i}`}
+                className="absolute font-mono text-xs font-bold whitespace-nowrap"
+                style={{
+                  left: `${(i / 12) * 100}%`,
+                  top: `${Math.random() * 100}%`,
+                  color: i % 3 === 0 ? '#00ff00' : i % 3 === 1 ? '#00ffaa' : '#00ff88',
+                  animation: `floatCode ${20 + i * 2}s linear infinite`,
+                  textShadow: '0 0 10px currentColor',
+                  animationDelay: `${i * 1.5}s`,
+                }}
+              >
+                {code}
+              </div>
+            );
+          })}
         </div>
 
+        {/* Animated grid background */}
+        <svg className="absolute inset-0 w-full h-full opacity-10">
+          <defs>
+            <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+              <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#00ff00" strokeWidth="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+        </svg>
+
         <style>{`
-          @keyframes float {
-            0% { transform: translateY(-50px) translateX(0px); opacity: 0; }
-            10% { opacity: 0.3; }
-            90% { opacity: 0.3; }
-            100% { transform: translateY(800px) translateX(50px); opacity: 0; }
+          @keyframes scanlines {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(10px); }
+          }
+          @keyframes floatCode {
+            0% { transform: translateY(-100px) translateX(0px); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(1000px) translateX(100px); opacity: 0; }
           }
         `}</style>
       </div>
