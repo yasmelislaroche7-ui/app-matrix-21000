@@ -11,11 +11,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/rewards", icon: Brain, label: "RECOMPENSAS", emoji: "🎁" },
     { href: "/subscriptions", icon: Brain, label: "PREMIUM", emoji: "💎" },
     { href: "/accounting", icon: BarChart3, label: "CONTABILIDAD", emoji: "📊" },
-    { href: "/worldcoin-compliance", icon: Shield, label: "COMPLIANCE", emoji: "✓" },
+    { href: "/chat", icon: MessageCircle, label: "CHAT", emoji: "💬" },
     { href: "/positions", icon: BarChart3, label: "POSICIONES", emoji: "📈" },
     { href: "/contracts", icon: Zap, label: "CONTRATOS", emoji: "⚡" },
     { href: "/profile", icon: Settings, label: "PERFIL", emoji: "⚙️" },
-    { href: "/chat", icon: MessageCircle, label: "CHAT", emoji: "💬" },
+    { href: "/worldcoin-compliance", icon: Shield, label: "COMPLIANCE", emoji: "✓" },
     { href: "/security", icon: Shield, label: "SEGURIDAD", emoji: "🔒" },
   ];
 
