@@ -23,6 +23,7 @@ interface Bot {
   currentValue: string;
   rebalanceFrequency: string;
   aiRecommendation: string;
+  riskMode?: string; // 'safe' or 'volatile'
 }
 
 const BotConfig: Record<string, { emoji: string; colorClass: string; name: string; icon: string; avatar: string }> = {
@@ -50,6 +51,7 @@ const TradingBots: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [executing, setExecuting] = useState<string | null>(null);
   const [selectedBot, setSelectedBot] = useState<string | null>(null);
+  const [isPremium] = useState(false); // Demo: false by default
   const [centinelaStats, setCentinelaStats] = useState<CentinelaStats>({
     commissionsDeposited: 4.82,
     ownerDeposited: 5.00,
@@ -75,15 +77,16 @@ const TradingBots: React.FC = () => {
             pair: 'ETH/USDC',
             isActive: true,
             aiStrategy: 'Dynamic Range',
-            strategyDescription: 'Rango dinámico basado en volatilidad IA',
+            strategyDescription: isPremium ? 'Estrategia volátil de alto rendimiento' : 'Rango seguro basado en volatilidad baja',
             profitLoss: '2450.75',
             totalTrades: 156,
             winRate: '78.5',
-            apy: '245.8',
+            apy: isPremium ? '245.8' : '58.3',
             allocatedAmount: '15',
             currentValue: '17450.75',
             rebalanceFrequency: 'hourly',
-            aiRecommendation: 'Reduce rango 2% - volatilidad bajando',
+            aiRecommendation: isPremium ? 'Volatilidad ALTA - ejecutar estrategia agresiva' : 'Reduce rango 2% - volatilidad bajando',
+            riskMode: isPremium ? 'volatile' : 'safe',
           },
           {
             id: '2',
@@ -311,11 +314,20 @@ const TradingBots: React.FC = () => {
                     <div className="flex items-start gap-2 flex-1">
                       <span className="text-2xl">{config.emoji}</span>
                       <div className="flex-1">
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-2">
                           <h3 className="text-xs font-bold text-green-500" data-testid={`text-bot-name-${bot.id}`}>
                             {bot.botName}
                           </h3>
                           <span className="text-xs text-green-700">{config.icon}</span>
+                          {bot.id === '1' && (
+                            <Badge className={`text-xs py-0.5 px-1.5 ${
+                              isPremium
+                                ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40'
+                                : 'bg-blue-500/20 text-blue-400 border-blue-500/40'
+                            } border text-[9px]`} data-testid={`badge-risk-mode-${bot.id}`}>
+                              {isPremium ? '⚠️ VOLATILE' : '🛡️ SAFE'}
+                            </Badge>
+                          )}
                         </div>
                         <p className="text-xs text-green-700">{bot.pair} • {config.name}</p>
                       </div>
@@ -376,6 +388,25 @@ const TradingBots: React.FC = () => {
                     <p className="text-yellow-600 text-xs font-bold">💡 IA INSIGHTS</p>
                     <p className="text-yellow-500/90 text-xs mt-1 font-mono">{bot.aiRecommendation}</p>
                   </div>
+
+                  {/* Neo Premium Upgrade Banner */}
+                  {bot.id === '1' && !isPremium && (
+                    <div className="bg-gradient-to-r from-purple-500/20 to-yellow-500/20 border border-purple-500/50 rounded p-3 mx-4 space-y-2">
+                      <p className="text-purple-400 text-xs font-bold">💎 UNLOCK VOLATILE MODE</p>
+                      <p className="text-purple-300 text-xs">Increase APY from 58% to 246% | Pay 1 WLD permanent</p>
+                      <a href="/subscriptions" className="inline-block text-yellow-400 text-xs font-bold hover:text-yellow-300 transition-colors">
+                        → UPGRADE NOW
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Neo Premium Active Badge */}
+                  {bot.id === '1' && isPremium && (
+                    <div className="bg-yellow-500/15 border border-yellow-500/50 rounded p-2 mx-4">
+                      <p className="text-yellow-400 text-xs font-bold">✨ VOLATILE MODE ACTIVE</p>
+                      <p className="text-yellow-400 text-xs mt-1">Premium subscriber • Permanent access</p>
+                    </div>
+                  )}
 
                   {/* Expanded Info */}
                   {isSelected && (

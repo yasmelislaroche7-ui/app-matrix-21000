@@ -163,6 +163,19 @@ export const tradingBots = pgTable("trading_bots", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+// User subscriptions for premium features
+export const userSubscriptions = pgTable("user_subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull().unique(),
+  subscriptionType: varchar("subscription_type", { length: 20 }).notNull().default('free'), // 'free', 'premium'
+  botUpgrades: text("bot_upgrades").array().default(sql`ARRAY[]::text[]`), // Array of bot IDs with upgrades: ['1:volatile', '2:aggressive']
+  totalWldPaid: numeric("total_wld_paid", { precision: 20, scale: 8 }).notNull().default('0'),
+  isPermanent: boolean("is_permanent").notNull().default(false), // True if paid 1 WLD permanently
+  transactionHash: varchar("transaction_hash"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   id: true,
@@ -218,6 +231,12 @@ export const insertTradingBotSchema = createInsertSchema(tradingBots).omit({
   updatedAt: true,
 });
 
+export const insertUserSubscriptionSchema = createInsertSchema(userSubscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
@@ -248,3 +267,6 @@ export type TransactionRecord = typeof transactionRecords.$inferSelect;
 
 export type InsertTradingBot = z.infer<typeof insertTradingBotSchema>;
 export type TradingBot = typeof tradingBots.$inferSelect;
+
+export type InsertUserSubscription = z.infer<typeof insertUserSubscriptionSchema>;
+export type UserSubscription = typeof userSubscriptions.$inferSelect;
