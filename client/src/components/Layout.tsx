@@ -189,7 +189,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
               <span>[●] ONLINE</span>
             </div>
-            <div className="text-green-500 font-bold">⚡ ACTIVO</div>
+            <div className="flex flex-col items-end gap-1">
+              <div className="text-green-500 font-bold">⚡ ACTIVO</div>
+              <div className="text-green-500 font-bold">● OPERATIVO</div>
+            </div>
           </div>
         </div>
       </nav>
@@ -220,7 +223,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Sidebar footer info */}
         <div className="absolute bottom-4 left-3 right-3 text-xs text-green-700 border-t border-green-500/20 pt-3">
           <p className="text-xs text-green-600">{'>'}  SISTEMA</p>
-          <p className="text-xs text-green-500 font-bold">🟢 OPERATIVO</p>
           <p className="text-xs text-green-700 mt-1 font-mono">[v3.0]</p>
         </div>
       </aside>
