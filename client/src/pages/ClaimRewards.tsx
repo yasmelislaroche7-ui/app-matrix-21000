@@ -86,6 +86,53 @@ const ClaimRewards: React.FC = () => {
         <p className="text-xs text-yellow-700 mt-2">{'>'}  Comisión: 2% (50% Dueño | 45% Admin | 5% Centinela)</p>
       </div>
 
+      {/* ACTION BUTTONS - CLAIM REWARDS */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Bots 1,2,3 Claim */}
+        <Card className="bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border-2 border-cyan-500/60 rounded-sm p-4 backdrop-blur-md shadow-lg shadow-cyan-500/30">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-cyan-500 font-bold">⚡ NEO • TRINITY • MORPHEO</p>
+                <p className="text-lg font-bold text-cyan-300 mt-1">{totalBots123.toFixed(4)} ETH</p>
+                <p className="text-xs text-cyan-600">Neto: {netBots123.toFixed(4)} ETH</p>
+              </div>
+              <div className="text-3xl">💰</div>
+            </div>
+            <Button
+              onClick={handleClaimBots123}
+              disabled={isLoading || claimedBots123}
+              className="w-full bg-cyan-600/90 text-black hover:bg-cyan-500 disabled:opacity-50 border-0 text-xs font-bold h-10 rounded backdrop-blur-md shadow-lg"
+              data-testid="button-claim-bots-123-top"
+            >
+              {claimedBots123 ? '✓ RECLAMADAS' : isLoading ? '⏳ PROCESANDO...' : '📥 RECLAMAR AHORA'}
+            </Button>
+          </div>
+        </Card>
+
+        {/* Centinela Claim */}
+        <Card className="bg-gradient-to-br from-purple-500/20 to-purple-500/10 border-2 border-purple-500/60 rounded-sm p-4 backdrop-blur-md shadow-lg shadow-purple-500/30">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-purple-500 font-bold">🛡️ CENTINELA</p>
+                <p className="text-lg font-bold text-purple-300 mt-1">{totalBot4.toFixed(4)} ETH</p>
+                <p className="text-xs text-purple-600">Neto: {netBot4.toFixed(4)} ETH</p>
+              </div>
+              <div className="text-3xl">🎁</div>
+            </div>
+            <Button
+              onClick={handleClaimBot4}
+              disabled={isLoading || claimedBot4}
+              className="w-full bg-purple-600/90 text-black hover:bg-purple-500 disabled:opacity-50 border-0 text-xs font-bold h-10 rounded backdrop-blur-md shadow-lg"
+              data-testid="button-claim-bot-4-top"
+            >
+              {claimedBot4 ? '✓ RECLAMADA' : isLoading ? '⏳ PROCESANDO...' : '📥 RECLAMAR AHORA'}
+            </Button>
+          </div>
+        </Card>
+      </div>
+
       {/* Centinela Distribution Explanation */}
       <Card className="bg-purple-500/10 border-purple-500/50 border rounded-sm p-4 backdrop-blur-md">
         <h2 className="text-xs font-bold text-purple-400 mb-2">{'>'}  🛡️ BOT CENTINELA - GENERADOR DE RECOMPENSAS COMUNITARIAS</h2>
@@ -137,24 +184,6 @@ const ClaimRewards: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Button
-              onClick={handleClaimBots123}
-              disabled={isLoading || claimedBots123}
-              className="w-full bg-yellow-600/80 text-black hover:bg-yellow-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-yellow-500/30"
-              data-testid="button-claim-bots-123"
-            >
-              {claimedBots123 ? '✓ BOTS 1,2,3 RECLAMADAS' : isLoading ? '⏳ PROCESANDO...' : '🏆 RECLAMAR BOTS 1,2,3'}
-            </Button>
-            <Button
-              onClick={handleClaimBot4}
-              disabled={isLoading || claimedBot4}
-              className="w-full bg-purple-600/80 text-black hover:bg-purple-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-purple-500/30"
-              data-testid="button-claim-bot-4"
-            >
-              {claimedBot4 ? '✓ CENTINELA RECLAMADA' : isLoading ? '⏳ PROCESANDO...' : '🛡️ RECLAMAR CENTINELA'}
-            </Button>
-          </div>
         </div>
       </Card>
 
