@@ -76,16 +76,16 @@ const TradingBots: React.FC = () => {
             botName: 'Neo',
             pair: 'ETH/USDC',
             isActive: true,
-            aiStrategy: 'Dynamic Range',
-            strategyDescription: isPremium ? 'Estrategia volátil de alto rendimiento' : 'Rango seguro basado en volatilidad baja',
-            profitLoss: '2450.75',
-            totalTrades: 156,
-            winRate: '78.5',
-            apy: isPremium ? '245.8' : '58.3',
+            aiStrategy: isPremium ? 'Multi-Leg Options + Delta Hedging' : 'Conservative Range Trading',
+            strategyDescription: isPremium ? 'Rebalancing dinámico cada 15min • Arbitraje de volatilidad • Análisis de mercado IA' : 'Rango seguro • Bajo riesgo • Para principiantes',
+            profitLoss: isPremium ? '8920.50' : '2450.75',
+            totalTrades: isPremium ? 412 : 156,
+            winRate: isPremium ? '85.2' : '78.5',
+            apy: isPremium ? '382.4' : '58.3',
             allocatedAmount: '15',
-            currentValue: '17450.75',
-            rebalanceFrequency: 'hourly',
-            aiRecommendation: isPremium ? 'Volatilidad ALTA - ejecutar estrategia agresiva' : 'Reduce rango 2% - volatilidad bajando',
+            currentValue: isPremium ? '57920.50' : '17450.75',
+            rebalanceFrequency: isPremium ? '15min' : 'hourly',
+            aiRecommendation: isPremium ? 'Volatilidad EXTREMA - Señal COMPRA en opciones OTM' : 'Reduce rango 2% - volatilidad bajando',
             riskMode: isPremium ? 'volatile' : 'safe',
           },
           {
@@ -391,20 +391,39 @@ const TradingBots: React.FC = () => {
 
                   {/* Neo Premium Upgrade Banner */}
                   {bot.id === '1' && !isPremium && (
-                    <div className="bg-gradient-to-r from-purple-500/20 to-yellow-500/20 border border-purple-500/50 rounded p-3 mx-4 space-y-2">
-                      <p className="text-purple-400 text-xs font-bold">💎 UNLOCK VOLATILE MODE</p>
-                      <p className="text-purple-300 text-xs">Increase APY from 58% to 246% | Pay 1 WLD permanent</p>
-                      <a href="/subscriptions" className="inline-block text-yellow-400 text-xs font-bold hover:text-yellow-300 transition-colors">
-                        → UPGRADE NOW
+                    <div className="bg-gradient-to-r from-purple-500/25 to-yellow-500/25 border border-purple-500/60 rounded p-3 mx-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1">
+                          <p className="text-purple-300 text-xs font-bold">💎 UNLOCK: NEO VOLATIL - 300-500% APY</p>
+                          <p className="text-purple-400 text-xs mt-1">📊 Actual: 58% → 382% (+556% improvement)</p>
+                          <p className="text-yellow-300 text-xs mt-1 font-mono">{'>'}  Multi-Leg Options • Real-time AI Rebalancing • Volatility Arbitrage</p>
+                        </div>
+                      </div>
+                      <div className="bg-black/40 rounded p-2 mt-2 text-xs space-y-1">
+                        <p className="text-green-400 font-bold">📈 Ejemplo: $1,000 = $4,000-$6,000 en 1 año</p>
+                        <p className="text-green-400 text-xs">Comisión: 1 WLD (pago único permanente)</p>
+                      </div>
+                      <a href="/subscriptions" className="inline-block text-yellow-300 text-xs font-bold hover:text-yellow-200 transition-colors mt-2 px-2 py-1 bg-yellow-600/40 rounded">
+                        🔓 COMPRAR ACCESO VOLATIL (1 WLD)
                       </a>
                     </div>
                   )}
 
                   {/* Neo Premium Active Badge */}
                   {bot.id === '1' && isPremium && (
-                    <div className="bg-yellow-500/15 border border-yellow-500/50 rounded p-2 mx-4">
-                      <p className="text-yellow-400 text-xs font-bold">✨ VOLATILE MODE ACTIVE</p>
-                      <p className="text-yellow-400 text-xs mt-1">Premium subscriber • Permanent access</p>
+                    <div className="bg-gradient-to-r from-yellow-500/20 to-green-500/20 border border-yellow-500/60 rounded p-3 mx-4 space-y-2">
+                      <p className="text-yellow-300 text-xs font-bold">✨ NEO VOLATIL ACTIVO</p>
+                      <div className="grid grid-cols-2 gap-2 text-xs mt-2">
+                        <div className="bg-black/30 p-1.5 rounded">
+                          <p className="text-yellow-400 text-[9px]">ESTRATEGIA</p>
+                          <p className="text-yellow-300 font-bold text-xs">Multi-Leg Options</p>
+                        </div>
+                        <div className="bg-black/30 p-1.5 rounded">
+                          <p className="text-yellow-400 text-[9px]">REBALANCE</p>
+                          <p className="text-yellow-300 font-bold text-xs">Cada 15 minutos</p>
+                        </div>
+                      </div>
+                      <p className="text-yellow-400 text-xs mt-2 italic">🎉 Suscripción permanente • Acceso vitalicio</p>
                     </div>
                   )}
 

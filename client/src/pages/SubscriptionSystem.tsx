@@ -108,21 +108,42 @@ const SubscriptionSystem: React.FC = () => {
           
           <div className="space-y-2 text-xs">
             <div className={`p-2 rounded ${isPremium ? 'bg-yellow-500/10' : 'bg-yellow-500/5'}`}>
-              <p className={isPremium ? 'text-yellow-500' : 'text-yellow-600'}>⚡ BOT 1: NEO</p>
-              <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>Volatile Mode (Unlock)</p>
-              <div className="mt-1 space-y-1 text-xs">
-                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• High volatility trading</p>
-                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• Aggressive 150-280% APY</p>
-                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• Higher risk, higher rewards</p>
-                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• Advanced traders only</p>
+              <p className={isPremium ? 'text-yellow-500' : 'text-yellow-600'}>⚡ BOT 1: NEO VOLATILE</p>
+              <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>Premium Unlock Strategy</p>
+              <div className="mt-2 space-y-1 text-xs">
+                <p className={isPremium ? 'text-yellow-300 font-mono text-[10px]' : 'text-yellow-600'}>{'>'}  STRATEGY: Multi-Leg Options + Dynamic Rebalancing</p>
+                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• Aggressive position rebalancing every 15 minutes</p>
+                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• Advanced delta hedging with options overlay</p>
+                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• Volatility arbitrage exploitation</p>
+                <p className={isPremium ? 'text-yellow-400' : 'text-yellow-600'}>• AI-driven market sentiment analysis</p>
               </div>
             </div>
 
-            <div className="border-t border-yellow-500/20 pt-3">
-              <p className={`font-bold text-xs ${isPremium ? 'text-yellow-500' : 'text-yellow-600'}`}>📈 EXPECTED APY</p>
-              <p className={`font-bold text-lg ${isPremium ? 'text-yellow-400' : 'text-yellow-600'}`}>150-280%</p>
-              <p className={`text-xs mt-1 ${isPremium ? 'text-yellow-400' : 'text-yellow-600'}`}>Aggressive strategy</p>
+            <div className={`border-t border-yellow-500/20 pt-3 space-y-2 ${isPremium ? 'bg-yellow-500/10' : 'bg-yellow-500/5'} p-2 rounded`}>
+              <p className={`font-bold text-xs ${isPremium ? 'text-yellow-500' : 'text-yellow-600'}`}>📈 EXTREME APY POTENTIAL</p>
+              <p className={`font-bold text-xl ${isPremium ? 'text-yellow-300 animate-pulse' : 'text-yellow-600'}`}>300-500%</p>
+              <p className={`text-xs mt-1 ${isPremium ? 'text-yellow-400' : 'text-yellow-600'}`}>Professional volatility strategy • High risk/high reward</p>
             </div>
+
+            {isPremium && (
+              <div className="bg-green-500/15 border border-green-500/40 rounded p-2 space-y-1">
+                <p className="text-green-400 font-bold text-xs">💹 EXAMPLE: $1,000 Investment</p>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <p className="text-green-600">Year 1</p>
+                    <p className="text-green-400 font-bold">$4,000-$6,000</p>
+                  </div>
+                  <div>
+                    <p className="text-green-600">Year 2</p>
+                    <p className="text-green-400 font-bold">$16,000-$36,000</p>
+                  </div>
+                  <div>
+                    <p className="text-green-600">Month</p>
+                    <p className="text-green-400 font-bold">$250-$416</p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {!isPremium && (
@@ -149,23 +170,23 @@ const SubscriptionSystem: React.FC = () => {
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="bg-purple-500/10 p-2 rounded text-xs space-y-1">
-            <p className="text-purple-400 font-bold">💰 3-5x MORE REWARDS</p>
-            <p className="text-purple-600">Volatile mode generates 150-280% APY vs 45-65% Safe mode</p>
+            <p className="text-purple-400 font-bold">💰 5-10x PROFIT INCREASE</p>
+            <p className="text-purple-600">300-500% APY vs 45-65% = 6x your money in just 1 year!</p>
           </div>
 
           <div className="bg-purple-500/10 p-2 rounded text-xs space-y-1">
             <p className="text-purple-400 font-bold">♾️ PERMANENT ACCESS</p>
-            <p className="text-purple-600">One-time 1 WLD payment = lifetime access to volatile mode</p>
+            <p className="text-purple-600">Pay once 1 WLD = lifetime access to ultra-aggressive mode</p>
           </div>
 
           <div className="bg-purple-500/10 p-2 rounded text-xs space-y-1">
-            <p className="text-purple-400 font-bold">📊 HIGHER PROFITS</p>
-            <p className="text-purple-600">More rewards for Centinela fund = better distributions</p>
+            <p className="text-purple-400 font-bold">📊 CENTINELA BOOST</p>
+            <p className="text-purple-600">Higher profits = More rewards distributed to entire community</p>
           </div>
 
           <div className="bg-purple-500/10 p-2 rounded text-xs space-y-1">
-            <p className="text-purple-400 font-bold">🎯 EXPERT STRATEGIES</p>
-            <p className="text-purple-600">Advanced AI algorithms for market volatility</p>
+            <p className="text-purple-400 font-bold">🔥 AI POWERED</p>
+            <p className="text-purple-600">24/7 AI rebalancing • Real-time market analysis • Options trading</p>
           </div>
         </div>
       </Card>
