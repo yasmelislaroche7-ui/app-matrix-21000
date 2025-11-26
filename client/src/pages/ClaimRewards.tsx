@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 
 const ClaimRewards: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [claimedAll, setClaimedAll] = useState(false);
+  const [claimedBots123, setClaimedBots123] = useState(false);
+  const [claimedBot4, setClaimedBot4] = useState(false);
 
   const pendingRewards = [
     { id: '1', bot: 'Neo', amount: '2.45', percentage: 85, emoji: '⚡', color: 'cyan' },
@@ -15,9 +16,20 @@ const ClaimRewards: React.FC = () => {
     { id: '4', bot: 'Centinela (Distribución)', amount: '1.75', percentage: 95, emoji: '🛡️', color: 'purple' },
   ];
 
-  const totalRewards = pendingRewards.reduce((sum, r) => sum + parseFloat(r.amount), 0);
-  const claimCommission = totalRewards * 0.02; // 2% comisión
-  const netRewards = totalRewards - claimCommission;
+  const bots123Rewards = pendingRewards.filter(r => r.id !== '4');
+  const bot4Rewards = pendingRewards.find(r => r.id === '4');
+
+  const totalBots123 = bots123Rewards.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+  const commissionBots123 = totalBots123 * 0.02;
+  const netBots123 = totalBots123 - commissionBots123;
+
+  const totalBot4 = bot4Rewards ? parseFloat(bot4Rewards.amount) : 0;
+  const commissionBot4 = totalBot4 * 0.02;
+  const netBot4 = totalBot4 - commissionBot4;
+
+  const totalRewards = totalBots123 + totalBot4;
+  const claimCommission = commissionBots123 + commissionBot4;
+  const netRewards = netBots123 + netBot4;
 
   const commissionDistribution = {
     owner: claimCommission * 0.5,
@@ -25,29 +37,30 @@ const ClaimRewards: React.FC = () => {
     centinela: claimCommission * 0.05,
   };
 
-  const handleClaimAll = async () => {
+  const handleClaimBots123 = async () => {
     setIsLoading(true);
     try {
-      await new Promise(r => setTimeout(r, 2000));
-      alert(`✓ Recompensas Reclamadas:\n\n💰 Total Bruto: ${totalRewards.toFixed(4)} ETH\n🔴 Comisión (2%): ${claimCommission.toFixed(4)} ETH\n✅ Neto Recibido: ${netRewards.toFixed(4)} ETH\n\n📊 Distribución Comisión:\n👤 Dueño (50%): ${commissionDistribution.owner.toFixed(4)} ETH\n🏆 Admin Recompensa (45%): ${commissionDistribution.rewardAdmin.toFixed(4)} ETH\n🛡️ Centinela (5%): ${commissionDistribution.centinela.toFixed(4)} ETH`);
-      setClaimedAll(true);
+      await new Promise(r => setTimeout(r, 1500));
+      const commDist123 = {
+        owner: commissionBots123 * 0.5,
+        admin: commissionBots123 * 0.45,
+        centinela: commissionBots123 * 0.05,
+      };
+      alert(`✓ Recompensas Bots 1,2,3 Reclamadas:\n\n⚡ Neo: 2.45 ETH\n💰 Trinity: 1.82 ETH\n🌊 Morpheo: 0.95 ETH\n\n💰 Total Bruto: ${totalBots123.toFixed(4)} ETH\n🔴 Comisión (2%): ${commissionBots123.toFixed(4)} ETH\n✅ Neto Recibido: ${netBots123.toFixed(4)} ETH`);
+      setClaimedBots123(true);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleClaimSingle = async (botId: string) => {
+  const handleClaimBot4 = async () => {
+    setIsLoading(true);
     try {
-      await new Promise(r => setTimeout(r, 1000));
-      const reward = pendingRewards.find(r => r.id === botId);
-      if (reward) {
-        const amount = parseFloat(reward.amount);
-        const commission = amount * 0.02;
-        const net = amount - commission;
-        alert(`✓ Recompensa Reclamada:\n\n💰 Bruto: ${amount.toFixed(4)} ETH\n🔴 Comisión (2%): ${commission.toFixed(4)} ETH\n✅ Neto: ${net.toFixed(4)} ETH`);
-      }
-    } catch (e) {
-      console.error(e);
+      await new Promise(r => setTimeout(r, 1500));
+      alert(`✓ Recompensas Centinela Reclamadas:\n\n🛡️ Centinela: ${totalBot4.toFixed(4)} ETH\n🔴 Comisión (2%): ${commissionBot4.toFixed(4)} ETH\n✅ Neto Recibido: ${netBot4.toFixed(4)} ETH\n\n📊 Distribución Comisión:\n👤 Dueño (50%): ${(commissionBot4 * 0.5).toFixed(4)} ETH\n🏆 Admin (45%): ${(commissionBot4 * 0.45).toFixed(4)} ETH\n🛡️ Centinela (5%): ${(commissionBot4 * 0.05).toFixed(4)} ETH`);
+      setClaimedBot4(true);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -124,85 +137,110 @@ const ClaimRewards: React.FC = () => {
             </div>
           </div>
 
-          <Button
-            onClick={handleClaimAll}
-            disabled={isLoading || claimedAll}
-            className="w-full bg-yellow-600/80 text-black hover:bg-yellow-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-yellow-500/30"
-            data-testid="button-claim-all"
-          >
-            {claimedAll ? '✓ RECLAMADAS' : isLoading ? '⏳ PROCESANDO...' : '🏆 RECLAMAR TODAS'}
-          </Button>
+          <div className="space-y-2">
+            <Button
+              onClick={handleClaimBots123}
+              disabled={isLoading || claimedBots123}
+              className="w-full bg-yellow-600/80 text-black hover:bg-yellow-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-yellow-500/30"
+              data-testid="button-claim-bots-123"
+            >
+              {claimedBots123 ? '✓ BOTS 1,2,3 RECLAMADAS' : isLoading ? '⏳ PROCESANDO...' : '🏆 RECLAMAR BOTS 1,2,3'}
+            </Button>
+            <Button
+              onClick={handleClaimBot4}
+              disabled={isLoading || claimedBot4}
+              className="w-full bg-purple-600/80 text-black hover:bg-purple-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-purple-500/30"
+              data-testid="button-claim-bot-4"
+            >
+              {claimedBot4 ? '✓ CENTINELA RECLAMADA' : isLoading ? '⏳ PROCESANDO...' : '🛡️ RECLAMAR CENTINELA'}
+            </Button>
+          </div>
         </div>
       </Card>
 
-      {/* Individual Bot Rewards */}
-      <div>
-        <h2 className="text-xs font-bold text-yellow-500 mb-3">{'>'}  RECOMPENSAS POR BOT / FUENTE</h2>
+      {/* Combined Bots 1,2,3 Rewards */}
+      <Card className="bg-gradient-to-b from-cyan-500/10 to-blue-500/10 border border-cyan-500/40 rounded-sm p-4 backdrop-blur-md space-y-3">
+        <h2 className="text-xs font-bold text-cyan-400">{'>'}  BOTS TRADING (NEO • TRINITY • MORPHEO)</h2>
+        
         <div className="space-y-2">
-          {pendingRewards.map((reward) => {
+          {bots123Rewards.map((reward) => {
             const colors = colorMap[reward.color as keyof typeof colorMap];
             const amount = parseFloat(reward.amount);
-            const commission = amount * 0.02;
-            const net = amount - commission;
-            const rewardType = reward.id === '4' ? '(De Comisiones del Sistema)' : '(De Spreads y Fees)';
-            
             return (
-              <Card
-                key={reward.id}
-                className={`bg-black/20 ${colors.border} border rounded-sm p-3 backdrop-blur-md`}
-                data-testid={`card-reward-${reward.id}`}
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">{reward.emoji}</span>
-                      <div>
-                        <p className="text-xs font-bold text-green-400">{reward.bot}</p>
-                        <p className="text-xs text-green-600">{rewardType}</p>
-                      </div>
-                    </div>
-                    <Badge className={`${colors.bg} ${colors.text} border-0 text-xs`}>
-                      {reward.percentage}%
-                    </Badge>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="h-1 bg-green-900/30 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-yellow-500 to-orange-400"
-                      style={{ width: `${reward.percentage}%` }}
-                    />
-                  </div>
-
-                  {/* Reward Breakdown */}
-                  <div className="bg-black/30 rounded p-2 space-y-1 text-xs text-yellow-600">
-                    <div className="flex justify-between">
-                      <span>Bruto:</span>
-                      <span className="text-yellow-400 font-bold">{amount.toFixed(4)} ETH</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Comisión (2%):</span>
-                      <span className="text-red-400">{commission.toFixed(4)} ETH</span>
-                    </div>
-                    <div className="flex justify-between font-bold">
-                      <span>Neto:</span>
-                      <span className="text-yellow-400">{net.toFixed(4)} ETH</span>
-                    </div>
-                  </div>
-
-                  <Button
-                    onClick={() => handleClaimSingle(reward.id)}
-                    className={`w-full ${colors.button} text-black hover:opacity-90 border-0 text-xs py-1 h-7 font-bold rounded backdrop-blur-md`}
-                    data-testid={`button-claim-${reward.id}`}
-                  >
-                    📥 RECLAMAR {net.toFixed(3)} ETH
-                  </Button>
+              <div key={reward.id} className="flex items-center justify-between bg-black/20 p-2 rounded text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">{reward.emoji}</span>
+                  <span className="text-cyan-400 font-bold">{reward.bot}</span>
                 </div>
-              </Card>
+                <span className="text-yellow-400 font-bold">{amount.toFixed(3)} ETH</span>
+              </div>
             );
           })}
         </div>
-      </div>
+
+        <div className="border-t border-cyan-500/30 pt-3 bg-black/30 rounded p-2 space-y-1 text-xs text-cyan-600">
+          <div className="flex justify-between">
+            <span>💰 Total Bruto:</span>
+            <span className="text-cyan-400 font-bold">{totalBots123.toFixed(4)} ETH</span>
+          </div>
+          <div className="flex justify-between">
+            <span>🔴 Comisión (2%):</span>
+            <span className="text-red-400">{commissionBots123.toFixed(4)} ETH</span>
+          </div>
+          <div className="flex justify-between font-bold">
+            <span className="text-cyan-500">✅ NETO:</span>
+            <span className="text-cyan-400">{netBots123.toFixed(4)} ETH</span>
+          </div>
+        </div>
+
+        <Button
+          onClick={handleClaimBots123}
+          disabled={isLoading || claimedBots123}
+          className="w-full bg-cyan-600/80 text-black hover:bg-cyan-600 disabled:opacity-50 border-0 text-xs font-bold h-8 rounded backdrop-blur-md"
+          data-testid="button-claim-bots-123-details"
+        >
+          {claimedBots123 ? '✓ RECLAMADAS' : isLoading ? '⏳ PROCESANDO...' : '📥 RECLAMAR'}
+        </Button>
+      </Card>
+
+      {/* Bot 4 Centinela Rewards */}
+      {bot4Rewards && (
+        <Card className="bg-gradient-to-b from-purple-500/10 to-purple-500/5 border border-purple-500/40 rounded-sm p-4 backdrop-blur-md space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold text-purple-400">{'>'}  FONDO CENTINELA (Recompensas Comunitarias)</h2>
+            <span className="text-lg">🛡️</span>
+          </div>
+          
+          <div className="bg-black/30 rounded p-2 text-xs">
+            <p className="text-purple-400 font-bold mb-1">Generador de Ingresos Comunitarios</p>
+            <p className="text-purple-600 text-xs">Recompensas distribuidas desde comisiones del sistema</p>
+          </div>
+
+          <div className="bg-black/30 rounded p-2 space-y-1 text-xs text-purple-600">
+            <div className="flex justify-between">
+              <span>💰 Total Bruto:</span>
+              <span className="text-purple-400 font-bold">{totalBot4.toFixed(4)} ETH</span>
+            </div>
+            <div className="flex justify-between">
+              <span>🔴 Comisión (2%):</span>
+              <span className="text-red-400">{commissionBot4.toFixed(4)} ETH</span>
+            </div>
+            <div className="flex justify-between font-bold">
+              <span className="text-purple-400">✅ NETO:</span>
+              <span className="text-purple-400">{netBot4.toFixed(4)} ETH</span>
+            </div>
+          </div>
+
+          <Button
+            onClick={handleClaimBot4}
+            disabled={isLoading || claimedBot4}
+            className="w-full bg-purple-600/80 text-black hover:bg-purple-600 disabled:opacity-50 border-0 text-xs font-bold h-8 rounded backdrop-blur-md"
+            data-testid="button-claim-bot-4-details"
+          >
+            {claimedBot4 ? '✓ RECLAMADA' : isLoading ? '⏳ PROCESANDO...' : '📥 RECLAMAR'}
+          </Button>
+        </Card>
+      )}
 
       {/* Transparency Section */}
       <Card className="bg-blue-500/10 border-blue-500/50 border rounded-sm p-4 backdrop-blur-md">
