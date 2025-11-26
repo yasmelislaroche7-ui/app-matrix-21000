@@ -66,7 +66,7 @@ const FundsManagement: React.FC = () => {
   const depositToDistribute = depositAmount ? parseFloat(depositAmount) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative z-10">
       {/* Exit Button */}
       <Link href="/bots">
         <Button className="bg-red-600 hover:bg-red-700 text-white border-0 text-xs font-bold h-8 rounded px-3" data-testid="button-exit">
@@ -78,10 +78,10 @@ const FundsManagement: React.FC = () => {
       <div className="flex gap-2">
         <Button
           onClick={() => setMode('deposit')}
-          className={`flex-1 border text-xs font-bold h-9 rounded ${
+          className={`flex-1 border text-xs font-bold h-9 rounded backdrop-blur-md transition-all ${
             mode === 'deposit'
-              ? 'bg-green-600 text-black border-green-500'
-              : 'bg-black text-green-400 border-green-500/30'
+              ? 'bg-green-600/80 text-black border-green-500 shadow-lg shadow-green-500/30'
+              : 'bg-black/20 text-green-400 border-green-500/50 hover:bg-black/30'
           }`}
           data-testid="button-mode-deposit"
         >
@@ -89,10 +89,10 @@ const FundsManagement: React.FC = () => {
         </Button>
         <Button
           onClick={() => setMode('withdraw')}
-          className={`flex-1 border text-xs font-bold h-9 rounded ${
+          className={`flex-1 border text-xs font-bold h-9 rounded backdrop-blur-md transition-all ${
             mode === 'withdraw'
-              ? 'bg-red-600 text-black border-red-500'
-              : 'bg-black text-red-400 border-red-500/30'
+              ? 'bg-red-600/80 text-black border-red-500 shadow-lg shadow-red-500/30'
+              : 'bg-black/20 text-red-400 border-red-500/50 hover:bg-black/30'
           }`}
           data-testid="button-mode-withdraw"
         >
@@ -110,7 +110,7 @@ const FundsManagement: React.FC = () => {
           </div>
 
           {/* Distribution Plan */}
-          <Card className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/40 rounded-sm p-4">
+          <Card className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/50 rounded-sm p-4 backdrop-blur-md">
             <h2 className="text-xs font-bold text-green-500 mb-3">{'>'}  DISTRIBUCIÓN AUTOMÁTICA</h2>
             <div className="space-y-2">
               {bots.map((bot) => {
@@ -133,32 +133,32 @@ const FundsManagement: React.FC = () => {
           </Card>
 
           {/* Amount Input */}
-          <Card className="bg-green-500/10 border-green-500/30 border rounded-sm p-4">
+          <Card className="bg-green-500/10 border-green-500/50 border rounded-sm p-4 backdrop-blur-md">
             <p className="text-xs font-bold text-green-500 mb-2">{'>'}  MONTO TOTAL A DEPOSITAR (ETH)</p>
             <input
               type="number"
               value={depositAmount}
               onChange={(e) => setDepositAmount(e.target.value)}
               placeholder="0.0"
-              className="w-full bg-black/50 border border-green-500/30 rounded px-3 py-2 text-xs text-green-400 placeholder-green-700 focus:outline-none focus:border-green-500"
+              className="w-full bg-black/20 border border-green-500/50 rounded px-3 py-2 text-xs text-green-400 placeholder-green-700 focus:outline-none focus:border-green-500 backdrop-blur-md"
               data-testid="input-deposit-amount"
             />
             <div className="mt-3 flex gap-2">
               <Button
                 onClick={() => setDepositAmount('1.0')}
-                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded"
+                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded backdrop-blur-md"
               >
                 1.0 ETH
               </Button>
               <Button
                 onClick={() => setDepositAmount('5.0')}
-                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded"
+                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded backdrop-blur-md"
               >
                 5.0 ETH
               </Button>
               <Button
                 onClick={() => setDepositAmount('10.0')}
-                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded"
+                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded backdrop-blur-md"
               >
                 10.0 ETH
               </Button>
@@ -169,7 +169,7 @@ const FundsManagement: React.FC = () => {
           <Button
             onClick={handleDeposit}
             disabled={!depositAmount || isLoading}
-            className="w-full bg-green-600/80 text-black hover:opacity-80 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded"
+            className="w-full bg-green-600/80 text-black hover:bg-green-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-green-500/30"
             data-testid="button-confirm-deposit"
           >
             {isLoading ? '⏳ PROCESANDO...' : `💵 DEPOSITAR ${depositAmount || '0'} ETH`}
@@ -187,7 +187,7 @@ const FundsManagement: React.FC = () => {
           </div>
 
           {/* Balances Summary */}
-          <Card className="bg-black border border-red-500/30 rounded-sm p-4">
+          <Card className="bg-black/20 border border-red-500/50 rounded-sm p-4 backdrop-blur-md">
             <h2 className="text-xs font-bold text-red-500 mb-3">{'>'}  BALANCE POR BOT</h2>
             <div className="space-y-2">
               {bots.map((bot) => {
@@ -203,7 +203,7 @@ const FundsManagement: React.FC = () => {
                 );
               })}
             </div>
-            <div className="border-t border-red-500/20 mt-3 pt-3">
+            <div className="border-t border-red-500/50 mt-3 pt-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-red-500 font-bold">TOTAL DISPONIBLE</span>
                 <span className="text-red-400 font-bold text-sm">{totalBalance.toFixed(2)} ETH</span>
@@ -212,7 +212,7 @@ const FundsManagement: React.FC = () => {
           </Card>
 
           {/* Percentage Slider */}
-          <Card className="bg-red-500/10 border-red-500/30 border rounded-sm p-4">
+          <Card className="bg-red-500/10 border-red-500/50 border rounded-sm p-4 backdrop-blur-md">
             <p className="text-xs font-bold text-red-500 mb-3">{'>'}  PORCENTAJE A RETIRAR</p>
             <Slider
               value={withdrawPercentage}
@@ -237,19 +237,19 @@ const FundsManagement: React.FC = () => {
           <div className="grid grid-cols-3 gap-2">
             <Button
               onClick={() => setWithdrawPercentage([25])}
-              className="bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded font-bold"
+              className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
             >
               25%
             </Button>
             <Button
               onClick={() => setWithdrawPercentage([50])}
-              className="bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded font-bold"
+              className="bg-green-500/20 text-green-400 hover:bg-green-500/40 border border-green-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
             >
               50%
             </Button>
             <Button
               onClick={() => setWithdrawPercentage([100])}
-              className="bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30 text-xs py-1 h-7 rounded font-bold"
+              className="bg-red-500/20 text-red-400 hover:bg-red-500/40 border border-red-500/50 text-xs py-1 h-7 rounded font-bold backdrop-blur-md"
             >
               100%
             </Button>
@@ -259,7 +259,7 @@ const FundsManagement: React.FC = () => {
           <Button
             onClick={handleWithdraw}
             disabled={isLoading}
-            className="w-full bg-red-600/80 text-black hover:opacity-80 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded"
+            className="w-full bg-red-600/80 text-black hover:bg-red-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-red-500/30"
             data-testid="button-confirm-withdraw"
           >
             {isLoading ? '⏳ PROCESANDO...' : `💸 RETIRAR ${((totalBalance * withdrawPercentage[0]) / 100).toFixed(4)} ETH`}
@@ -270,7 +270,7 @@ const FundsManagement: React.FC = () => {
       {/* History */}
       <div>
         <h2 className="text-xs font-bold text-yellow-500 mb-3">{'>'}  HISTORIAL</h2>
-        <Card className="bg-black border border-yellow-500/20 rounded-sm p-3">
+        <Card className="bg-black/20 border border-yellow-500/50 rounded-sm p-3 backdrop-blur-md">
           <div className="space-y-2 text-xs text-yellow-600">
             <p>🔹 28 Nov 2025 - 2.0 ETH depositados (distribuidos)</p>
             <p>🔹 25 Nov 2025 - 5.0 ETH retirados de todos</p>

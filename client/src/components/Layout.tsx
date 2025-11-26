@@ -22,7 +22,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Matrix background with digital rain and city code */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         {/* City Matrix Background */}
-        <div className="absolute inset-0 opacity-5">
+        <div className="absolute inset-0 opacity-20">
           <svg className="w-full h-full" viewBox="0 0 1400 800">
             <defs>
               <pattern id="cityPattern" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
@@ -63,7 +63,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Digital Rain - Multiple layers */}
-        <svg className="absolute inset-0 w-full h-full opacity-15">
+        <svg className="absolute inset-0 w-full h-full opacity-40">
           <defs>
             <style>{`
               @keyframes rain1 { 
@@ -143,7 +143,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </svg>
 
         {/* Code strings floating (city matrix effect) */}
-        <div className="absolute inset-0 overflow-hidden opacity-10">
+        <div className="absolute inset-0 overflow-hidden opacity-30">
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
@@ -173,7 +173,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Top Navigation Bar */}
-      <nav className="fixed top-0 inset-x-0 bg-black/95 border-b border-green-500/30 z-40 backdrop-blur-md">
+      <nav className="fixed top-0 inset-x-0 bg-black/40 border-b border-green-500/50 z-40 backdrop-blur-lg">
         <div className="max-w-full px-4 py-3 flex items-center justify-between">
           <Link href="/bots" className="flex items-center gap-2 hover:scale-105 transition-transform">
             <span className="text-xl">🚀</span>
@@ -193,7 +193,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Sidebar Navigation */}
-      <aside className="fixed left-0 top-16 bottom-0 w-44 bg-black/90 border-r border-green-500/30 overflow-y-auto backdrop-blur-md z-30 p-3 space-y-1">
+      <aside className="fixed left-0 top-16 bottom-0 w-44 bg-black/30 border-r border-green-500/50 overflow-y-auto backdrop-blur-lg z-30 p-3 space-y-1">
         {navItems.map((item) => {
           const isActive = location === item.href;
           return (
