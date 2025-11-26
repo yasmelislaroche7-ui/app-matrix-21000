@@ -3,7 +3,6 @@ import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
-import { Badge } from '@/components/ui/badge';
 
 const FundsManagement: React.FC = () => {
   const [mode, setMode] = useState<'deposit' | 'withdraw'>('deposit');
@@ -15,7 +14,7 @@ const FundsManagement: React.FC = () => {
     { id: '1', name: 'Neo', pair: 'ETH/USDC', emoji: '⚡', color: 'cyan', allocation: 50 },
     { id: '2', name: 'Trinity', pair: 'ETH/USDC', emoji: '💰', color: 'emerald', allocation: 20 },
     { id: '3', name: 'Morpheo', pair: 'SUSHI/ETH', emoji: '🌊', color: 'blue', allocation: 25 },
-    { id: '4', name: 'Seguridad', pair: 'Reserve', emoji: '🛡️', color: 'purple', allocation: 5 },
+    { id: '4', name: 'Centinela', pair: 'Reserve', emoji: '🛡️', color: 'purple', allocation: 5 },
   ];
 
   const botBalances = {
@@ -38,11 +37,18 @@ const FundsManagement: React.FC = () => {
     try {
       await new Promise(r => setTimeout(r, 2000));
       const total = parseFloat(depositAmount);
-      const neo = (total * 0.5).toFixed(4);
-      const trinity = (total * 0.2).toFixed(4);
-      const morpheo = (total * 0.25).toFixed(4);
-      const reserve = (total * 0.05).toFixed(4);
-      alert(`✓ Depósito Distribuido:\n\n⚡ Neo: ${neo} ETH (50%)\n💰 Trinity: ${trinity} ETH (20%)\n🌊 Morpheo: ${morpheo} ETH (25%)\n🛡️ Reserve: ${reserve} ETH (5%)`);
+      const commission = total * 0.01; // 1% comisión
+      const netDeposit = total - commission;
+      const neo = (netDeposit * 0.5).toFixed(4);
+      const trinity = (netDeposit * 0.2).toFixed(4);
+      const morpheo = (netDeposit * 0.25).toFixed(4);
+      const centinela = (netDeposit * 0.05).toFixed(4);
+      
+      const owner = commission * 0.5;
+      const rewardAdmin = commission * 0.45;
+      const centinelaCommission = commission * 0.05;
+
+      alert(`✓ Depósito Procesado:\n\n💰 Total: ${total.toFixed(4)} ETH\n🔴 Comisión (1%): ${commission.toFixed(4)} ETH\n✅ Neto: ${netDeposit.toFixed(4)} ETH\n\n⚡ Neo: ${neo} ETH (50%)\n💰 Trinity: ${trinity} ETH (20%)\n🌊 Morpheo: ${morpheo} ETH (25%)\n🛡️ Centinela: ${centinela} ETH (5%)\n\n📊 Distribución Comisión:\n👤 Dueño: ${owner.toFixed(4)} ETH (50%)\n🏆 Admin Recompensa: ${rewardAdmin.toFixed(4)} ETH (45%)\n🛡️ Centinela: ${centinelaCommission.toFixed(4)} ETH (5%)`);
       setDepositAmount('');
     } finally {
       setIsLoading(false);
@@ -55,7 +61,14 @@ const FundsManagement: React.FC = () => {
       await new Promise(r => setTimeout(r, 2000));
       const totalBalance = Object.values(botBalances).reduce((a, b) => a + b, 0);
       const withdrawAmount = (totalBalance * withdrawPercentage[0]) / 100;
-      alert(`✓ ${withdrawAmount.toFixed(4)} ETH retirados de todos los bots (${withdrawPercentage[0]}%)`);
+      const commission = withdrawAmount * 0.01; // 1% comisión
+      const netWithdraw = withdrawAmount - commission;
+      
+      const owner = commission * 0.5;
+      const rewardAdmin = commission * 0.45;
+      const centinelaCommission = commission * 0.05;
+
+      alert(`✓ Retiro Procesado:\n\n💰 Solicitado: ${withdrawAmount.toFixed(4)} ETH\n🔴 Comisión (1%): ${commission.toFixed(4)} ETH\n✅ Neto Recibido: ${netWithdraw.toFixed(4)} ETH\n\n📊 Distribución Comisión:\n👤 Dueño: ${owner.toFixed(4)} ETH (50%)\n🏆 Admin Recompensa: ${rewardAdmin.toFixed(4)} ETH (45%)\n🛡️ Centinela: ${centinelaCommission.toFixed(4)} ETH (5%)`);
       setWithdrawPercentage([50]);
     } finally {
       setIsLoading(false);
@@ -63,7 +76,10 @@ const FundsManagement: React.FC = () => {
   };
 
   const totalBalance = Object.values(botBalances).reduce((a, b) => a + b, 0);
-  const depositToDistribute = depositAmount ? parseFloat(depositAmount) : 0;
+  const depositToDistribute = depositAmount ? (parseFloat(depositAmount) * 0.99) : 0;
+  const depositCommission = depositAmount ? (parseFloat(depositAmount) * 0.01) : 0;
+  const withdrawAmountCalc = (totalBalance * withdrawPercentage[0]) / 100;
+  const withdrawCommission = withdrawAmountCalc * 0.01;
 
   return (
     <div className="space-y-6 relative z-10">
@@ -106,31 +122,8 @@ const FundsManagement: React.FC = () => {
           {/* Header */}
           <div className="border-b border-green-500/40 pb-4">
             <h1 className="text-xs font-bold tracking-widest text-green-500">{'>'}  DEPOSITA A TODOS LOS BOTS</h1>
-            <p className="text-xs text-green-700 mt-2">{'>'}  El depósito se distribuirá automáticamente según asignación</p>
+            <p className="text-xs text-green-700 mt-2">{'>'}  El depósito se distribuirá automáticamente | Comisión: 1%</p>
           </div>
-
-          {/* Distribution Plan */}
-          <Card className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/50 rounded-sm p-4 backdrop-blur-md">
-            <h2 className="text-xs font-bold text-green-500 mb-3">{'>'}  DISTRIBUCIÓN AUTOMÁTICA</h2>
-            <div className="space-y-2">
-              {bots.map((bot) => {
-                const allocation = bot.allocation;
-                const amount = (depositToDistribute * allocation) / 100;
-                return (
-                  <div key={bot.id} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span>{bot.emoji}</span>
-                      <span className="text-green-400 font-bold">{bot.name}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-green-700">{allocation}%</span>
-                      <span className="text-green-400 font-bold">{amount.toFixed(4)} ETH</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
 
           {/* Amount Input */}
           <Card className="bg-green-500/10 border-green-500/50 border rounded-sm p-4 backdrop-blur-md">
@@ -165,6 +158,62 @@ const FundsManagement: React.FC = () => {
             </div>
           </Card>
 
+          {/* Commission Breakdown */}
+          {depositAmount && (
+            <Card className="bg-orange-500/10 border-orange-500/50 border rounded-sm p-4 backdrop-blur-md">
+              <h2 className="text-xs font-bold text-orange-500 mb-3">{'>'}  DESGLOSE DE COMISIÓN (1%)</h2>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-orange-700">💰 Comisión Total (1%):</span>
+                  <span className="text-orange-400 font-bold">{depositCommission.toFixed(4)} ETH</span>
+                </div>
+                <div className="border-t border-orange-500/30 pt-2 space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-orange-600">👤 Dueño (50%):</span>
+                    <span className="text-orange-400">{(depositCommission * 0.5).toFixed(4)} ETH</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-orange-600">🏆 Admin Recompensa (45%):</span>
+                    <span className="text-orange-400">{(depositCommission * 0.45).toFixed(4)} ETH</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-orange-600">🛡️ Centinela (5%):</span>
+                    <span className="text-orange-400">{(depositCommission * 0.05).toFixed(4)} ETH</span>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Distribution Plan */}
+          <Card className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/50 rounded-sm p-4 backdrop-blur-md">
+            <h2 className="text-xs font-bold text-green-500 mb-3">{'>'}  DISTRIBUCIÓN A BOTS (Monto Neto)</h2>
+            <div className="space-y-2">
+              {bots.map((bot) => {
+                const allocation = bot.allocation;
+                const amount = (depositToDistribute * allocation) / 100;
+                return (
+                  <div key={bot.id} className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span>{bot.emoji}</span>
+                      <span className="text-green-400 font-bold">{bot.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-700">{allocation}%</span>
+                      <span className="text-green-400 font-bold">{amount.toFixed(4)} ETH</span>
+                    </div>
+                  </div>
+                );
+              })}
+              {depositAmount && (
+                <div className="border-t border-green-500/30 pt-2 flex justify-between text-xs font-bold">
+                  <span className="text-green-500">✅ TOTAL NETO:</span>
+                  <span className="text-green-400">{depositToDistribute.toFixed(4)} ETH</span>
+                </div>
+              )}
+            </div>
+          </Card>
+
           {/* Deposit Button */}
           <Button
             onClick={handleDeposit}
@@ -183,7 +232,7 @@ const FundsManagement: React.FC = () => {
           {/* Header */}
           <div className="border-b border-red-500/40 pb-4">
             <h1 className="text-xs font-bold tracking-widest text-red-500">{'>'}  RETIRA DE TODOS LOS BOTS</h1>
-            <p className="text-xs text-red-700 mt-2">{'>'}  Extrae ganancias de todos tus bots de una vez</p>
+            <p className="text-xs text-red-700 mt-2">{'>'}  Extrae ganancias de todos tus bots | Comisión: 1%</p>
           </div>
 
           {/* Balances Summary */}
@@ -229,9 +278,40 @@ const FundsManagement: React.FC = () => {
               <span>100%</span>
             </div>
             <div className="text-xs text-red-500 font-bold">
-              Cantidad a retirar: {((totalBalance * withdrawPercentage[0]) / 100).toFixed(4)} ETH
+              Cantidad a retirar: {withdrawAmountCalc.toFixed(4)} ETH
             </div>
           </Card>
+
+          {/* Commission Breakdown */}
+          {withdrawAmountCalc > 0 && (
+            <Card className="bg-orange-500/10 border-orange-500/50 border rounded-sm p-4 backdrop-blur-md">
+              <h2 className="text-xs font-bold text-orange-500 mb-3">{'>'}  DESGLOSE DE COMISIÓN (1%)</h2>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-orange-700">💰 Comisión Total (1%):</span>
+                  <span className="text-orange-400 font-bold">{withdrawCommission.toFixed(4)} ETH</span>
+                </div>
+                <div className="border-t border-orange-500/30 pt-2 space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-orange-600">👤 Dueño (50%):</span>
+                    <span className="text-orange-400">{(withdrawCommission * 0.5).toFixed(4)} ETH</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-orange-600">🏆 Admin Recompensa (45%):</span>
+                    <span className="text-orange-400">{(withdrawCommission * 0.45).toFixed(4)} ETH</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-orange-600">🛡️ Centinela (5%):</span>
+                    <span className="text-orange-400">{(withdrawCommission * 0.05).toFixed(4)} ETH</span>
+                  </div>
+                </div>
+                <div className="border-t border-orange-500/30 pt-2 flex justify-between font-bold">
+                  <span className="text-red-500">✅ NETO RECIBIDO:</span>
+                  <span className="text-red-400">{(withdrawAmountCalc - withdrawCommission).toFixed(4)} ETH</span>
+                </div>
+              </div>
+            </Card>
+          )}
 
           {/* Quick Actions */}
           <div className="grid grid-cols-3 gap-2">
@@ -262,7 +342,7 @@ const FundsManagement: React.FC = () => {
             className="w-full bg-red-600/80 text-black hover:bg-red-600 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded backdrop-blur-md shadow-lg shadow-red-500/30"
             data-testid="button-confirm-withdraw"
           >
-            {isLoading ? '⏳ PROCESANDO...' : `💸 RETIRAR ${((totalBalance * withdrawPercentage[0]) / 100).toFixed(4)} ETH`}
+            {isLoading ? '⏳ PROCESANDO...' : `💸 RETIRAR ${withdrawAmountCalc.toFixed(4)} ETH`}
           </Button>
         </>
       )}
