@@ -375,10 +375,10 @@ const TradingBots: React.FC = () => {
                       <span className="text-2xl">{config.emoji}</span>
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-bold text-green-500" data-testid={`text-bot-name-${bot.id}`}>
+                          <h3 className={`text-xs font-bold ${bot.id === '1' ? 'text-red-500' : 'text-green-500'}`} data-testid={`text-bot-name-${bot.id}`}>
                             {bot.botName}
                           </h3>
-                          <span className="text-xs text-green-700">{config.icon}</span>
+                          <span className={`text-xs ${bot.id === '1' ? 'text-red-700' : 'text-green-700'}`}>{config.icon}</span>
                           {bot.id === '1' && (
                             <Badge className={`text-xs py-0.5 px-1.5 ${
                               isPremium
@@ -389,7 +389,7 @@ const TradingBots: React.FC = () => {
                             </Badge>
                           )}
                         </div>
-                        <p className="text-xs text-green-700">{bot.pair} • {config.name}</p>
+                        <p className={`text-xs ${bot.id === '1' ? 'text-red-700' : 'text-green-700'}`}>{bot.pair} • {config.name}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
