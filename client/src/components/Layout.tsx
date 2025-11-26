@@ -1,9 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Brain, BarChart3, Settings, Shield, MessageCircle, Zap } from "lucide-react";
+import { Brain, BarChart3, Settings, Shield, MessageCircle, Zap, Power } from "lucide-react";
+import { useState } from "react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const [isPaused, setIsPaused] = useState(false);
 
   const navItems = [
     { href: "/bots", icon: Brain, label: "BOTS IA", emoji: "🤖" },
@@ -217,6 +219,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar Navigation */}
       <aside className="fixed left-0 top-16 bottom-0 w-44 bg-black/30 border-r border-green-500/50 overflow-y-auto backdrop-blur-lg z-30 p-3 space-y-1">
+        {/* Pause/Resume Operations Button */}
+        <div
+          onClick={() => setIsPaused(!isPaused)}
+          className={cn(
+            "flex items-center justify-between px-3 py-2.5 rounded text-xs transition-all cursor-pointer hover:scale-105 active:scale-95 mb-3 border-l-2",
+            isPaused
+              ? "bg-red-500/20 text-red-400 border-red-500 shadow-lg shadow-red-500/20"
+              : "bg-green-500/20 text-green-400 border-green-500 shadow-lg shadow-green-500/20"
+          )}
+          data-testid="button-pause-resume"
+        >
+          <div className="flex items-center gap-2 flex-1">
+            <Power className="w-4 h-4" />
+            <span className="font-mono text-xs font-bold">
+              {isPaused ? "PAUSADO" : "ACTIVO"}
+            </span>
+          </div>
+          <span className={cn(
+            "w-2 h-2 rounded-full animate-pulse",
+            isPaused ? "bg-red-500" : "bg-green-500"
+          )}/>
+        </div>
+
         {navItems.map((item) => {
           const isActive = location === item.href;
           return (
