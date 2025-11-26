@@ -7,6 +7,7 @@ import neoAvatar from '@assets/generated_images/neo_matrix_character_3d_avatar.p
 import trinityAvatar from '@assets/generated_images/trinity_matrix_character_3d_avatar.png';
 import morpheusAvatar from '@assets/generated_images/morpheus_matrix_character_3d_avatar.png';
 import sentinelaAvatar from '@assets/generated_images/sentinela_matrix_agent_3d_avatar.png';
+import { getMarketData, formatPrice, formatVolume, getTrendColor, getTrendEmoji, MarketData } from '@/lib/marketData';
 
 interface Bot {
   id: string;
@@ -24,6 +25,7 @@ interface Bot {
   rebalanceFrequency: string;
   aiRecommendation: string;
   riskMode?: string; // 'safe' or 'volatile'
+  marketData?: MarketData;
 }
 
 const BotConfig: Record<string, { emoji: string; colorClass: string; name: string; icon: string; avatar: string }> = {
@@ -57,6 +59,7 @@ const TradingBots: React.FC = () => {
     ownerDeposited: 5.00,
     rewardsDistributed: 3.47,
   });
+  const [updateKey, setUpdateKey] = useState(0);
 
   useEffect(() => {
     const fetchBots = async () => {
@@ -64,13 +67,16 @@ const TradingBots: React.FC = () => {
         const response = await fetch('/api/trading-bots');
         const data = await response.json();
         if (Array.isArray(data)) {
-          setBots(data);
+          setBots(data.map(bot => ({
+            ...bot,
+            marketData: getMarketData(bot.pair)
+          })));
         } else {
           throw new Error('Invalid data format');
         }
       } catch (error) {
         console.error('Error fetching bots:', error);
-        setBots([
+        const initialBots = [
           {
             id: '1',
             botName: 'Neo',
@@ -136,13 +142,32 @@ const TradingBots: React.FC = () => {
             rebalanceFrequency: 'daily',
             aiRecommendation: 'Listos para despegar - activate YA',
           },
-        ]);
+        ];
+        setBots(initialBots.map(bot => ({
+          ...bot,
+          marketData: getMarketData(bot.pair)
+        })));
       } finally {
         setLoading(false);
       }
     };
 
     fetchBots();
+  }, []);
+
+  // Real-time market data updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setBots(prevBots => 
+        prevBots.map(bot => ({
+          ...bot,
+          marketData: getMarketData(bot.pair)
+        }))
+      );
+      setUpdateKey(prev => prev + 1);
+    }, 1000); // Update every second
+
+    return () => clearInterval(interval);
   }, []);
 
   const handleToggleBot = async (botId: string, currentState: boolean) => {
