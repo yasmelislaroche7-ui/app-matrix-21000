@@ -10,6 +10,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/deposits", icon: Brain, label: "DEPÓSITOS", emoji: "💵" },
     { href: "/withdrawals", icon: Brain, label: "RETIROS", emoji: "💸" },
     { href: "/rewards", icon: Brain, label: "RECOMPENSAS", emoji: "🎁" },
+    { href: "/worldcoin-compliance", icon: Shield, label: "COMPLIANCE", emoji: "✓" },
     { href: "/positions", icon: BarChart3, label: "POSICIONES", emoji: "📊" },
     { href: "/contracts", icon: Zap, label: "CONTRATOS", emoji: "⚡" },
     { href: "/profile", icon: Settings, label: "PERFIL", emoji: "⚙️" },

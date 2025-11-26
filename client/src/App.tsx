@@ -20,6 +20,7 @@ import TradingBots from "@/pages/TradingBots";
 import Deposits from "@/pages/Deposits";
 import Withdrawals from "@/pages/Withdrawals";
 import ClaimRewards from "@/pages/ClaimRewards";
+import WorldcoinCompliance from "@/pages/WorldcoinCompliance";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
         <Route path="/deposits" component={Deposits} />
         <Route path="/withdrawals" component={Withdrawals} />
         <Route path="/rewards" component={ClaimRewards} />
+        <Route path="/worldcoin-compliance" component={WorldcoinCompliance} />
         <Route path="/pool/:id" component={Pool} />
         <Route path="/profile" component={Profile} />
         <Route path="/positions" component={OpenPositions} />
