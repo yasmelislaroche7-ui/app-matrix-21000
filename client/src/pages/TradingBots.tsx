@@ -3,31 +3,31 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { TrendingUp, TrendingDown, Activity, Zap } from 'lucide-react';
+import { Brain, Zap, TrendingUp, BarChart3, AlertCircle } from 'lucide-react';
 
 interface Bot {
   id: string;
   botName: string;
-  botType: string;
-  poolId: string;
   pair: string;
   isActive: boolean;
+  aiStrategy: string;
+  strategyDescription: string;
   profitLoss: string;
   totalTrades: number;
   winRate: string;
   apy: string;
   allocatedAmount: string;
   currentValue: string;
-  minPrice: string;
-  maxPrice: string;
+  rebalanceFrequency: string;
+  aiRecommendation: string;
 }
 
 const TradingBots: React.FC = () => {
   const [bots, setBots] = useState<Bot[]>([]);
   const [loading, setLoading] = useState(true);
+  const [executing, setExecuting] = useState<string | null>(null);
 
   useEffect(() => {
-    // Fetch bots
     const fetchBots = async () => {
       try {
         const response = await fetch('/api/trading-bots');
@@ -35,71 +35,71 @@ const TradingBots: React.FC = () => {
         setBots(data || []);
       } catch (error) {
         console.error('Error fetching bots:', error);
-        // Mock data for demo
+        // Mock data with AI-driven strategies
         setBots([
           {
             id: '1',
-            botName: 'Range Trader Alpha',
-            botType: 'range_trading',
-            poolId: '1',
+            botName: 'Liquidity Optimizer V1',
             pair: 'ETH/USDC',
             isActive: true,
-            profitLoss: '1250.50',
-            totalTrades: 42,
-            winRate: '68.5',
-            apy: '145.2',
-            allocatedAmount: '10',
-            currentValue: '11250.50',
-            minPrice: '2400',
-            maxPrice: '2600',
+            aiStrategy: 'Dynamic Range Management',
+            strategyDescription: 'Adjusts price ranges based on volatility and volume patterns using AI analysis',
+            profitLoss: '2450.75',
+            totalTrades: 156,
+            winRate: '78.5',
+            apy: '245.8',
+            allocatedAmount: '15',
+            currentValue: '17450.75',
+            rebalanceFrequency: 'hourly',
+            aiRecommendation: 'Reduce upper range by 2% based on current volatility trends',
           },
           {
             id: '2',
-            botName: 'Momentum Rider',
-            botType: 'momentum',
-            poolId: '1',
+            botName: 'Smart Fee Harvester',
             pair: 'ETH/USDC',
             isActive: true,
-            profitLoss: '850.25',
-            totalTrades: 28,
-            winRate: '71.4',
-            apy: '98.5',
-            allocatedAmount: '8',
-            currentValue: '8850.25',
-            minPrice: '2300',
-            maxPrice: '2700',
+            aiStrategy: 'Intelligent Fee Collection',
+            strategyDescription: 'Predicts optimal harvest timing using machine learning models',
+            profitLoss: '1820.50',
+            totalTrades: 89,
+            winRate: '82.1',
+            apy: '182.4',
+            allocatedAmount: '12',
+            currentValue: '13820.50',
+            rebalanceFrequency: 'daily',
+            aiRecommendation: 'Execute fee harvest now - predicted 3.2% optimal timing window',
           },
           {
             id: '3',
-            botName: 'Arbitrage Scanner',
-            botType: 'arbitrage',
-            poolId: '1',
-            pair: 'USDC/SUSHI',
-            isActive: false,
-            profitLoss: '420.75',
-            totalTrades: 156,
-            winRate: '62.3',
-            apy: '52.1',
-            allocatedAmount: '5',
-            currentValue: '5420.75',
-            minPrice: '0.85',
-            maxPrice: '1.15',
+            botName: 'Volatility Sentinel',
+            pair: 'SUSHI/ETH',
+            isActive: true,
+            aiStrategy: 'Market Sentiment Analysis',
+            strategyDescription: 'Monitors market sentiment and adjusts liquidity positions accordingly',
+            profitLoss: '1150.25',
+            totalTrades: 201,
+            winRate: '71.6',
+            apy: '145.3',
+            allocatedAmount: '8',
+            currentValue: '9150.25',
+            rebalanceFrequency: 'hourly',
+            aiRecommendation: 'High volatility detected - tighten range to reduce impermanent loss',
           },
           {
             id: '4',
-            botName: 'Liquidity Vault',
-            botType: 'liquidity_provider',
-            poolId: '1',
+            botName: 'Compound Interest Bot',
             pair: 'WLD/ETH',
-            isActive: true,
-            profitLoss: '2100.80',
-            totalTrades: 89,
-            winRate: '85.2',
-            apy: '220.8',
-            allocatedAmount: '15',
-            currentValue: '17100.80',
-            minPrice: '0.0010',
-            maxPrice: '0.0020',
+            isActive: false,
+            aiStrategy: 'Yield Maximization',
+            strategyDescription: 'Compounds fees and optimizes reinvestment using neural networks',
+            profitLoss: '3200.80',
+            totalTrades: 412,
+            winRate: '85.3',
+            apy: '320.5',
+            allocatedAmount: '20',
+            currentValue: '23200.80',
+            rebalanceFrequency: 'daily',
+            aiRecommendation: 'System ready. Enable to start automated compounding',
           },
         ]);
       } finally {
@@ -124,27 +124,24 @@ const TradingBots: React.FC = () => {
     }
   };
 
-  const getBotIcon = (botType: string) => {
-    switch (botType) {
-      case 'momentum':
-        return <TrendingUp className="w-5 h-5" />;
-      case 'arbitrage':
-        return <Zap className="w-5 h-5" />;
-      case 'liquidity_provider':
-        return <Activity className="w-5 h-5" />;
-      default:
-        return <TrendingDown className="w-5 h-5" />;
+  const handleExecuteStrategy = async (botId: string) => {
+    setExecuting(botId);
+    try {
+      const response = await fetch(`/api/trading-bots/${botId}/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const result = await response.json();
+      console.log('Strategy executed:', result);
+      // Refresh bots
+      const refreshResponse = await fetch('/api/trading-bots');
+      const updated = await refreshResponse.json();
+      setBots(updated || bots);
+    } catch (error) {
+      console.error('Error executing strategy:', error);
+    } finally {
+      setExecuting(null);
     }
-  };
-
-  const getBotTypeLabel = (botType: string) => {
-    const labels: Record<string, string> = {
-      range_trading: 'Rango',
-      momentum: 'Momentum',
-      arbitrage: 'Arbitraje',
-      liquidity_provider: 'Proveedor',
-    };
-    return labels[botType] || botType;
   };
 
   return (
@@ -184,38 +181,32 @@ const TradingBots: React.FC = () => {
             from { transform: translateY(-10px); opacity: 1; }
             to { transform: translateY(600px); opacity: 0; }
           }
-          @keyframes matrixRain {
-            0% { transform: translateY(-100%); opacity: 1; }
-            100% { transform: translateY(100vh); opacity: 0; }
-          }
-          .matrix-char {
-            animation: matrixRain 8s linear infinite;
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: bold;
-            color: #00ff00;
-            text-shadow: 0 0 10px rgba(0, 255, 0, 0.8);
-          }
         `}</style>
       </div>
 
       {/* Content */}
       <div className="relative z-10 container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2 tracking-wider" data-testid="heading-trading-bots">
-            ▶ TRADING BOTS UNISWAP V3
-          </h1>
-          <div className="h-1 w-32 bg-green-500 glow"></div>
-          <p className="text-sm text-green-400 mt-2">{'>'}  Sistema de bots autónomos para liquidity pools</p>
+          <div className="flex items-center gap-3 mb-2">
+            <Brain className="w-8 h-8 text-green-400" />
+            <h1 className="text-4xl font-bold tracking-wider" data-testid="heading-trading-bots">
+              ▶ BOTS IA UNISWAP V3
+            </h1>
+          </div>
+          <div className="h-1 w-64 bg-green-500 glow"></div>
+          <p className="text-sm text-green-400 mt-2">
+            {'>'}  Liquidez Automática Inteligente con IA Neural
+          </p>
         </div>
 
         {loading ? (
           <div className="text-center py-12">
             <div className="inline-block animate-pulse text-green-500">
-              [█████████░] Iniciando sistema de trading...
+              [▓▓▓▓▓░░░░] Inicializando red neuronal...
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {bots.map((bot) => {
               const profitLoss = parseFloat(bot.profitLoss);
               const isProfit = profitLoss >= 0;
@@ -223,7 +214,7 @@ const TradingBots: React.FC = () => {
               return (
                 <Card
                   key={bot.id}
-                  className="bg-black border border-green-500 rounded-none relative overflow-hidden group hover:border-green-400 transition-colors"
+                  className="bg-black border border-green-500 rounded-none relative overflow-hidden group hover:border-green-300 transition-colors"
                   data-testid={`card-bot-${bot.id}`}
                 >
                   {/* Glow effect */}
@@ -232,9 +223,9 @@ const TradingBots: React.FC = () => {
                   <div className="relative p-6 space-y-4">
                     {/* Header */}
                     <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="text-green-400">{getBotIcon(bot.botType)}</div>
-                        <div>
+                      <div className="flex items-center gap-3 flex-1">
+                        <Brain className="w-5 h-5 text-green-400 flex-shrink-0" />
+                        <div className="flex-1">
                           <h3 className="text-lg font-bold text-green-500" data-testid={`text-bot-name-${bot.id}`}>
                             {bot.botName}
                           </h3>
@@ -245,77 +236,72 @@ const TradingBots: React.FC = () => {
                         className={`${
                           bot.isActive
                             ? 'bg-green-500 text-black border-green-500'
-                            : 'bg-gray-700 text-gray-300 border-gray-700'
-                        } border`}
+                            : 'bg-yellow-700 text-yellow-200 border-yellow-700'
+                        } border flex-shrink-0`}
                         data-testid={`badge-status-${bot.id}`}
                       >
-                        {bot.isActive ? '● ACTIVO' : '○ INACTIVO'}
+                        {bot.isActive ? '● ACTIVO' : '○ PAUSED'}
                       </Badge>
                     </div>
 
-                    {/* Type */}
-                    <div className="text-xs text-green-600">
-                      {'>'}  TIPO: <span className="text-green-400">{getBotTypeLabel(bot.botType)}</span>
+                    {/* AI Strategy */}
+                    <div className="bg-black/50 border-l-2 border-green-600 pl-3 py-2">
+                      <p className="text-xs text-green-600 font-bold">{'>'}  IA STRATEGY</p>
+                      <p className="text-sm text-green-400 font-bold">{bot.aiStrategy}</p>
+                      <p className="text-xs text-green-700 mt-1">{bot.strategyDescription}</p>
                     </div>
 
-                    {/* Stats Grid */}
+                    {/* Performance Metrics */}
                     <div className="grid grid-cols-2 gap-4 text-xs">
                       <div>
-                        <p className="text-green-600">GANANCIAS/PÉRDIDAS</p>
-                        <p
-                          className={`text-sm font-bold ${isProfit ? 'text-green-400' : 'text-red-400'}`}
-                          data-testid={`text-profit-${bot.id}`}
-                        >
+                        <p className="text-green-600">GANANCIAS</p>
+                        <p className={`text-sm font-bold ${isProfit ? 'text-green-400' : 'text-red-400'}`}>
                           {isProfit ? '+' : ''} ${profitLoss.toFixed(2)}
                         </p>
                       </div>
                       <div>
                         <p className="text-green-600">APY</p>
-                        <p className="text-sm font-bold text-green-400" data-testid={`text-apy-${bot.id}`}>
-                          {bot.apy}%
-                        </p>
+                        <p className="text-sm font-bold text-green-400">{bot.apy}%</p>
                       </div>
                       <div>
                         <p className="text-green-600">TRADES</p>
-                        <p className="text-sm font-bold text-green-400" data-testid={`text-trades-${bot.id}`}>
-                          {bot.totalTrades}
-                        </p>
+                        <p className="text-sm font-bold text-green-400">{bot.totalTrades}</p>
                       </div>
                       <div>
                         <p className="text-green-600">WIN RATE</p>
-                        <p className="text-sm font-bold text-green-400" data-testid={`text-winrate-${bot.id}`}>
-                          {bot.winRate}%
-                        </p>
+                        <p className="text-sm font-bold text-green-400">{bot.winRate}%</p>
                       </div>
                     </div>
 
-                    {/* Price Range */}
-                    <div className="text-xs border-t border-green-700 pt-3">
-                      <p className="text-green-600">RANGO DE PRECIO</p>
-                      <p className="text-green-400 text-xs font-mono" data-testid={`text-range-${bot.id}`}>
-                        ${bot.minPrice} - ${bot.maxPrice}
-                      </p>
+                    {/* AI Recommendation */}
+                    <div className="bg-black/50 border-l-2 border-yellow-600 pl-3 py-2">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+                        <div className="flex-1">
+                          <p className="text-xs text-yellow-600 font-bold">IA RECOMMEND</p>
+                          <p className="text-xs text-yellow-500">{bot.aiRecommendation}</p>
+                        </div>
+                      </div>
                     </div>
 
-                    {/* Values */}
+                    {/* Position Info */}
                     <div className="grid grid-cols-2 gap-4 text-xs border-t border-green-700 pt-3">
                       <div>
                         <p className="text-green-600">ASIGNADO</p>
-                        <p className="text-green-400 font-bold" data-testid={`text-allocated-${bot.id}`}>
-                          {bot.allocatedAmount} ETH
-                        </p>
+                        <p className="text-green-400 font-bold">{bot.allocatedAmount} ETH</p>
                       </div>
                       <div>
                         <p className="text-green-600">VALOR ACTUAL</p>
-                        <p className="text-green-400 font-bold" data-testid={`text-value-${bot.id}`}>
-                          ${parseFloat(bot.currentValue).toFixed(2)}
-                        </p>
+                        <p className="text-green-400 font-bold">${parseFloat(bot.currentValue).toFixed(2)}</p>
                       </div>
                     </div>
 
-                    {/* Toggle */}
-                    <div className="flex items-center justify-between border-t border-green-700 pt-4">
-                      <span className="text-xs text-green-600">ESTADO</span>
+                    {/* Rebalance Frequency */}
+                    <div className="flex items-center justify-between text-xs border-t border-green-700 pt-3">
+                      <div>
+                        <p className="text-green-600">REBALANCE</p>
+                        <p className="text-green-400 font-bold capitalize">{bot.rebalanceFrequency}</p>
+                      </div>
                       <Switch
                         checked={bot.isActive}
                         onCheckedChange={() => handleToggleBot(bot.id, bot.isActive)}
@@ -327,18 +313,20 @@ const TradingBots: React.FC = () => {
                     <div className="flex gap-2 border-t border-green-700 pt-4">
                       <Button
                         size="sm"
+                        onClick={() => handleExecuteStrategy(bot.id)}
+                        disabled={executing === bot.id}
                         className="flex-1 bg-green-600 text-black hover:bg-green-500 border-0 text-xs font-bold tracking-wider"
-                        data-testid={`button-details-${bot.id}`}
+                        data-testid={`button-execute-${bot.id}`}
                       >
-                        DETALLES
+                        {executing === bot.id ? 'EJECUTANDO...' : 'EJECUTAR IA'}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
                         className="flex-1 border-green-500 text-green-500 hover:bg-green-500/10 text-xs font-bold"
-                        data-testid={`button-edit-${bot.id}`}
+                        data-testid={`button-stats-${bot.id}`}
                       >
-                        EDITAR
+                        STATS
                       </Button>
                     </div>
                   </div>
@@ -348,23 +336,29 @@ const TradingBots: React.FC = () => {
           </div>
         )}
 
-        {/* System Stats Footer */}
+        {/* System Status */}
         <div className="mt-12 border border-green-500 p-4 bg-black/50 backdrop-blur">
-          <div className="text-xs text-green-600 space-y-1">
-            <p>{'>'}  BOTS ACTIVOS: <span className="text-green-400">{bots.filter(b => b.isActive).length}/4</span></p>
-            <p>
-              {'>'}  GANANCIAS TOTALES:{' '}
-              <span className="text-green-400">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-green-600">{'>'}  BOTS ACTIVOS</p>
+              <span className="text-green-400 font-bold">{bots.filter(b => b.isActive).length}/4</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-green-600">{'>'}  GANANCIAS TOTALES</p>
+              <span className="text-green-400 font-bold">
                 ${bots.reduce((sum, b) => sum + parseFloat(b.profitLoss), 0).toFixed(2)}
               </span>
-            </p>
-            <p>
-              {'>'}  APY PROMEDIO:{' '}
-              <span className="text-green-400">
+            </div>
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-green-600">{'>'}  APY PROMEDIO</p>
+              <span className="text-green-400 font-bold">
                 {(bots.reduce((sum, b) => sum + parseFloat(b.apy), 0) / bots.length).toFixed(1)}%
               </span>
-            </p>
-            <p>{'>'}  ESTADO: <span className="text-green-400 animate-pulse">[●] CONECTADO</span></p>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-green-700">
+              <p className="text-xs text-green-600">{'>'}  RED NEURONAL</p>
+              <span className="text-green-400 animate-pulse font-bold">[●] OPERATIVO</span>
+            </div>
           </div>
         </div>
       </div>

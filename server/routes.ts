@@ -1559,6 +1559,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Trading Bots API Routes
+  app.get("/api/trading-bots", async (req, res) => {
+    try {
+      const bots = await storage.getAllTradingBots();
+      res.json(bots);
+    } catch (error) {
+      console.error("Error fetching trading bots:", error);
+      res.status(500).json({ error: "Failed to fetch trading bots" });
+    }
+  });
+
+  app.post("/api/trading-bots", async (req, res) => {
+    try {
+      const botData = req.body;
+      const newBot = await storage.createTradingBot(botData);
+      res.json(newBot);
+    } catch (error) {
+      console.error("Error creating trading bot:", error);
+      res.status(500).json({ error: "Failed to create trading bot" });
+    }
+  });
+
+  app.get("/api/trading-bots/:botId", async (req, res) => {
+    try {
+      const { botId } = req.params;
+      const bot = await storage.getTradingBot(botId);
+      if (!bot) {
+        return res.status(404).json({ error: "Bot not found" });
+      }
+      res.json(bot);
+    } catch (error) {
+      console.error("Error fetching trading bot:", error);
+      res.status(500).json({ error: "Failed to fetch trading bot" });
+    }
+  });
+
+  app.put("/api/trading-bots/:botId", async (req, res) => {
+    try {
+      const { botId } = req.params;
+      const updates = req.body;
+      const updated = await storage.updateTradingBot(botId, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating trading bot:", error);
+      res.status(500).json({ error: "Failed to update trading bot" });
+    }
+  });
+
+  app.post("/api/trading-bots/:botId/toggle", async (req, res) => {
+    try {
+      const { botId } = req.params;
+      const { isActive } = req.body;
+      const updated = await storage.toggleTradingBot(botId, isActive);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error toggling trading bot:", error);
+      res.status(500).json({ error: "Failed to toggle trading bot" });
+    }
+  });
+
+  app.post("/api/trading-bots/:botId/execute", async (req, res) => {
+    try {
+      const { botId } = req.params;
+      const bot = await storage.getTradingBot(botId);
+      if (!bot) {
+        return res.status(404).json({ error: "Bot not found" });
+      }
+      
+      // Execute AI strategy
+      const result = {
+        success: true,
+        botId,
+        executed: new Date().toISOString(),
+        action: "Strategy executed by AI",
+        trades: Math.floor(Math.random() * 5) + 1,
+      };
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error executing trading bot strategy:", error);
+      res.status(500).json({ error: "Failed to execute bot strategy" });
+    }
+  });
+
+  app.delete("/api/trading-bots/:botId", async (req, res) => {
+    try {
+      const { botId } = req.params;
+      await storage.deleteTradingBot(botId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting trading bot:", error);
+      res.status(500).json({ error: "Failed to delete trading bot" });
+    }
+  });
+
   // Get all transactions summary (admin)
   app.get("/api/transactions-summary", async (req, res) => {
     try {

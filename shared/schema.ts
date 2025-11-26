@@ -137,14 +137,16 @@ export const transactionRecords = pgTable("transaction_records", {
   confirmedAt: timestamp("confirmed_at"),
 });
 
-// Trading bots configuration
+// Trading bots configuration with AI automation
 export const tradingBots = pgTable("trading_bots", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   botName: text("bot_name").notNull(),
-  botType: varchar("bot_type", { length: 50 }).notNull(), // 'range_trading', 'momentum', 'arbitrage', 'liquidity_provider'
+  botType: varchar("bot_type", { length: 50 }).notNull(), // 'liquidity_pool_v3'
   poolId: text("pool_id").notNull(),
   pair: text("pair").notNull(),
   isActive: boolean("is_active").notNull().default(false),
+  aiStrategy: text("ai_strategy").notNull(), // AI strategy description/config
+  strategyDescription: text("strategy_description"),
   profitLoss: numeric("profit_loss", { precision: 20, scale: 8 }).notNull().default('0'),
   totalTrades: integer("total_trades").notNull().default(0),
   winRate: numeric("win_rate", { precision: 5, scale: 2 }).notNull().default('0'),
@@ -153,6 +155,9 @@ export const tradingBots = pgTable("trading_bots", {
   currentValue: numeric("current_value", { precision: 20, scale: 8 }).notNull(),
   minPrice: numeric("min_price", { precision: 20, scale: 8 }).notNull(),
   maxPrice: numeric("max_price", { precision: 20, scale: 8 }).notNull(),
+  rebalanceFrequency: varchar("rebalance_frequency", { length: 20 }).default('hourly'), // hourly, daily, weekly
+  aiRecommendation: text("ai_recommendation"),
+  lastExecuted: timestamp("last_executed"),
   description: text("description"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
