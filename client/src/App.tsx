@@ -16,13 +16,15 @@ import Security from "@/pages/Security";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
 import WorldcoinVerification from "@/pages/WorldcoinVerification";
+import TradingBots from "@/pages/TradingBots";
 import { Layout } from "@/components/Layout";
 
 function Router() {
   return (
     <Layout>
       <Switch>
-        <Route path="/" component={() => <Redirect to="/pool/1" />} />
+        <Route path="/" component={() => <Redirect to="/bots" />} />
+        <Route path="/bots" component={TradingBots} />
         <Route path="/pool/:id" component={Pool} />
         <Route path="/profile" component={Profile} />
         <Route path="/positions" component={OpenPositions} />

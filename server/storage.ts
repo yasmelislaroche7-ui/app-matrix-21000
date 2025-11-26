@@ -314,6 +314,54 @@ export class DbStorage implements IStorage {
       .orderBy(desc(transactionRecords.createdAt))
       .limit(limit);
   }
+
+  async createTradingBot(bot: InsertTradingBot): Promise<TradingBot> {
+    const [newBot] = await db
+      .insert(tradingBots)
+      .values(bot)
+      .returning();
+    return newBot;
+  }
+
+  async getAllTradingBots(): Promise<TradingBot[]> {
+    return await db
+      .select()
+      .from(tradingBots)
+      .orderBy(desc(tradingBots.createdAt));
+  }
+
+  async getTradingBot(botId: string): Promise<TradingBot | undefined> {
+    const [bot] = await db
+      .select()
+      .from(tradingBots)
+      .where(eq(tradingBots.id, botId))
+      .limit(1);
+    return bot;
+  }
+
+  async updateTradingBot(botId: string, updates: Partial<InsertTradingBot>): Promise<TradingBot> {
+    const [updated] = await db
+      .update(tradingBots)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(tradingBots.id, botId))
+      .returning();
+    return updated;
+  }
+
+  async deleteTradingBot(botId: string): Promise<void> {
+    await db
+      .delete(tradingBots)
+      .where(eq(tradingBots.id, botId));
+  }
+
+  async toggleTradingBot(botId: string, isActive: boolean): Promise<TradingBot> {
+    const [updated] = await db
+      .update(tradingBots)
+      .set({ isActive, updatedAt: new Date() })
+      .where(eq(tradingBots.id, botId))
+      .returning();
+    return updated;
+  }
 }
 
 export const storage = new DbStorage();
