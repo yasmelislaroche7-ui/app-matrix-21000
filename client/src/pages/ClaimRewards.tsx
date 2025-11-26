@@ -49,7 +49,7 @@ const ClaimRewards: React.FC = () => {
       {/* Back Button - Top Left */}
       <Link href="/bots">
         <button
-          className="fixed top-20 left-3 z-50 w-8 h-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded flex items-center justify-center text-sm shadow-lg hover:shadow-red-600/50 transition-all"
+          className="fixed top-16 left-48 z-50 w-8 h-8 bg-red-600 hover:bg-red-700 text-white font-bold rounded flex items-center justify-center text-lg shadow-lg hover:shadow-red-600/50 transition-all"
           data-testid="button-close-modal"
           title="Volver"
         >
