@@ -17,8 +17,7 @@ import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
 import WorldcoinVerification from "@/pages/WorldcoinVerification";
 import TradingBots from "@/pages/TradingBots";
-import Deposits from "@/pages/Deposits";
-import Withdrawals from "@/pages/Withdrawals";
+import FundsManagement from "@/pages/FundsManagement";
 import ClaimRewards from "@/pages/ClaimRewards";
 import WorldcoinCompliance from "@/pages/WorldcoinCompliance";
 import { Layout } from "@/components/Layout";
@@ -29,8 +28,7 @@ function Router() {
       <Switch>
         <Route path="/" component={() => <Redirect to="/bots" />} />
         <Route path="/bots" component={TradingBots} />
-        <Route path="/deposits" component={Deposits} />
-        <Route path="/withdrawals" component={Withdrawals} />
+        <Route path="/funds" component={FundsManagement} />
         <Route path="/rewards" component={ClaimRewards} />
         <Route path="/worldcoin-compliance" component={WorldcoinCompliance} />
         <Route path="/pool/:id" component={Pool} />

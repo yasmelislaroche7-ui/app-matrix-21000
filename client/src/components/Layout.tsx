@@ -7,8 +7,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/bots", icon: Brain, label: "BOTS IA", emoji: "🤖" },
-    { href: "/deposits", icon: Brain, label: "DEPÓSITOS", emoji: "💵" },
-    { href: "/withdrawals", icon: Brain, label: "RETIROS", emoji: "💸" },
+    { href: "/funds", icon: Brain, label: "FONDOS", emoji: "💰" },
     { href: "/rewards", icon: Brain, label: "RECOMPENSAS", emoji: "🎁" },
     { href: "/worldcoin-compliance", icon: Shield, label: "COMPLIANCE", emoji: "✓" },
     { href: "/positions", icon: BarChart3, label: "POSICIONES", emoji: "📊" },

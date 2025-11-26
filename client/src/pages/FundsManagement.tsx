@@ -1,0 +1,285 @@
+import React, { useState } from 'react';
+import { Link } from 'wouter';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Slider } from '@/components/ui/slider';
+import { Badge } from '@/components/ui/badge';
+
+const FundsManagement: React.FC = () => {
+  const [mode, setMode] = useState<'deposit' | 'withdraw'>('deposit');
+  const [depositAmount, setDepositAmount] = useState('');
+  const [withdrawPercentage, setWithdrawPercentage] = useState([50]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const bots = [
+    { id: '1', name: 'Neo', pair: 'ETH/USDC', emoji: '⚡', color: 'cyan', allocation: 50 },
+    { id: '2', name: 'Trinity', pair: 'ETH/USDC', emoji: '💰', color: 'emerald', allocation: 20 },
+    { id: '3', name: 'Morpheo', pair: 'SUSHI/ETH', emoji: '🌊', color: 'blue', allocation: 25 },
+    { id: '4', name: 'Seguridad', pair: 'Reserve', emoji: '🛡️', color: 'purple', allocation: 5 },
+  ];
+
+  const botBalances = {
+    '1': 17.45,
+    '2': 13.82,
+    '3': 9.15,
+    '4': 2.58,
+  };
+
+  const colorMap: Record<string, { text: string; bg: string; border: string; button: string }> = {
+    cyan: { text: 'text-cyan-400', bg: 'bg-cyan-500/10', border: 'border-cyan-500/30', button: 'bg-cyan-600/80' },
+    emerald: { text: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', button: 'bg-emerald-600/80' },
+    blue: { text: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/30', button: 'bg-blue-600/80' },
+    purple: { text: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/30', button: 'bg-purple-600/80' },
+  };
+
+  const handleDeposit = async () => {
+    if (!depositAmount) return;
+    setIsLoading(true);
+    try {
+      await new Promise(r => setTimeout(r, 2000));
+      const total = parseFloat(depositAmount);
+      const neo = (total * 0.5).toFixed(4);
+      const trinity = (total * 0.2).toFixed(4);
+      const morpheo = (total * 0.25).toFixed(4);
+      const reserve = (total * 0.05).toFixed(4);
+      alert(`✓ Depósito Distribuido:\n\n⚡ Neo: ${neo} ETH (50%)\n💰 Trinity: ${trinity} ETH (20%)\n🌊 Morpheo: ${morpheo} ETH (25%)\n🛡️ Reserve: ${reserve} ETH (5%)`);
+      setDepositAmount('');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleWithdraw = async () => {
+    setIsLoading(true);
+    try {
+      await new Promise(r => setTimeout(r, 2000));
+      const totalBalance = Object.values(botBalances).reduce((a, b) => a + b, 0);
+      const withdrawAmount = (totalBalance * withdrawPercentage[0]) / 100;
+      alert(`✓ ${withdrawAmount.toFixed(4)} ETH retirados de todos los bots (${withdrawPercentage[0]}%)`);
+      setWithdrawPercentage([50]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const totalBalance = Object.values(botBalances).reduce((a, b) => a + b, 0);
+  const depositToDistribute = depositAmount ? parseFloat(depositAmount) : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Exit Button */}
+      <Link href="/bots">
+        <Button className="bg-red-600 hover:bg-red-700 text-white border-0 text-xs font-bold h-8 rounded px-3" data-testid="button-exit">
+          ✕ SALIR
+        </Button>
+      </Link>
+
+      {/* Mode Selector */}
+      <div className="flex gap-2">
+        <Button
+          onClick={() => setMode('deposit')}
+          className={`flex-1 border text-xs font-bold h-9 rounded ${
+            mode === 'deposit'
+              ? 'bg-green-600 text-black border-green-500'
+              : 'bg-black text-green-400 border-green-500/30'
+          }`}
+          data-testid="button-mode-deposit"
+        >
+          💵 DEPOSITAR
+        </Button>
+        <Button
+          onClick={() => setMode('withdraw')}
+          className={`flex-1 border text-xs font-bold h-9 rounded ${
+            mode === 'withdraw'
+              ? 'bg-red-600 text-black border-red-500'
+              : 'bg-black text-red-400 border-red-500/30'
+          }`}
+          data-testid="button-mode-withdraw"
+        >
+          💸 RETIRAR
+        </Button>
+      </div>
+
+      {/* DEPOSIT MODE */}
+      {mode === 'deposit' && (
+        <>
+          {/* Header */}
+          <div className="border-b border-green-500/40 pb-4">
+            <h1 className="text-xs font-bold tracking-widest text-green-500">{'>'}  DEPOSITA A TODOS LOS BOTS</h1>
+            <p className="text-xs text-green-700 mt-2">{'>'}  El depósito se distribuirá automáticamente según asignación</p>
+          </div>
+
+          {/* Distribution Plan */}
+          <Card className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/40 rounded-sm p-4">
+            <h2 className="text-xs font-bold text-green-500 mb-3">{'>'}  DISTRIBUCIÓN AUTOMÁTICA</h2>
+            <div className="space-y-2">
+              {bots.map((bot) => {
+                const allocation = bot.allocation;
+                const amount = (depositToDistribute * allocation) / 100;
+                return (
+                  <div key={bot.id} className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span>{bot.emoji}</span>
+                      <span className="text-green-400 font-bold">{bot.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-700">{allocation}%</span>
+                      <span className="text-green-400 font-bold">{amount.toFixed(4)} ETH</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Amount Input */}
+          <Card className="bg-green-500/10 border-green-500/30 border rounded-sm p-4">
+            <p className="text-xs font-bold text-green-500 mb-2">{'>'}  MONTO TOTAL A DEPOSITAR (ETH)</p>
+            <input
+              type="number"
+              value={depositAmount}
+              onChange={(e) => setDepositAmount(e.target.value)}
+              placeholder="0.0"
+              className="w-full bg-black/50 border border-green-500/30 rounded px-3 py-2 text-xs text-green-400 placeholder-green-700 focus:outline-none focus:border-green-500"
+              data-testid="input-deposit-amount"
+            />
+            <div className="mt-3 flex gap-2">
+              <Button
+                onClick={() => setDepositAmount('1.0')}
+                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded"
+              >
+                1.0 ETH
+              </Button>
+              <Button
+                onClick={() => setDepositAmount('5.0')}
+                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded"
+              >
+                5.0 ETH
+              </Button>
+              <Button
+                onClick={() => setDepositAmount('10.0')}
+                className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded"
+              >
+                10.0 ETH
+              </Button>
+            </div>
+          </Card>
+
+          {/* Deposit Button */}
+          <Button
+            onClick={handleDeposit}
+            disabled={!depositAmount || isLoading}
+            className="w-full bg-green-600/80 text-black hover:opacity-80 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded"
+            data-testid="button-confirm-deposit"
+          >
+            {isLoading ? '⏳ PROCESANDO...' : `💵 DEPOSITAR ${depositAmount || '0'} ETH`}
+          </Button>
+        </>
+      )}
+
+      {/* WITHDRAW MODE */}
+      {mode === 'withdraw' && (
+        <>
+          {/* Header */}
+          <div className="border-b border-red-500/40 pb-4">
+            <h1 className="text-xs font-bold tracking-widest text-red-500">{'>'}  RETIRA DE TODOS LOS BOTS</h1>
+            <p className="text-xs text-red-700 mt-2">{'>'}  Extrae ganancias de todos tus bots de una vez</p>
+          </div>
+
+          {/* Balances Summary */}
+          <Card className="bg-black border border-red-500/30 rounded-sm p-4">
+            <h2 className="text-xs font-bold text-red-500 mb-3">{'>'}  BALANCE POR BOT</h2>
+            <div className="space-y-2">
+              {bots.map((bot) => {
+                const balance = botBalances[bot.id as keyof typeof botBalances] || 0;
+                return (
+                  <div key={bot.id} className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span>{bot.emoji}</span>
+                      <span className="text-green-400 font-bold">{bot.name}</span>
+                    </div>
+                    <span className="text-red-400 font-bold">{balance.toFixed(2)} ETH</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="border-t border-red-500/20 mt-3 pt-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-red-500 font-bold">TOTAL DISPONIBLE</span>
+                <span className="text-red-400 font-bold text-sm">{totalBalance.toFixed(2)} ETH</span>
+              </div>
+            </div>
+          </Card>
+
+          {/* Percentage Slider */}
+          <Card className="bg-red-500/10 border-red-500/30 border rounded-sm p-4">
+            <p className="text-xs font-bold text-red-500 mb-3">{'>'}  PORCENTAJE A RETIRAR</p>
+            <Slider
+              value={withdrawPercentage}
+              onValueChange={setWithdrawPercentage}
+              min={0}
+              max={100}
+              step={5}
+              className="mb-4"
+              data-testid="slider-percentage"
+            />
+            <div className="flex justify-between text-xs text-red-700 mb-4">
+              <span>0%</span>
+              <span className="text-red-400 font-bold">{withdrawPercentage[0]}%</span>
+              <span>100%</span>
+            </div>
+            <div className="text-xs text-red-500 font-bold">
+              Cantidad a retirar: {((totalBalance * withdrawPercentage[0]) / 100).toFixed(4)} ETH
+            </div>
+          </Card>
+
+          {/* Quick Actions */}
+          <div className="grid grid-cols-3 gap-2">
+            <Button
+              onClick={() => setWithdrawPercentage([25])}
+              className="bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded font-bold"
+            >
+              25%
+            </Button>
+            <Button
+              onClick={() => setWithdrawPercentage([50])}
+              className="bg-green-500/20 text-green-400 hover:bg-green-500/30 border border-green-500/30 text-xs py-1 h-7 rounded font-bold"
+            >
+              50%
+            </Button>
+            <Button
+              onClick={() => setWithdrawPercentage([100])}
+              className="bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30 text-xs py-1 h-7 rounded font-bold"
+            >
+              100%
+            </Button>
+          </div>
+
+          {/* Withdraw Button */}
+          <Button
+            onClick={handleWithdraw}
+            disabled={isLoading}
+            className="w-full bg-red-600/80 text-black hover:opacity-80 disabled:opacity-50 border-0 text-xs font-bold h-9 rounded"
+            data-testid="button-confirm-withdraw"
+          >
+            {isLoading ? '⏳ PROCESANDO...' : `💸 RETIRAR ${((totalBalance * withdrawPercentage[0]) / 100).toFixed(4)} ETH`}
+          </Button>
+        </>
+      )}
+
+      {/* History */}
+      <div>
+        <h2 className="text-xs font-bold text-yellow-500 mb-3">{'>'}  HISTORIAL</h2>
+        <Card className="bg-black border border-yellow-500/20 rounded-sm p-3">
+          <div className="space-y-2 text-xs text-yellow-600">
+            <p>🔹 28 Nov 2025 - 2.0 ETH depositados (distribuidos)</p>
+            <p>🔹 25 Nov 2025 - 5.0 ETH retirados de todos</p>
+            <p>🔹 20 Nov 2025 - 3.5 ETH depositados (distribuidos)</p>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default FundsManagement;
