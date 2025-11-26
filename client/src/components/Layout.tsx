@@ -7,6 +7,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/bots", icon: Brain, label: "BOTS IA", emoji: "🤖" },
+    { href: "/deposits", icon: Brain, label: "DEPÓSITOS", emoji: "💵" },
+    { href: "/withdrawals", icon: Brain, label: "RETIROS", emoji: "💸" },
+    { href: "/rewards", icon: Brain, label: "RECOMPENSAS", emoji: "🎁" },
     { href: "/positions", icon: BarChart3, label: "POSICIONES", emoji: "📊" },
     { href: "/contracts", icon: Zap, label: "CONTRATOS", emoji: "⚡" },
     { href: "/profile", icon: Settings, label: "PERFIL", emoji: "⚙️" },
@@ -16,33 +19,157 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-black text-green-500 font-mono overflow-hidden">
-      {/* Matrix background */}
-      <div className="fixed inset-0 pointer-events-none opacity-10">
-        <svg className="w-full h-full" viewBox="0 0 1200 600">
-          <g fill="currentColor">
-            {Array.from({ length: 80 }).map((_, i) => (
+      {/* Matrix background with digital rain and city code */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        {/* City Matrix Background */}
+        <div className="absolute inset-0 opacity-5">
+          <svg className="w-full h-full" viewBox="0 0 1400 800">
+            <defs>
+              <pattern id="cityPattern" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
+                {/* Building 1 */}
+                <rect x="10" y="20" width="40" height="160" fill="none" stroke="#00ff00" strokeWidth="1" />
+                <line x1="15" y1="30" x2="45" y2="30" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="45" x2="45" y2="45" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="60" x2="45" y2="60" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="75" x2="45" y2="75" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="90" x2="45" y2="90" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="105" x2="45" y2="105" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="120" x2="45" y2="120" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="135" x2="45" y2="135" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="15" y1="150" x2="45" y2="150" stroke="#00ff00" strokeWidth="0.5" />
+                
+                {/* Building 2 */}
+                <rect x="60" y="40" width="35" height="140" fill="none" stroke="#00ff00" strokeWidth="1" />
+                <line x1="65" y1="50" x2="90" y2="50" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="65" y1="65" x2="90" y2="65" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="65" y1="80" x2="90" y2="80" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="65" y1="95" x2="90" y2="95" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="65" y1="110" x2="90" y2="110" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="65" y1="125" x2="90" y2="125" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="65" y1="140" x2="90" y2="140" stroke="#00ff00" strokeWidth="0.5" />
+                
+                {/* Building 3 */}
+                <rect x="110" y="50" width="45" height="130" fill="none" stroke="#00ff00" strokeWidth="1" />
+                <line x1="118" y1="60" x2="145" y2="60" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="118" y1="75" x2="145" y2="75" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="118" y1="90" x2="145" y2="90" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="118" y1="105" x2="145" y2="105" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="118" y1="120" x2="145" y2="120" stroke="#00ff00" strokeWidth="0.5" />
+                <line x1="118" y1="135" x2="145" y2="135" stroke="#00ff00" strokeWidth="0.5" />
+              </pattern>
+            </defs>
+            <rect width="1400" height="800" fill="url(#cityPattern)" />
+          </svg>
+        </div>
+
+        {/* Digital Rain - Multiple layers */}
+        <svg className="absolute inset-0 w-full h-full opacity-15">
+          <defs>
+            <style>{`
+              @keyframes rain1 { 
+                0% { transform: translateY(-100px); opacity: 0; } 
+                10% { opacity: 0.8; } 
+                90% { opacity: 0.8; } 
+                100% { transform: translateY(800px); opacity: 0; } 
+              }
+              @keyframes rain2 { 
+                0% { transform: translateY(-100px); opacity: 0; } 
+                10% { opacity: 0.6; } 
+                90% { opacity: 0.6; } 
+                100% { transform: translateY(800px); opacity: 0; } 
+              }
+              @keyframes rain3 { 
+                0% { transform: translateY(-100px); opacity: 0; } 
+                10% { opacity: 0.4; } 
+                90% { opacity: 0.4; } 
+                100% { transform: translateY(800px); opacity: 0; } 
+              }
+              .rain-fast { animation: rain1 4s linear infinite; }
+              .rain-medium { animation: rain2 6s linear infinite; }
+              .rain-slow { animation: rain3 8s linear infinite; }
+            `}</style>
+          </defs>
+          
+          {/* Fast rain layer */}
+          {Array.from({ length: 40 }).map((_, i) => (
+            <text
+              key={`fast-${i}`}
+              x={Math.random() * 1400}
+              y={Math.random() * 800}
+              fontSize="12"
+              fill="#00ff00"
+              className="rain-fast"
+              style={{ animationDelay: `${Math.random() * 4}s` }}
+            >
+              {String.fromCharCode(33 + Math.random() * 94)}
+            </text>
+          ))}
+          
+          {/* Medium rain layer */}
+          {Array.from({ length: 30 }).map((_, i) => (
+            <text
+              key={`medium-${i}`}
+              x={Math.random() * 1400}
+              y={Math.random() * 800}
+              fontSize="14"
+              fill="#00ff00"
+              className="rain-medium"
+              style={{ animationDelay: `${Math.random() * 6}s` }}
+            >
+              {String.fromCharCode(48 + Math.random() * 10)} {/* 0-9 */}
+            </text>
+          ))}
+          
+          {/* Slow rain layer with code-like characters */}
+          {Array.from({ length: 25 }).map((_, i) => {
+            const codeChars = ['0', '1', 'λ', 'ψ', 'Φ', '∴', '◇', '◆', 'ω', '∞'];
+            return (
               <text
-                key={i}
-                x={Math.random() * 1200}
-                y={Math.random() * 600}
-                fontSize="10"
-                opacity={Math.random() * 0.3}
-                style={{
-                  animation: `fall ${5 + Math.random() * 8}s linear infinite`,
-                  animationDelay: `${Math.random() * 3}s`,
+                key={`slow-${i}`}
+                x={Math.random() * 1400}
+                y={Math.random() * 800}
+                fontSize="16"
+                fill="#00ff00"
+                className="rain-slow"
+                style={{ 
+                  animationDelay: `${Math.random() * 8}s`,
+                  fontWeight: 'bold'
                 }}
               >
-                {String.fromCharCode(33 + Math.random() * 94)}
+                {codeChars[Math.floor(Math.random() * codeChars.length)]}
               </text>
-            ))}
-          </g>
-          <style>{`
-            @keyframes fall {
-              from { transform: translateY(-50px); opacity: 0.3; }
-              to { transform: translateY(600px); opacity: 0; }
-            }
-          `}</style>
+            );
+          })}
         </svg>
+
+        {/* Code strings floating (city matrix effect) */}
+        <div className="absolute inset-0 overflow-hidden opacity-10">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div
+              key={i}
+              className="absolute font-mono text-xs text-green-500 whitespace-nowrap"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                animation: `float ${15 + Math.random() * 10}s infinite linear`,
+                animationDelay: `${i * 2}s`,
+              }}
+            >
+              {Array.from({ length: 20 }).map(() => 
+                String.fromCharCode(48 + Math.random() * 10)
+              ).join('')}
+            </div>
+          ))}
+        </div>
+
+        <style>{`
+          @keyframes float {
+            0% { transform: translateY(-50px) translateX(0px); opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translateY(800px) translateX(50px); opacity: 0; }
+          }
+        `}</style>
       </div>
 
       {/* Top Navigation Bar */}
