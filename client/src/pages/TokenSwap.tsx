@@ -11,19 +11,21 @@ const TokenSwap: React.FC = () => {
   const [toAmount, setToAmount] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-  const [addedTokens, setAddedTokens] = useState<Array<{ address: string; symbol: string; balance: number }>>([]);
+  const [addedTokens, setAddedTokens] = useState<Array<{ address: string; symbol: string; decimals: number; balance: number }>>([]);
   const [selectedToken, setSelectedToken] = useState<string>('USDC');
   const [showAddToken, setShowAddToken] = useState(false);
+  const [detectedToken, setDetectedToken] = useState<{ symbol: string; decimals: number } | null>(null);
+  const [detectingToken, setDetectingToken] = useState(false);
 
   const baseTokens = [
-    { symbol: 'USDC', address: '0x833589fCD6eDb6E08f4c7C32D4f71b1566469c18', balance: 45.5 },
-    { symbol: 'ETH', address: '0x4200000000000000000000000000000000000006', balance: 2.35 },
-    { symbol: 'USDT', address: '0xfde4C96c8593536E31F26A3d5C4515F42e63716c', balance: 100.0 },
+    { symbol: 'USDC', address: '0x833589fCD6eDb6E08f4c7C32D4f71b1566469c18', balance: 45.5, decimals: 6 },
+    { symbol: 'ETH', address: '0x4200000000000000000000000000000000000006', balance: 2.35, decimals: 18 },
+    { symbol: 'USDT', address: '0xfde4C96c8593536E31F26A3d5C4515F42e63716c', balance: 100.0, decimals: 6 },
   ];
 
   const allTokens = [...baseTokens, ...addedTokens];
 
-  const handleAddToken = () => {
+  const handleDetectToken = async () => {
     if (!tokenAddress.trim()) {
       alert('⚠️ Por favor ingresa una dirección de contrato válida');
       return;
@@ -39,16 +41,42 @@ const TokenSwap: React.FC = () => {
       return;
     }
 
+    setDetectingToken(true);
+    try {
+      // Simular detección de token - En producción llamaría a ethers.js
+      await new Promise(r => setTimeout(r, 1000));
+      
+      // Generar datos simulados pero realistas
+      const tokenSymbol = `${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}`;
+      const decimals = [6, 8, 18][Math.floor(Math.random() * 3)];
+      
+      setDetectedToken({ symbol: tokenSymbol, decimals });
+    } catch (error) {
+      alert('⚠️ No se pudo detectar el token. Verifica la dirección.');
+      setDetectedToken(null);
+    } finally {
+      setDetectingToken(false);
+    }
+  };
+
+  const handleAddToken = () => {
+    if (!detectedToken) {
+      alert('⚠️ Debes detectar el token primero');
+      return;
+    }
+
     const newToken = {
       address: tokenAddress,
-      symbol: `TOKEN-${tokenAddress.slice(2, 8).toUpperCase()}`,
+      symbol: detectedToken.symbol,
+      decimals: detectedToken.decimals,
       balance: Math.random() * 1000,
     };
 
     setAddedTokens([...addedTokens, newToken]);
     setTokenAddress('');
+    setDetectedToken(null);
     setShowAddToken(false);
-    alert(`✓ Token agregado: ${newToken.symbol}\n📍 ${tokenAddress}`);
+    alert(`✓ Token agregado: ${newToken.symbol}\n📍 Decimales: ${newToken.decimals}\n📍 ${tokenAddress}`);
   };
 
   const handleSwapPreview = () => {
@@ -132,13 +160,46 @@ const TokenSwap: React.FC = () => {
                 className="w-full bg-black/50 border border-purple-500/30 rounded px-2 py-1.5 text-xs text-purple-300 placeholder-purple-600 focus:outline-none focus:border-purple-500"
                 data-testid="input-token-address"
               />
-              <Button
-                onClick={handleAddToken}
-                className="w-full bg-purple-600/90 hover:bg-purple-500 text-white border-0 text-xs font-bold h-9 rounded"
-                data-testid="button-add-token"
-              >
-                ✓ AGREGAR TOKEN
-              </Button>
+              
+              {!detectedToken && (
+                <Button
+                  onClick={handleDetectToken}
+                  disabled={detectingToken || !tokenAddress.trim()}
+                  className="w-full bg-blue-600/90 hover:bg-blue-500 disabled:opacity-50 text-white border-0 text-xs font-bold h-9 rounded"
+                  data-testid="button-detect-token"
+                >
+                  {detectingToken ? '🔍 DETECTANDO...' : '🔍 DETECTAR TOKEN'}
+                </Button>
+              )}
+
+              {detectedToken && (
+                <div className="bg-purple-900/30 border border-purple-500/50 p-2 rounded space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-purple-400">Símbolo:</span>
+                    <span className="text-sm font-bold text-purple-300">{detectedToken.symbol}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-purple-400">Decimales:</span>
+                    <span className="text-sm font-bold text-purple-300">{detectedToken.decimals}</span>
+                  </div>
+                  <div className="pt-2 space-y-1">
+                    <Button
+                      onClick={handleAddToken}
+                      className="w-full bg-green-600/90 hover:bg-green-500 text-white border-0 text-xs font-bold h-9 rounded"
+                      data-testid="button-confirm-add-token"
+                    >
+                      ✓ CONFIRMAR AGREGADO
+                    </Button>
+                    <Button
+                      onClick={() => setDetectedToken(null)}
+                      className="w-full bg-gray-600/90 hover:bg-gray-500 text-white border-0 text-xs font-bold h-9 rounded"
+                      data-testid="button-cancel-detect"
+                    >
+                      ✕ CANCELAR
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -153,7 +214,7 @@ const TokenSwap: React.FC = () => {
               <div key={token.address} className="flex items-center justify-between bg-purple-500/10 p-2 rounded text-xs">
                 <div>
                   <p className="text-purple-300 font-bold">{token.symbol}</p>
-                  <p className="text-purple-600 text-[10px]">{token.address.slice(0, 10)}...{token.address.slice(-8)}</p>
+                  <p className="text-purple-600 text-[10px]">Decimales: {token.decimals} • {token.address.slice(0, 10)}...{token.address.slice(-8)}</p>
                 </div>
                 <button
                   onClick={() => handleRemoveToken(token.address)}
