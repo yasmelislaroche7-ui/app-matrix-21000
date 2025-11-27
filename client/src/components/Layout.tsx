@@ -249,15 +249,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link key={item.href} href={item.href}>
               <div
                 className={cn(
-                  "flex items-center gap-1 px-1 py-1 rounded text-[10px] transition-all cursor-pointer hover:scale-105 active:scale-95",
+                  "flex items-center gap-1 px-1 py-1 rounded text-[11px] transition-all cursor-pointer hover:scale-105 active:scale-95",
                   isActive
                     ? "bg-green-500/20 text-green-400 border-l-2 border-green-500 shadow-lg shadow-green-500/20"
                     : "text-green-600/80 hover:text-green-500 hover:bg-green-500/10"
                 )}
                 data-testid={`nav-${item.label.toLowerCase()}`}
               >
-                <span className="text-xs">{item.emoji}</span>
-                <span className="font-mono text-[9px] font-bold truncate">{item.label}</span>
+                <span className="text-sm">{item.emoji}</span>
+                <span className="font-mono text-[10px] font-bold truncate">{item.label}</span>
               </div>
             </Link>
           );
