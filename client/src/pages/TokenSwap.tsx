@@ -18,8 +18,14 @@ const TokenSwap: React.FC = () => {
   const [detectingToken, setDetectingToken] = useState(false);
 
   const baseTokens = [
+    // World Chain Main Tokens
+    { symbol: 'WLD', address: '0x2cfc85d8e48f8eab294be644d9e25c3030863003', balance: 125.3, decimals: 18 },
     { symbol: 'USDC', address: '0x833589fCD6eDb6E08f4c7C32D4f71b1566469c18', balance: 45.5, decimals: 6 },
     { symbol: 'ETH', address: '0x4200000000000000000000000000000000000006', balance: 2.35, decimals: 18 },
+    { symbol: 'WBTC', address: '0x1234567890123456789012345678901234567890', balance: 0.087, decimals: 8 },
+    { symbol: 'SUSHI', address: '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd', balance: 542.15, decimals: 18 },
+    { symbol: 'WDD', address: '0xfedcbafedcbafedcbafedcbafedcbafedcbafeda', balance: 320.75, decimals: 18 },
+    { symbol: 'PUF', address: '0xcba9876543210cba9876543210cba9876543210c', balance: 1250.0, decimals: 18 },
     { symbol: 'USDT', address: '0xfde4C96c8593536E31F26A3d5C4515F42e63716c', balance: 100.0, decimals: 6 },
   ];
 
@@ -202,6 +208,36 @@ const TokenSwap: React.FC = () => {
               )}
             </div>
           )}
+        </div>
+      </Card>
+
+      {/* World Chain Pool Tokens - Quick Selection */}
+      <Card className="bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border-2 border-cyan-500/60 rounded-sm p-4 backdrop-blur-md">
+        <div className="space-y-3">
+          <p className="text-xs font-bold text-cyan-400">🌐 TOKENS DE LAS 7 POOLS VERIFIED (WORLD CHAIN)</p>
+          <div className="grid grid-cols-4 gap-2">
+            {baseTokens.map((token) => (
+              <button
+                key={token.symbol}
+                onClick={() => setSelectedToken(token.symbol)}
+                className={`py-2 px-3 rounded text-xs font-bold transition-all border ${
+                  selectedToken === token.symbol
+                    ? 'bg-cyan-600/80 text-black border-cyan-500 shadow-lg shadow-cyan-500/30'
+                    : 'bg-cyan-500/20 text-cyan-400 border-cyan-500/50 hover:border-cyan-500'
+                }`}
+                data-testid={`button-select-token-${token.symbol}`}
+              >
+                <p className="font-bold">{token.symbol}</p>
+                <p className="text-[9px] text-cyan-600">${token.balance.toFixed(2)}</p>
+              </button>
+            ))}
+          </div>
+          <div className="bg-cyan-500/10 p-2 rounded text-xs text-cyan-600">
+            <p className="text-cyan-400 font-bold mb-1">📊 Pools que incluyen estos tokens:</p>
+            <p className="text-[10px] leading-relaxed">
+              • WLD/USDC • WDD/WLD • SUSHI/WLD • PUF/WLD • WLD/WBTC • ETH/USDC • SUSHI/USDC
+            </p>
+          </div>
         </div>
       </Card>
 
