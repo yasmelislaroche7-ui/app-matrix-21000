@@ -10,10 +10,10 @@ const SubscriptionSystem: React.FC = () => {
 
   const handleUpgradeBot = async () => {
     try {
-      // Simular pago de 1 WLD
+      // Simular pago de 1 USDC
       setIsPremium(true);
       setActiveUpgrades(['neo-volatile']);
-      // En producción: integrar con Worldcoin para procesar pago
+      // En producción: integrar con procesamiento de USDC
       console.log('Upgrade to Volatile Mode activated');
     } catch (error) {
       console.error('Error upgrading:', error);
@@ -29,7 +29,7 @@ const SubscriptionSystem: React.FC = () => {
             <span className="text-3xl">🎯</span>
             <div>
               <h1 className="text-xs font-bold tracking-widest text-purple-500">{'>'}  PREMIUM SUBSCRIPTION SYSTEM</h1>
-              <p className="text-xs text-purple-700 mt-1">{'>'}  UNLOCK ENHANCED BOT MODES | 1 WLD PERMANENT</p>
+              <p className="text-xs text-purple-700 mt-1">{'>'}  UNLOCK ENHANCED BOT MODES | 1 USDC PERMANENT</p>
             </div>
           </div>
           <div className="text-right">
@@ -53,7 +53,7 @@ const SubscriptionSystem: React.FC = () => {
               className="bg-yellow-500/90 text-black hover:bg-yellow-400 border-0 text-xs font-bold h-11 px-6 rounded backdrop-blur-md shadow-lg whitespace-nowrap"
               data-testid="button-subscribe-prominent"
             >
-              💎 PAGAR 1 WLD
+              💎 PAGAR 1 USDC
             </Button>
           </div>
         </div>
@@ -185,7 +185,7 @@ const SubscriptionSystem: React.FC = () => {
               className="w-full bg-yellow-600/80 text-black hover:bg-yellow-500 border-0 text-xs py-2 h-auto font-bold"
               data-testid="button-upgrade-premium"
             >
-              🔓 UNLOCK: PAY 1 WLD
+              🔓 UNLOCK: PAY 1 USDC
             </Button>
           )}
 
@@ -209,7 +209,7 @@ const SubscriptionSystem: React.FC = () => {
 
           <div className="bg-purple-500/10 p-2 rounded text-xs space-y-1">
             <p className="text-purple-400 font-bold">♾️ PERMANENT ACCESS</p>
-            <p className="text-purple-600">Pay once 1 WLD = lifetime access to ultra-aggressive mode</p>
+            <p className="text-purple-600">Pay once 1 USDC = lifetime access to ultra-aggressive mode</p>
           </div>
 
           <div className="bg-purple-500/10 p-2 rounded text-xs space-y-1">
@@ -227,14 +227,14 @@ const SubscriptionSystem: React.FC = () => {
       {/* Payment Info */}
       <Card className="bg-purple-500/10 border border-purple-500/50 p-4">
         <div className="flex items-start gap-3">
-          <span className="text-2xl">🌐</span>
+          <span className="text-2xl">💳</span>
           <div className="space-y-2 text-xs">
-            <p className="text-purple-400 font-bold">{'>'}  WORLDCOIN PAYMENT</p>
+            <p className="text-purple-400 font-bold">{'>'}  USDC PAYMENT</p>
             <p className="text-purple-600">
-              Pay 1 WLD using Worldcoin to unlock volatile mode permanently. No subscription - just one-time payment!
+              Pay 1 USDC to unlock volatile mode permanently. No subscription - just one-time payment!
             </p>
             <div className="mt-3 space-y-1 text-purple-600">
-              <p>✓ Secure payment via Worldcoin</p>
+              <p>✓ Secure payment via USDC</p>
               <p>✓ Instant access upon confirmation</p>
               <p>✓ Permanent - no recurring charges</p>
               <p>✓ All profits go to your rewards</p>
