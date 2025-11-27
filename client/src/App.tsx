@@ -23,6 +23,7 @@ import TokenSwap from "@/pages/TokenSwap";
 import WorldcoinCompliance from "@/pages/WorldcoinCompliance";
 import SubscriptionSystem from "@/pages/SubscriptionSystem";
 import Accounting from "@/pages/Accounting";
+import LiquidityPools from "@/pages/LiquidityPools";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
       <Switch>
         <Route path="/" component={() => <Redirect to="/bots" />} />
         <Route path="/bots" component={TradingBots} />
+        <Route path="/pools" component={LiquidityPools} />
         <Route path="/funds" component={FundsManagement} />
         <Route path="/rewards" component={ClaimRewards} />
         <Route path="/swap" component={TokenSwap} />

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { Link } from 'wouter';
 import neoAvatar from '@assets/generated_images/neo_matrix_character_3d_avatar.png';
 import trinityAvatar from '@assets/generated_images/trinity_matrix_character_3d_avatar.png';
 import morpheusAvatar from '@assets/generated_images/morpheus_matrix_character_3d_avatar.png';
@@ -234,7 +235,7 @@ const TradingBots: React.FC = () => {
             <p className="text-xs text-red-500 mt-1">🌐 CONECTADO A RED</p>
           </div>
         </div>
-        <div className="grid grid-cols-4 gap-2 text-xs text-red-600">
+        <div className="grid grid-cols-5 gap-2 text-xs text-red-600">
           <div className="bg-red-500/10 p-2 rounded border border-red-500/20">
             <p className="text-red-700">TOTAL GANANCIAS</p>
             <p className="text-red-400 font-bold text-sm">${totalGains.toFixed(0)}</p>
@@ -251,6 +252,11 @@ const TradingBots: React.FC = () => {
             <p className="text-red-700">TRADES TOTALES</p>
             <p className="text-red-400 font-bold text-sm">{bots.reduce((s, b) => s + b.totalTrades, 0)}</p>
           </div>
+          <Link href="/pools">
+            <Button className="w-full bg-cyan-600/80 hover:bg-cyan-500 text-white border-0 text-xs font-bold h-full rounded" data-testid="button-navigate-pools">
+              💧 POOLS<br/>VERIFIED
+            </Button>
+          </Link>
         </div>
       </div>
 

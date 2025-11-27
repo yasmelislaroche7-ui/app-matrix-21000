@@ -9,6 +9,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/bots", icon: Brain, label: "BOTS IA", emoji: "🤖" },
+    { href: "/pools", icon: Brain, label: "POOLS", emoji: "💧" },
     { href: "/funds", icon: Brain, label: "FONDOS", emoji: "💰" },
     { href: "/rewards", icon: Brain, label: "RECOMPENSAS", emoji: "🎁" },
     { href: "/swap", icon: Brain, label: "SWAP", emoji: "🔄" },
