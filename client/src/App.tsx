@@ -19,6 +19,7 @@ import WorldcoinVerification from "@/pages/WorldcoinVerification";
 import TradingBots from "@/pages/TradingBots";
 import FundsManagement from "@/pages/FundsManagement";
 import ClaimRewards from "@/pages/ClaimRewards";
+import TokenSwap from "@/pages/TokenSwap";
 import WorldcoinCompliance from "@/pages/WorldcoinCompliance";
 import SubscriptionSystem from "@/pages/SubscriptionSystem";
 import Accounting from "@/pages/Accounting";
@@ -32,6 +33,7 @@ function Router() {
         <Route path="/bots" component={TradingBots} />
         <Route path="/funds" component={FundsManagement} />
         <Route path="/rewards" component={ClaimRewards} />
+        <Route path="/swap" component={TokenSwap} />
         <Route path="/subscriptions" component={SubscriptionSystem} />
         <Route path="/accounting" component={Accounting} />
         <Route path="/worldcoin-compliance" component={WorldcoinCompliance} />

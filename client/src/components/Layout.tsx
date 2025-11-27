@@ -11,6 +11,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/bots", icon: Brain, label: "BOTS IA", emoji: "🤖" },
     { href: "/funds", icon: Brain, label: "FONDOS", emoji: "💰" },
     { href: "/rewards", icon: Brain, label: "RECOMPENSAS", emoji: "🎁" },
+    { href: "/swap", icon: Brain, label: "SWAP", emoji: "🔄" },
     { href: "/subscriptions", icon: Brain, label: "PREMIUM", emoji: "💎" },
     { href: "/accounting", icon: BarChart3, label: "CONTABILIDAD", emoji: "📊" },
     { href: "/chat", icon: MessageCircle, label: "CHAT", emoji: "💬" },
