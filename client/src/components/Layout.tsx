@@ -201,18 +201,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Link href="/bots" className="flex items-center gap-1 hover:scale-105 transition-transform">
             <span className="text-base">🚀</span>
             <div>
-              <span className="text-[10px] font-bold tracking-wider text-green-500">{'>'}  NEURAL</span>
-              <p className="text-[8px] text-green-700">V3</p>
+              <span className="text-[12px] font-bold tracking-wider text-green-500">{'>'}  NEURAL</span>
+              <p className="text-[10px] text-green-700">V3</p>
             </div>
           </Link>
-          <div className="flex items-center gap-1 text-[10px] text-green-600">
+          <div className="flex items-center gap-1 text-[12px] text-green-600">
             <div className="flex items-center gap-0.5">
               <span className="w-1 h-1 bg-green-500 rounded-full animate-pulse"></span>
               <span>[●]</span>
             </div>
             <div className="flex flex-col items-end gap-0">
-              <div className="text-green-500 font-bold text-[8px]">⚡</div>
-              <div className="text-green-500 font-bold text-[8px]">●</div>
+              <div className="text-green-500 font-bold text-[10px]">⚡</div>
+              <div className="text-green-500 font-bold text-[10px]">●</div>
             </div>
           </div>
         </div>
@@ -224,7 +224,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div
           onClick={() => setIsPaused(!isPaused)}
           className={cn(
-            "flex items-center justify-between px-1 py-1 rounded text-[8px] transition-all cursor-pointer hover:scale-105 active:scale-95 mb-1 border-l-2",
+            "flex items-center justify-between px-1 py-1 rounded text-[10px] transition-all cursor-pointer hover:scale-105 active:scale-95 mb-1 border-l-2",
             isPaused
               ? "bg-red-500/20 text-red-400 border-red-500 shadow-lg shadow-red-500/20"
               : "bg-green-500/20 text-green-400 border-green-500 shadow-lg shadow-green-500/20"
@@ -233,7 +233,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         >
           <div className="flex items-center gap-1 flex-1">
             <Power className="w-2 h-2" />
-            <span className="font-mono text-[8px] font-bold truncate">
+            <span className="font-mono text-[10px] font-bold truncate">
               {isPaused ? "PAUS" : "ACTV"}
             </span>
           </div>
@@ -249,7 +249,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link key={item.href} href={item.href}>
               <div
                 className={cn(
-                  "flex items-center gap-1 px-1 py-1 rounded text-[8px] transition-all cursor-pointer hover:scale-105 active:scale-95",
+                  "flex items-center gap-1 px-1 py-1 rounded text-[10px] transition-all cursor-pointer hover:scale-105 active:scale-95",
                   isActive
                     ? "bg-green-500/20 text-green-400 border-l-2 border-green-500 shadow-lg shadow-green-500/20"
                     : "text-green-600/80 hover:text-green-500 hover:bg-green-500/10"
@@ -257,16 +257,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 data-testid={`nav-${item.label.toLowerCase()}`}
               >
                 <span className="text-xs">{item.emoji}</span>
-                <span className="font-mono text-[7px] font-bold truncate">{item.label}</span>
+                <span className="font-mono text-[9px] font-bold truncate">{item.label}</span>
               </div>
             </Link>
           );
         })}
         
         {/* Sidebar footer info */}
-        <div className="absolute bottom-1 left-1 right-1 text-[7px] text-green-700 border-t border-green-500/20 pt-1">
-          <p className="text-[7px] text-green-600 truncate">{'>'}S</p>
-          <p className="text-[6px] text-green-700 font-mono">[v3]</p>
+        <div className="absolute bottom-1 left-1 right-1 text-[9px] text-green-700 border-t border-green-500/20 pt-1">
+          <p className="text-[9px] text-green-600 truncate">{'>'}S</p>
+          <p className="text-[8px] text-green-700 font-mono">[v3]</p>
         </div>
       </aside>
 
