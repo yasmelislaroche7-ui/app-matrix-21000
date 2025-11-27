@@ -10,10 +10,10 @@ const ClaimRewards: React.FC = () => {
   const [claimedBot4, setClaimedBot4] = useState(false);
 
   const pendingRewards = [
-    { id: '1', bot: 'Neo', amount: '2.45', percentage: 85, emoji: '⚡', color: 'cyan' },
-    { id: '2', bot: 'Trinity', amount: '1.82', percentage: 72, emoji: '💰', color: 'emerald' },
-    { id: '3', bot: 'Morpheo', amount: '0.95', percentage: 58, emoji: '🌊', color: 'blue' },
-    { id: '4', bot: 'Centinela (Distribución)', amount: '1.75', percentage: 95, emoji: '🛡️', color: 'purple' },
+    { id: '1', bot: 'Neo', amount: '245.50', percentage: 85, emoji: '⚡', color: 'cyan' },
+    { id: '2', bot: 'Trinity', amount: '182.30', percentage: 72, emoji: '💰', color: 'emerald' },
+    { id: '3', bot: 'Morpheo', amount: '95.80', percentage: 58, emoji: '🌊', color: 'blue' },
+    { id: '4', bot: 'Centinela (Distribución)', amount: '175.20', percentage: 95, emoji: '🛡️', color: 'purple' },
   ];
 
   const bots123Rewards = pendingRewards.filter(r => r.id !== '4');
@@ -46,7 +46,7 @@ const ClaimRewards: React.FC = () => {
         admin: commissionBots123 * 0.45,
         centinela: commissionBots123 * 0.05,
       };
-      alert(`✓ Recompensas Bots 1,2,3 Reclamadas:\n\n⚡ Neo: 2.45 ETH\n💰 Trinity: 1.82 ETH\n🌊 Morpheo: 0.95 ETH\n\n💰 Total Bruto: ${totalBots123.toFixed(4)} ETH\n🔴 Comisión (2%): ${commissionBots123.toFixed(4)} ETH\n✅ Neto Recibido: ${netBots123.toFixed(4)} ETH`);
+      alert(`✓ Recompensas Bots 1,2,3 Reclamadas:\n\n⚡ Neo: 245.50 WLD\n💰 Trinity: 182.30 WLD\n🌊 Morpheo: 95.80 WLD\n\n💰 Total Bruto: ${totalBots123.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBots123.toFixed(2)} WLD\n✅ Neto Recibido: ${netBots123.toFixed(2)} WLD`);
       setClaimedBots123(true);
     } finally {
       setIsLoading(false);
@@ -57,7 +57,7 @@ const ClaimRewards: React.FC = () => {
     setIsLoading(true);
     try {
       await new Promise(r => setTimeout(r, 1500));
-      alert(`✓ Recompensas Centinela Reclamadas:\n\n🛡️ Centinela: ${totalBot4.toFixed(4)} ETH\n🔴 Comisión (2%): ${commissionBot4.toFixed(4)} ETH\n✅ Neto Recibido: ${netBot4.toFixed(4)} ETH\n\n📊 Distribución Comisión:\n👤 Dueño (50%): ${(commissionBot4 * 0.5).toFixed(4)} ETH\n🏆 Admin (45%): ${(commissionBot4 * 0.45).toFixed(4)} ETH\n🛡️ Centinela (5%): ${(commissionBot4 * 0.05).toFixed(4)} ETH`);
+      alert(`✓ Recompensas Centinela Reclamadas:\n\n🛡️ Centinela: ${totalBot4.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBot4.toFixed(2)} WLD\n✅ Neto Recibido: ${netBot4.toFixed(2)} WLD\n\n📊 Distribución Comisión:\n👤 Dueño (50%): ${(commissionBot4 * 0.5).toFixed(2)} WLD\n🏆 Admin (45%): ${(commissionBot4 * 0.45).toFixed(2)} WLD\n🛡️ Centinela (5%): ${(commissionBot4 * 0.05).toFixed(2)} WLD`);
       setClaimedBot4(true);
     } finally {
       setIsLoading(false);
@@ -94,8 +94,8 @@ const ClaimRewards: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-cyan-500 font-bold">⚡ NEO • TRINITY • MORPHEO</p>
-                <p className="text-lg font-bold text-cyan-300 mt-1">{totalBots123.toFixed(4)} ETH</p>
-                <p className="text-xs text-cyan-600">Neto: {netBots123.toFixed(4)} ETH</p>
+                <p className="text-lg font-bold text-cyan-300 mt-1">{totalBots123.toFixed(2)} WLD</p>
+                <p className="text-xs text-cyan-600">Neto: {netBots123.toFixed(2)} WLD</p>
               </div>
               <div className="text-3xl">💰</div>
             </div>
@@ -116,8 +116,8 @@ const ClaimRewards: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-purple-500 font-bold">🛡️ CENTINELA</p>
-                <p className="text-lg font-bold text-purple-300 mt-1">{totalBot4.toFixed(4)} ETH</p>
-                <p className="text-xs text-purple-600">Neto: {netBot4.toFixed(4)} ETH</p>
+                <p className="text-lg font-bold text-purple-300 mt-1">{totalBot4.toFixed(2)} WLD</p>
+                <p className="text-xs text-purple-600">Neto: {netBot4.toFixed(2)} WLD</p>
               </div>
               <div className="text-3xl">🎁</div>
             </div>
@@ -152,8 +152,8 @@ const ClaimRewards: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-yellow-700 font-bold">💸 RECOMPENSAS DISPONIBLES (BRUTO)</p>
-              <p className="text-lg font-bold text-yellow-400 mt-1">{totalRewards.toFixed(4)} ETH</p>
-              <p className="text-xs text-yellow-600">≈ ${(totalRewards * 2500).toFixed(0)}</p>
+              <p className="text-lg font-bold text-yellow-400 mt-1">{totalRewards.toFixed(2)} WLD</p>
+              <p className="text-xs text-yellow-600">Worldcoin Tokens</p>
             </div>
             <div className="text-4xl">🎁</div>
           </div>
@@ -162,25 +162,25 @@ const ClaimRewards: React.FC = () => {
           <div className="border-t border-yellow-500/30 pt-3 space-y-2 text-xs text-yellow-600">
             <div className="flex justify-between">
               <span>🔴 Comisión (2%):</span>
-              <span className="text-yellow-400 font-bold">{claimCommission.toFixed(4)} ETH</span>
+              <span className="text-yellow-400 font-bold">{claimCommission.toFixed(2)} WLD</span>
             </div>
             <div className="space-y-1 ml-4 text-xs text-yellow-600">
               <div className="flex justify-between">
                 <span>👤 → Dueño (50%):</span>
-                <span>{commissionDistribution.owner.toFixed(4)} ETH</span>
+                <span>{commissionDistribution.owner.toFixed(2)} WLD</span>
               </div>
               <div className="flex justify-between">
                 <span>🏆 → Admin Recompensa (45%):</span>
-                <span>{commissionDistribution.rewardAdmin.toFixed(4)} ETH</span>
+                <span>{commissionDistribution.rewardAdmin.toFixed(2)} WLD</span>
               </div>
               <div className="flex justify-between">
                 <span>🛡️ → Centinela (5%):</span>
-                <span>{commissionDistribution.centinela.toFixed(4)} ETH</span>
+                <span>{commissionDistribution.centinela.toFixed(2)} WLD</span>
               </div>
             </div>
             <div className="border-t border-yellow-500/30 pt-2 flex justify-between font-bold">
               <span className="text-yellow-500">✅ NETO RECIBIDO:</span>
-              <span className="text-yellow-400">{netRewards.toFixed(4)} ETH</span>
+              <span className="text-yellow-400">{netRewards.toFixed(2)} WLD</span>
             </div>
           </div>
 
@@ -201,7 +201,7 @@ const ClaimRewards: React.FC = () => {
                   <span className="text-lg">{reward.emoji}</span>
                   <span className="text-cyan-400 font-bold">{reward.bot}</span>
                 </div>
-                <span className="text-yellow-400 font-bold">{amount.toFixed(3)} ETH</span>
+                <span className="text-yellow-400 font-bold">{amount.toFixed(2)} WLD</span>
               </div>
             );
           })}
@@ -210,15 +210,15 @@ const ClaimRewards: React.FC = () => {
         <div className="border-t border-cyan-500/30 pt-3 bg-black/30 rounded p-2 space-y-1 text-xs text-cyan-600">
           <div className="flex justify-between">
             <span>💰 Total Bruto:</span>
-            <span className="text-cyan-400 font-bold">{totalBots123.toFixed(4)} ETH</span>
+            <span className="text-cyan-400 font-bold">{totalBots123.toFixed(2)} WLD</span>
           </div>
           <div className="flex justify-between">
             <span>🔴 Comisión (2%):</span>
-            <span className="text-red-400">{commissionBots123.toFixed(4)} ETH</span>
+            <span className="text-red-400">{commissionBots123.toFixed(2)} WLD</span>
           </div>
           <div className="flex justify-between font-bold">
             <span className="text-cyan-500">✅ NETO:</span>
-            <span className="text-cyan-400">{netBots123.toFixed(4)} ETH</span>
+            <span className="text-cyan-400">{netBots123.toFixed(2)} WLD</span>
           </div>
         </div>
 
@@ -248,15 +248,15 @@ const ClaimRewards: React.FC = () => {
           <div className="bg-black/30 rounded p-2 space-y-1 text-xs text-purple-600">
             <div className="flex justify-between">
               <span>💰 Total Bruto:</span>
-              <span className="text-purple-400 font-bold">{totalBot4.toFixed(4)} ETH</span>
+              <span className="text-purple-400 font-bold">{totalBot4.toFixed(2)} WLD</span>
             </div>
             <div className="flex justify-between">
               <span>🔴 Comisión (2%):</span>
-              <span className="text-red-400">{commissionBot4.toFixed(4)} ETH</span>
+              <span className="text-red-400">{commissionBot4.toFixed(2)} WLD</span>
             </div>
             <div className="flex justify-between font-bold">
               <span className="text-purple-400">✅ NETO:</span>
-              <span className="text-purple-400">{netBot4.toFixed(4)} ETH</span>
+              <span className="text-purple-400">{netBot4.toFixed(2)} WLD</span>
             </div>
           </div>
 

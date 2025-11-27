@@ -237,7 +237,7 @@ const SubscriptionSystem: React.FC = () => {
               <p>✓ Secure payment via USDC</p>
               <p>✓ Instant access upon confirmation</p>
               <p>✓ Permanent - no recurring charges</p>
-              <p>✓ All profits go to your rewards</p>
+              <p>✓ All profits distributed as WLD rewards</p>
             </div>
           </div>
         </div>
