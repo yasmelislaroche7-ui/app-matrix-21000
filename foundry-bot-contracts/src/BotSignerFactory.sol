@@ -21,6 +21,8 @@ contract BotSignerFactory is Ownable {
     event BotSignerCreated(address indexed signer, string name, uint256 timestamp);
     event BotSignerDeactivated(address indexed signer);
 
+    constructor(address initialOwner) Ownable(initialOwner) {}
+
     /**
      * @dev Register a new bot signer
      * @param signerAddress Address of the bot signer

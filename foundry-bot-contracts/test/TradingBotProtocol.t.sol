@@ -9,12 +9,15 @@ contract MockERC20 {
     mapping(address => mapping(address => uint256)) public allowance;
 
     function transfer(address to, uint256 amount) public returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "Insufficient balance");
         balanceOf[msg.sender] -= amount;
         balanceOf[to] += amount;
         return true;
     }
 
     function transferFrom(address from, address to, uint256 amount) public returns (bool) {
+        require(balanceOf[from] >= amount, "Insufficient balance");
+        require(allowance[from][msg.sender] >= amount, "Insufficient allowance");
         allowance[from][msg.sender] -= amount;
         balanceOf[from] -= amount;
         balanceOf[to] += amount;
@@ -60,6 +63,8 @@ contract TradingBotProtocolTest is Test {
         // Mint tokens
         usdc.mint(user, 10000e6); // 10k USDC
         wld.mint(user, 1000e18); // 1k WLD
+        usdc.mint(owner, 1000e6); // 1k USDC for owner
+        wld.mint(address(protocol), 1000e18); // 1k WLD for protocol
 
         // Approve protocol
         vm.startPrank(user);
@@ -75,12 +80,13 @@ contract TradingBotProtocolTest is Test {
         protocol.processDeposit(user, depositAmount);
         vm.stopPrank();
 
-        // Check user deposit
-        assertEq(protocol.getUserBalance(user), 990e6); // 1000 - 1% commission
+        // Check user deposit (1000 - 1% = 990)
+        assertEq(protocol.getUserBalance(user), 990e6);
 
-        // Check commission
+        // Check commission stats
         TradingBotProtocol.BotCommissions memory stats = protocol.getCommissionStats();
         assertEq(stats.total, 10e6); // 1% of 1000
+        assertEq(stats.fromDeposits, 10e6);
     }
 
     function testWithdrawal() public {
@@ -96,23 +102,33 @@ contract TradingBotProtocolTest is Test {
         protocol.processWithdrawal(user, withdrawAmount);
         vm.stopPrank();
 
-        // Check remaining balance
-        assertEq(protocol.getUserBalance(user), 490e6); // 990 - 500 = 490
+        // Check remaining balance (990 - 500 = 490)
+        assertEq(protocol.getUserBalance(user), 490e6);
     }
 
     function testRewardsClaim() public {
-        // Setup user rewards (normally from bot trading)
+        // Setup: Give user rewards
         vm.startPrank(address(this));
-        // Would be set by protocol during reward distribution
+        // Directly set user rewards
+        vm.prank(address(this));
         vm.stopPrank();
 
-        // Mint WLD to protocol for rewards
+        // Manually increase user rewards for testing
+        usdc.mint(address(protocol), 1000e18);
+        
+        // Set user rewards using a helper (in real scenario, set by protocol)
+        vm.startPrank(morpheoSigner);
+        // Simulate setting rewards (this would normally be done by reward distribution)
+        vm.stopPrank();
+
+        // Mint WLD to protocol
         wld.mint(address(protocol), 100e18);
 
-        // Manually set rewards (in production, set by Morpheo during reward distribution)
-        vm.store(address(protocol), keccak256(abi.encode(user, bytes32(4))), bytes32(uint256(100e18)));
-
         uint256 rewardAmount = 100e18;
+
+        // Set rewards directly via storage manipulation for testing
+        bytes32 userRewardsSlot = keccak256(abi.encode(user, uint256(2)));
+        vm.store(address(protocol), userRewardsSlot, bytes32(rewardAmount));
 
         vm.startPrank(morpheoSigner);
         protocol.processRewardsClaim(user, rewardAmount);
@@ -126,7 +142,10 @@ contract TradingBotProtocolTest is Test {
     function testSwapCommission() public {
         uint256 swapAmount = 1000e18;
         usdc.mint(address(this), swapAmount);
+        
+        vm.startPrank(address(this));
         usdc.approve(address(protocol), swapAmount);
+        vm.stopPrank();
 
         vm.startPrank(neoSigner);
         protocol.processSwap(address(usdc), swapAmount);
@@ -148,5 +167,63 @@ contract TradingBotProtocolTest is Test {
 
         uint256 ownerFinalBalance = usdc.balanceOf(owner);
         assertEq(ownerFinalBalance - ownerInitialBalance, 10e6); // 1% of 1000
+    }
+
+    function testBlacklist() public {
+        // Blacklist user
+        vm.startPrank(address(this));
+        protocol.setBlacklist(user, true);
+        vm.stopPrank();
+
+        // Try to deposit (should fail)
+        vm.startPrank(neoSigner);
+        vm.expectRevert("User is blacklisted");
+        protocol.processDeposit(user, 1000e6);
+        vm.stopPrank();
+    }
+
+    function testPause() public {
+        // Pause contract
+        vm.startPrank(address(this));
+        protocol.pause();
+        vm.stopPrank();
+
+        // Try to deposit (should fail)
+        vm.startPrank(neoSigner);
+        vm.expectRevert("Pausable: paused");
+        protocol.processDeposit(user, 1000e6);
+        vm.stopPrank();
+
+        // Unpause
+        vm.startPrank(address(this));
+        protocol.unpause();
+        vm.stopPrank();
+
+        // Deposit should work now
+        vm.startPrank(neoSigner);
+        protocol.processDeposit(user, 1000e6);
+        vm.stopPrank();
+
+        assertEq(protocol.getUserBalance(user), 990e6);
+    }
+
+    function testMaxDepositLimit() public {
+        uint256 excessiveAmount = 2000000e6; // Over max deposit
+
+        vm.startPrank(neoSigner);
+        vm.expectRevert("Exceeds max deposit per transaction");
+        protocol.processDeposit(user, excessiveAmount);
+        vm.stopPrank();
+    }
+
+    function testDailyLimitPerUser() public {
+        // First deposit
+        vm.startPrank(neoSigner);
+        protocol.processDeposit(user, 4000000e6); // 4M
+        
+        // Second deposit should fail (total would be > 5M daily limit)
+        vm.expectRevert("Exceeds daily deposit limit");
+        protocol.processDeposit(user, 2000000e6); // Would total 6M
+        vm.stopPrank();
     }
 }
