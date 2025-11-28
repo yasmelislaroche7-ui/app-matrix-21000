@@ -94,8 +94,8 @@ const ClaimRewards: React.FC = () => {
 
       {/* Header */}
       <div className="border-b border-yellow-500/40 pb-4">
-        <h1 className="text-xs font-bold tracking-widest text-yellow-500">{'>'}  RECLAMA RECOMPENSAS | COBRA TUS GANANCIAS</h1>
-        <p className="text-xs text-yellow-700 mt-2">{'>'}  Comisión: 2% (50% Dueño | 45% Admin | 5% Centinela)</p>
+        <h1 className="text-xs font-bold tracking-widest text-yellow-500">{'>'}  RECLAMA RECOMPENSAS | COBRA TUS GANANCIAS EN WLD</h1>
+        <p className="text-xs text-yellow-700 mt-2">{'>'}  Comisión Sistema: 2% de Recompensas (50% Owner | 45% Admin | 5% Centinela)</p>
       </div>
 
       {/* CLAIM ALL BUTTON */}

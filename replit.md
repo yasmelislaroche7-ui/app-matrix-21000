@@ -148,6 +148,19 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - **Design**: Glassmorphic, transparent, grid-based
 - **Interactivity**: Interactive prototypes for feedback
 
+## Commission Structure (Sistema de Comisiones)
+
+**Sistema de Comisiones Operativas:**
+- 💰 **1% de Depósito** - Aplicado cuando usuario deposita USDC
+- 🎁 **2% de Recompensas** - Aplicado cuando usuario reclama recompensas en WLD
+- 💸 **1% de Retiro** - Aplicado cuando usuario retira fondos a su cartera
+- 🔄 **0.3% de Swap** - Aplicado en cada smart token swap
+
+**Distribución de Comisiones:**
+- 👤 **50% Owner** - Mantenimiento del sistema
+- 🏆 **45% Admin Recompensas** - Fondo de recompensas comunitarias
+- 🛡️ **5% Centinela Bot** - Generador de recompensas distribuidas
+
 ## Recent Changes (2025-11-27)
 
 ### Worldcoin MiniApp Integration
@@ -157,6 +170,13 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - ✅ Updated Layout with MiniApp badge
 - ✅ Optional verification flow
 - ✅ Local storage for verification status
+
+### Commission System Clarification (2025-11-27)
+- ✅ **1% Deposit Commission** - Updated in FundsManagement headers
+- ✅ **2% Reward Commission** - Updated in ClaimRewards header
+- ✅ **1% Withdrawal Commission** - Updated in FundsManagement headers
+- ✅ **0.3% Swap Commission** - Confirmed in TokenSwap
+- ✅ All commission headers now clearly show percentages and distribution
 
 ### Pool Updates
 - ✅ Replaced WRAP/WLD with WLD/WBTC
@@ -168,6 +188,7 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - ✅ 4-column layout with balances
 - ✅ Visual feedback for selected token
 - ✅ List of pools that include each token
+- ✅ 0.3% swap commission clearly displayed
 
 ## Próximos Pasos (Optional)
 

@@ -176,7 +176,7 @@ const FundsManagement: React.FC = () => {
           {/* Header */}
           <div className="border-b border-green-500/40 pb-4">
             <h1 className="text-xs font-bold tracking-widest text-green-500">{'>'}  DEPOSITA A TODOS LOS BOTS</h1>
-            <p className="text-xs text-green-700 mt-2">{'>'}  El depósito se distribuirá automáticamente | Comisión: 1%</p>
+            <p className="text-xs text-green-700 mt-2">{'>'}  Comisión Sistema: 1% de Depósito • Se distribuye automáticamente</p>
           </div>
 
           {/* Amount Input */}
@@ -313,7 +313,7 @@ const FundsManagement: React.FC = () => {
           {/* Header */}
           <div className="border-b border-red-500/40 pb-4">
             <h1 className="text-xs font-bold tracking-widest text-red-500">{'>'}  RETIRA DE TODOS LOS BOTS</h1>
-            <p className="text-xs text-red-700 mt-2">{'>'}  Extrae ganancias de todos tus bots | Comisión: 1%</p>
+            <p className="text-xs text-red-700 mt-2">{'>'}  Comisión Sistema: 1% de Retiro • Fondos a tu cartera personal</p>
           </div>
 
           {/* Balances Summary */}
