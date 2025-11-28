@@ -7,16 +7,35 @@ import { Badge } from "@/components/ui/badge";
 import { Wallet, LogOut, TrendingUp, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/components/BackButton";
+import WorldIDAuth from "@/components/WorldIDAuth";
 
 export default function Profile() {
   const queryClient = useQueryClient();
   const [userWallet, setUserWallet] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [worldIDVerified, setWorldIDVerified] = useState(false);
+  const [worldID, setWorldID] = useState<string | null>(null);
 
   useEffect(() => {
     const wallet = localStorage.getItem("userWallet");
     setUserWallet(wallet);
+    
+    const verified = localStorage.getItem("worldIDVerified");
+    const wid = localStorage.getItem("worldID");
+    if (verified) {
+      setWorldIDVerified(true);
+      setWorldID(wid);
+    }
   }, []);
+
+  const handleWorldIDVerification = (verified: boolean, wid?: string) => {
+    setWorldIDVerified(verified);
+    if (verified && wid) {
+      setWorldID(wid);
+      localStorage.setItem('worldIDVerified', 'true');
+      localStorage.setItem('worldID', wid);
+    }
+  };
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ["profile", userWallet],
@@ -105,24 +124,29 @@ export default function Profile() {
 
   if (!userWallet) {
     return (
-      <div className="relative">
+      <div className="relative space-y-6">
         <BackButton />
-        <div className="space-y-8">
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold tracking-tight">Mi Perfil</h1>
-            <p className="text-muted-foreground text-lg">Conecta tu cartera para ver tu información</p>
+        <div className="space-y-4">
+          <div className="border-b border-purple-500/40 pb-4">
+            <h1 className="text-xs font-bold tracking-widest text-purple-500">{'>'}  MY PROFILE | MI PERFIL</h1>
+            <p className="text-xs text-purple-700 mt-1">{'>'}  WORLDCOIN MINIAPP AUTHENTICATION</p>
           </div>
 
-          <Card className="text-center py-16 border-border/30 bg-gradient-to-br from-card/50 to-card/20 backdrop-blur">
-            <CardContent className="space-y-6">
+          {/* World ID Section */}
+          <Card className="bg-gradient-to-br from-purple-500/20 to-pink-500/20 border-2 border-purple-500/60 rounded-sm p-4 backdrop-blur-md">
+            <WorldIDAuth onVerificationComplete={handleWorldIDVerification} />
+          </Card>
+
+          <Card className="text-center py-8 border-purple-500/40 bg-gradient-to-br from-purple-500/10 to-purple-500/5 backdrop-blur rounded-sm">
+            <CardContent className="space-y-4">
               <div className="flex justify-center">
-                <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
-                  <Wallet className="w-12 h-12 text-primary/60" />
+                <div className="p-3 rounded text-2xl">
+                  💼
                 </div>
               </div>
               <div>
-                <h2 className="text-2xl font-bold mb-2">Cartera No Conectada</h2>
-                <p className="text-muted-foreground text-base">Conecta tu cartera de blockchain para acceder a tu perfil y administrar tu liquidez</p>
+                <h2 className="text-xs font-bold text-purple-400 mb-2">CONECTA TU CARTERA</h2>
+                <p className="text-xs text-purple-600">Conecta tu cartera de blockchain para ver tu perfil en World Chain</p>
               </div>
               <Button
                 onClick={() => connectWalletMutation.mutate()}
@@ -151,40 +175,57 @@ export default function Profile() {
   }
 
   return (
-    <div className="relative">
+    <div className="relative space-y-6">
       <BackButton />
-      <div className="space-y-8">
+      
+      {/* World ID Status Card */}
+      {worldIDVerified && (
+        <Card className="bg-gradient-to-br from-green-500/20 to-emerald-500/20 border-2 border-green-500/60 rounded-sm p-4 backdrop-blur-md">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="text-2xl">✓</span>
+              <div>
+                <p className="text-xs font-bold text-green-400">WORLD ID VERIFICADO</p>
+                <p className="text-xs text-green-600 font-mono">{worldID?.substring(0, 20)}...</p>
+              </div>
+            </div>
+            <Badge className="bg-green-500/20 text-green-400 border-green-500/40 border">PREMIUM ACCESS</Badge>
+          </div>
+        </Card>
+      )}
+
+      <div className="space-y-4">
         <div className="flex justify-between items-start">
           <div className="space-y-2">
-            <h1 className="text-4xl font-bold tracking-tight">Mi Perfil</h1>
-            <p className="text-muted-foreground text-lg">Administra tu cuenta y visualiza tus datos</p>
+            <h1 className="text-xs font-bold tracking-widest text-purple-500">{'>'}  MI PERFIL</h1>
+            <p className="text-xs text-purple-700">Administra tu cuenta en Worldcoin MiniApp</p>
           </div>
           <Button
             variant="outline"
             onClick={disconnectWallet}
             data-testid="button-disconnect"
-            className="border-red-500/30 text-red-500 hover:bg-red-500/10"
+            className="border-red-500/30 text-red-500 hover:bg-red-500/10 text-xs h-8"
           >
-            <LogOut className="w-4 h-4 mr-2" />
+            <LogOut className="w-3 h-3 mr-1" />
             Desconectar
           </Button>
         </div>
 
-      <Card data-testid="card-wallet-info" className="border-border/30 bg-gradient-to-br from-card/50 to-card/20">
-        <CardHeader className="border-b border-border/20">
-          <CardTitle className="text-xl">Información de Cartera</CardTitle>
+      <Card data-testid="card-wallet-info" className="border-purple-500/40 bg-gradient-to-br from-purple-500/10 to-purple-500/5 rounded-sm">
+        <CardHeader className="border-b border-purple-500/20 pb-2">
+          <CardTitle className="text-xs font-bold text-purple-400">💼 INFORMACIÓN DE CARTERA</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted/70 transition-colors" onClick={() => {
+        <CardContent className="space-y-2 pt-3">
+          <div className="flex items-center justify-between p-2 rounded-lg bg-purple-500/10 cursor-pointer hover:bg-purple-500/20 transition-colors text-xs" onClick={() => {
             navigator.clipboard.writeText(userWallet || '');
             toast.success('Dirección copiada');
           }}>
-            <span className="text-muted-foreground font-medium">Dirección:</span>
-            <code className="bg-background/80 p-1.5 rounded-lg text-[10px] font-mono border border-border/30 break-all max-w-xs" data-testid="text-wallet-address">{userWallet}</code>
+            <span className="text-purple-600 font-bold">Dirección:</span>
+            <code className="text-purple-400 font-mono text-[9px]" data-testid="text-wallet-address">{userWallet?.substring(0, 10)}...{userWallet?.substring(-8)}</code>
           </div>
-          <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-            <span className="text-muted-foreground font-medium">Estado:</span>
-            <Badge variant="default" className="bg-gradient-to-r from-emerald-500 to-teal-500 border-0" data-testid="badge-connected">Conectada</Badge>
+          <div className="flex items-center justify-between p-2 rounded-lg bg-green-500/10 border border-green-500/20 text-xs">
+            <span className="text-green-600 font-bold">Estado:</span>
+            <Badge className="bg-green-500/20 text-green-400 border-0 text-[10px]" data-testid="badge-connected">✓ Conectada</Badge>
           </div>
         </CardContent>
       </Card>

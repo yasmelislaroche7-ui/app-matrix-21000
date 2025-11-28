@@ -24,13 +24,17 @@ import WorldcoinCompliance from "@/pages/WorldcoinCompliance";
 import SubscriptionSystem from "@/pages/SubscriptionSystem";
 import Accounting from "@/pages/Accounting";
 import LiquidityPools from "@/pages/LiquidityPools";
+import Welcome from "@/pages/Welcome";
 import { Layout } from "@/components/Layout";
 
 function Router() {
+  const hasAccessed = typeof window !== 'undefined' ? localStorage.getItem('appAccessed') : false;
+  
   return (
     <Layout>
       <Switch>
-        <Route path="/" component={() => <Redirect to="/bots" />} />
+        <Route path="/" component={() => hasAccessed ? <Redirect to="/bots" /> : <Redirect to="/welcome" />} />
+        <Route path="/welcome" component={Welcome} />
         <Route path="/bots" component={TradingBots} />
         <Route path="/pools" component={LiquidityPools} />
         <Route path="/funds" component={FundsManagement} />

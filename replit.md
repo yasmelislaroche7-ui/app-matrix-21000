@@ -1,174 +1,180 @@
-# Trading Bot AI - Automated Trading Pool on World Chain
+# NEURAL TRADING NETWORK V3.0 - Worldcoin MiniApp
 
 ## Overview
 
-Trading Bot AI es una plataforma de inversión conjunta donde todos los usuarios depositan USDC en un pool común. El bot invierte automáticamente el capital total del pool en múltiples pares de trading. Las ganancias se distribuyen: 5% para el owner, 95% para los usuarios (proporcional a su depósito).
+Sistema futurista de trading automático con 4 bots IA (Neo, Trinity, Morpheus, Centinela) para 7 pools verificadas de Worldcoin en World Chain. Interfaz Matrix-themed con componentes glassmorphic transparentes, lluvia digital animada (70-80% opacity), efectos de escaneo y grid patterns. Integración nativa con Worldcoin MiniApp y World ID (verificación opcional).
 
-**IMPORTANTE:** Solo acepta USDC en World Chain y requiere verificación World ID para depositar.
+**Core Features:**
+- ✅ 4 Bots IA automáticos (Neo, Trinity, Morpheus, Centinela)
+- ✅ 7 Pools Verificadas Worldcoin en World Chain
+- ✅ Suscripción Premium: 1 USDC permanente (modo Neo Volatile 300-500% APY)
+- ✅ Modo Safe: 45-65% APY
+- ✅ Recompensas en WLD (Worldcoin tokens)
+- ✅ Worldcoin MiniApp Integration + World ID (opcional)
+- ✅ Smart Token Swap con detección automática de tokens
+- ✅ Dashboard de transparencia
+- ✅ Arbitrage Service automático
 
 ## Project Structure
 
 ### Frontend Pages
-- **Dashboard** (`/`): Vista del pool de inversión, depósitos, retiros, reclamación de recompensas con protecciones de seguridad
-- **Profile** (`/profile`): Perfil de usuario con World ID verification usando Worldcoin Minikit
+- **Welcome** (`/welcome`): Bienvenida a Worldcoin MiniApp con World ID verification opcional
+- **Trading Bots** (`/bots`): Panel de 4 bots con modo Safe/Volatile, información estratégica
+- **Liquidity Pools** (`/pools`): 7 pools verificadas de World Chain con estrategias y APY
+- **Token Swap** (`/swap`): Smart swap con selección rápida de 8 tokens de las pools
+- **Subscription** (`/subscription`): Gestión de suscripción 1 USDC para modo Premium
+- **Claim Rewards** (`/rewards`): Reclamación de recompensas automáticas en WLD
+- **Profile** (`/profile`): Perfil de usuario con World ID verification status
+- **Funds** (`/funds`): Gestión de fondos y balance
+- **Accounting** (`/accounting`): Dashboard de transparencia financiera
 
 ### Backend Features
-- RESTful API para gestión del pool de inversión
-- WebSocket para actualizaciones en tiempo real de precios (CoinGecko)
-- Sistema de distribución automática de ganancias (5% owner, 95% usuarios)
-- **Protecciones de Seguridad:**
-  - Stop Loss automático: -5% max drawdown
-  - Reserva del 25% para recovery
-  - Recovery mode automático en caídas
-  - APY 1000% anual con cálculo diario
-  - Protección contra pérdidas permanentes
-- Cálculo de share basado en depósito
-- Comisión de 1% en depósitos (automática)
+- RESTful API para gestión de bots y pools
+- World ID verification endpoints
+- Sistema de distribución automática de rewards en WLD
+- Smart contract interaction (Uniswap V3)
+- Arbitrage service automático
 
-### Database Schema
-- **user_profiles**: Perfil de usuario, World ID verification status
-- **investment_pool**: Capital, ganancias, reservas, estado de seguridad
-- **user_pool_shares**: Share de cada usuario en el pool
-- **user_transactions**: Depósitos, retiros, reclamaciones con comisión
-- **trading_orders**: Órdenes ejecutadas por el pool
-- **trading_positions**: Posiciones abiertas del pool
+### 7 Verified Worldcoin Pools (World Chain Only)
+1. **WLD/USDC** - Core Liquidity (52-68% APY)
+2. **WDD/WLD** - Worldcoin Ecosystem (55-75% APY)
+3. **SUSHI/WLD** - DEX Token Trading (75-95% APY)
+4. **PUF/WLD** - Emerging Token Discovery (100-150% APY)
+5. **WLD/WBTC** - Bitcoin Cross-Asset Trading (72-88% APY)
+6. **ETH/USDC** - Major Pair Liquidity (68-92% APY)
+7. **SUSHI/USDC** - DEX Token Stablecoin (78-98% APY)
 
-## Current Status
+### 4 Trading Bots
+- **Neo**: Volatile mode (300-500% APY) - Suscripción premium 1 USDC
+- **Trinity**: Safe mode (45-65% APY)
+- **Morpheus**: Arbitrage mode (90-130% APY)
+- **Centinela**: Monitoring mode (Protección y análisis)
 
-✅ **COMPLETADO:**
-- ✅ Pool de inversión compartido
-- ✅ Botones Deposit, Withdraw, Claim Rewards
-- ✅ Comisión 1% en depósitos (automáticamente deducida)
-- ✅ 5 pares de trading automáticos
-- ✅ Distribución de ganancias (5% owner, 95% usuarios)
-- ✅ Página de Perfil de Usuario con World ID
-- ✅ **NUEVAS PROTECCIONES DE SEGURIDAD:**
-  - ✅ Stop Loss contra caídas repentinas (-5% max)
-  - ✅ Reserva del 25% para recuperación automática
-  - ✅ Recovery mode en caso de drawdown
-  - ✅ APY 1000% anual con protecciones
-  - ✅ Protección contra pérdidas permanentes
+## Database Schema
+
+Tables:
+- **users**: Perfil de usuario, World ID status, wallet address
+- **subscriptions**: Registro de suscripciones premium (1 USDC)
+- **trading_positions**: Posiciones abiertas de los bots
+- **rewards**: Recompensas acumuladas en WLD
+- **transactions**: Historial de transacciones y swaps
+- **world_id_verifications**: Registro de verificaciones World ID
 
 ## Technical Stack
 
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Wouter routing
-- **Backend**: Express.js, TypeScript, WebSocket (ws), Decimal.js
+- **UI Components**: Radix UI (accessible primitives)
+- **Backend**: Express.js, TypeScript, WebSocket (ws)
 - **Database**: PostgreSQL with Drizzle ORM
-- **Blockchain**: World Chain, USDC como moneda base
-- **Identity**: Worldcoin World ID para verificación
+- **Blockchain**: World Chain, Uniswap V3, ethers.js
+- **Identity**: Worldcoin World ID + MiniKit JS
+- **Animation**: Framer Motion, custom CSS keyframes
 
 ## API Endpoints
 
 ```
-GET /api/pool - Obtener info del pool con protecciones
-GET /api/user/profile/:walletAddress - Obtener perfil del usuario
-POST /api/user/verify-world-id - Verificar con World ID
-POST /api/deposit - Depositar USDC al pool (con 1% comisión)
-POST /api/withdraw - Retirar del pool
-GET /api/user/:walletAddress - Obtener info y rewards
-POST /api/claim-rewards - Reclamar recompensas
-POST /api/bot/trade - Trading con protecciones de seguridad
+GET  /api/bots               - Obtener info de los 4 bots
+GET  /api/pools              - Obtener las 7 pools verificadas
+GET  /api/swap/detect        - Detectar token automáticamente
+POST /api/swap/execute       - Ejecutar swap
+GET  /api/subscriptions      - Obtener status de suscripción
+POST /api/subscriptions      - Crear suscripción (1 USDC)
+GET  /api/rewards            - Obtener recompensas pendientes en WLD
+POST /api/rewards/claim      - Reclamar recompensas
+GET  /api/profile/:wallet    - Obtener perfil de usuario
+POST /api/world-id/verify    - Verificar World ID
+POST /api/arbitrage/execute  - Ejecutar arbitrage service
 ```
 
-## Safety Protections
+## Worldcoin MiniApp Integration
 
-### 1. Stop Loss Protection
-- Máximo drawdown permitido: 5%
-- Se activa automáticamente si la caída del pool excede el -5%
-- Detiene pérdidas en cascada
+### Componentes
+- **WorldIDAuth**: Componente de verificación World ID (optional)
+- **Welcome**: Página de bienvenida a MiniApp
+- **Profile**: Página de perfil con World ID status
 
-### 2. Reserve Fund (25%)
-- 25% del capital total se mantiene en reserva
-- Se usa automáticamente para recuperarse de caídas
-- Protege contra pérdidas permanentes
+### Flujo de Acceso
+1. Usuario accede a la app → Welcome page
+2. Opción 1: Verificar World ID → Acceso premium
+3. Opción 2: Saltar verificación → Acceso básico
+4. Ambos pueden usar la app, pero solo verificados acceden a modos premium
 
-### 3. Recovery Mode
-- Se activa cuando hay drawdown negativo
-- Usa gradualmente la reserva (10% por ciclo) para recuperarse
-- Se desactiva cuando se recupera el 50% de la caída
+### World ID Features
+- ✅ Verificación opcional
+- ✅ Display de World ID hash en perfil
+- ✅ Badge de "PREMIUM ACCESS" cuando verificado
+- ✅ Storage en localStorage
+- ✅ Visual status indicators
 
-### 4. APY 1000% Anual
-- Objetivo de rendimiento del 1000% anual
-- Cálculo diario: 1000% / 365 ≈ 2.74% diario
-- Con volatilidad ±20% para realismos
+## Current Status (2025-11-27)
 
-### 5. Anti-Loss Mechanism
-- Si hay pérdida, se aplica protección automática
-- Usa hasta 50% de la pérdida desde la reserva
-- Garantiza mínimas caídas permanentes
+✅ **COMPLETADO:**
+- ✅ 4 Bots IA con interfaces Matrix-themed
+- ✅ 7 Pools verificadas de World Chain
+- ✅ Suscripción premium 1 USDC (Neo Volatile mode)
+- ✅ Modo Safe 45-65% APY vs Volatile 300-500% APY
+- ✅ Recompensas en WLD automáticas
+- ✅ Smart Token Swap con 8 tokens de pools
+- ✅ Dashboard de transparencia (Accounting)
+- ✅ Worldcoin MiniApp integration
+- ✅ World ID verification (opcional)
+- ✅ Verificación permite entrada sin World ID
+- ✅ Profile page con World ID status
+- ✅ Welcome page con MiniApp branding
+- ✅ Arbitrage service para 7 pools
+- ✅ LiquidityPools page con estrategias detalladas
+- ✅ TokenSwap con quick selection de 7 pools tokens
 
-## Pool Mechanics
+## Design System
 
-### Cómo Funciona
-1. **Usuario verifica con World ID** → Acceso a depositar
-2. **Usuario deposita USDC** → 1% comisión automática
-3. **Pool total sube** → Con 99% del depósito (neto)
-4. **25% se reserva** → Para protección y recovery
-5. **Bot invierte 75% activo** → En los 5 pares
-6. **Ganancias se generan** → Con protecciones activas
-7. **Distribución**: 5% owner, 95% usuarios
+### Colors (Matrix Theme)
+- Primary: Green (#00ff00) - Terminal
+- Secondary: Cyan (#00ffff) - Cyber
+- Accent: Purple (#a855f7) - Worldcoin
+- Background: Black/Transparent
+- Grid/Scanlines: Green overlay (10% opacity)
 
-### Ejemplo Seguro
-```
-Usuario deposita: $10,000 USDC
-- Comisión 1%: $100
-- Al pool: $9,900
-- Reserva 25%: $2,475
-- Capital activo: $7,425
-
-Escenario 1: Ganancia
-- Bot genera: $75 (1% diario target)
-- Owner: $3.75, Usuarios: $71.25
-
-Escenario 2: Pérdida -3% (sin stop loss)
-- Pérdida: -$222.75
-- Protección activa: $111.37 desde reserva
-- Pérdida final: -$111.38
-- Reserva queda: $2,363.63
-```
-
-## Trading Pairs (Automático)
-- USDC/ETH
-- USDC/WBTC
-- USDC/WETH
-- USDC/WLD
-- USDC/SUSHI
+### UI Elements
+- Glassmorphic cards: backdrop-blur-md, semi-transparent borders
+- Digital rain: CSS animation, floating code snippets
+- Scanlines: Horizontal animation overlay
+- Test IDs: Descriptive for automation
 
 ## User Preferences
 
-Preferred communication style: Simple, everyday language (Spanish when appropriate).
+- **Language**: Spanish (español)
+- **Communication**: Simple, everyday language
+- **Theme**: Futuristic Matrix/Cyberpunk
+- **Design**: Glassmorphic, transparent, grid-based
+- **Interactivity**: Interactive prototypes for feedback
 
-## Smart Contract Features (Future)
-- Upgradeable proxy para actualizaciones
-- Automatic commission routing
-- Emergency pause controls
-- On-chain audit trail
-- Tiempo-lock para cambios críticos
+## Recent Changes (2025-11-27)
 
-## Próximos Pasos Opcionales
-- Integración con OpenAI para análisis avanzado
+### Worldcoin MiniApp Integration
+- ✅ Created WorldIDAuth component for verification
+- ✅ Created Welcome page with MiniApp branding
+- ✅ Updated Profile to show World ID status
+- ✅ Updated Layout with MiniApp badge
+- ✅ Optional verification flow
+- ✅ Local storage for verification status
+
+### Pool Updates
+- ✅ Replaced WRAP/WLD with WLD/WBTC
+- ✅ Replaced USDT/USDC with SUSHI/USDC
+- ✅ All 7 pools now verified Worldcoin on World Chain
+
+### Token Swap Enhancement
+- ✅ Added quick selection grid for 8 tokens
+- ✅ 4-column layout with balances
+- ✅ Visual feedback for selected token
+- ✅ List of pools that include each token
+
+## Próximos Pasos (Optional)
+
 - Conectar a World Chain real (testnet/mainnet)
 - Implementar transacciones reales en blockchain
-- Dashboard de estadísticas avanzadas
+- Integración avanzada con OpenAI para análisis
+- Sistema de referidos con bonificación WLD
 - Historiales y análisis de desempeño
-- Sistema de referidos con bonificación
 - Estrategias de trading personalizables
-
-## Recent Changes (2025-11-23)
-
-### Security & Protection Updates
-- ✅ Added Stop Loss protection (-5% max drawdown)
-- ✅ Implemented 25% reserve fund for recovery
-- ✅ Added automatic recovery mode
-- ✅ APY 1000% annual with daily calculations
-- ✅ Anti-loss mechanism with reserve protection
-- ✅ Added safety status indicators to Dashboard
-- ✅ Reserve balance tracking in pool data
-- ✅ Drawdown calculations in trading logic
-
-### Database Schema
-- ✅ Added `reserveBalance` column to investmentPool
-- ✅ Added `maxDrawdown` column (default 5%)
-- ✅ Added `stopLossTriggered` boolean flag
-- ✅ Added `recoveryMode` boolean flag
-- ✅ Added `targetApy` (default 1000%)
+- Social features (leaderboards, etc)

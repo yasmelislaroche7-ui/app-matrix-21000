@@ -203,17 +203,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span className="text-base">🚀</span>
             <div>
               <span className="text-[12px] font-bold tracking-wider text-green-500">{'>'}  NEURAL</span>
-              <p className="text-[10px] text-green-700">V3</p>
+              <p className="text-[10px] text-green-700">V3 • 🌐 WORLDCOIN</p>
             </div>
           </Link>
-          <div className="flex items-center gap-1 text-[12px] text-green-600">
+          <div className="flex items-center gap-2 text-[10px]">
+            <div className="px-1 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold border border-blue-500/40">🌍 MiniApp</div>
             <div className="flex items-center gap-0.5">
               <span className="w-1 h-1 bg-green-500 rounded-full animate-pulse"></span>
-              <span>[●]</span>
-            </div>
-            <div className="flex flex-col items-end gap-0">
-              <div className="text-green-500 font-bold text-[10px]">⚡</div>
-              <div className="text-green-500 font-bold text-[10px]">●</div>
+              <span className="text-green-600">[●]</span>
             </div>
           </div>
         </div>
@@ -280,9 +277,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Footer */}
       <footer className="fixed bottom-0 inset-x-0 ml-32 bg-black/20 border-t border-green-500/30 backdrop-blur-md z-20">
-        <div className="px-2 py-0.5 text-[9px] text-green-600 flex items-center justify-between gap-1">
-          <span className="font-mono truncate">{'>'}  SYS</span>
-          <span className="text-green-400 animate-pulse flex-shrink-0">[✓]</span>
+        <div className="px-2 py-0.5 text-[9px] text-green-600 flex items-center justify-between gap-2">
+          <span className="font-mono truncate">{'>'}  WORLDCOIN MINIAPP | WORLD CHAIN</span>
+          <div className="flex items-center gap-1">
+            <span className="text-blue-400 text-[8px]">🌍</span>
+            <span className="text-green-400 animate-pulse flex-shrink-0">[✓]</span>
+          </div>
         </div>
       </footer>
     </div>
