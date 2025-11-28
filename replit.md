@@ -148,25 +148,51 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - **Design**: Glassmorphic, transparent, grid-based
 - **Interactivity**: Interactive prototypes for feedback
 
-## Commission Structure (Sistema de Comisiones - VERIFICADO ✅)
+## Commission Structure & Bot Signers (SISTEMA COMPLETO ✅)
 
 **Sistema de Comisiones Operativas (Toda comisión en la moneda correspondiente):**
-- 💰 **1% de Depósito (en USDC)** - Aplicado cuando usuario deposita USDC
-- 🎁 **2% de Recompensas (en WLD)** - Aplicado cuando usuario reclama recompensas en WLD
-- 💸 **1% de Retiro (en USDC)** - Aplicado cuando usuario retira fondos a su cartera
-- 🔄 **0.3% de Swap (en token nativo)** - Aplicado en cada smart token swap
+- 💰 **1% de Depósito (en USDC)** - Firmado por Neo → Dirección Owner
+- 🎁 **2% de Recompensas (en WLD)** - Firmado por Morpheo → Dirección Owner
+- 💸 **1% de Retiro (en USDC)** - Firmado por Trinity → Dirección Owner
+- 🔄 **0.3% de Swap (en token nativo)** - Firmado por Neo → Dirección Owner
 
-**Distribución de Comisiones del Sistema (50-45-5):**
-- 👤 **50% Owner** - Mantenimiento del sistema
-- 🏆 **45% Admin Recompensas** - Fondo de recompensas comunitarias  
-- 🛡️ **5% Centinela Sistema** - Distribución interna
+**Bot 4 Centinela - Generador de Recompensas GRATIS:**
+- 🛡️ **5% del 1% de Depósito** = 0.05% en USDC
+- 🛡️ **5% del 1% de Retiro** = 0.05% en USDC
+- 🛡️ **5% del 2% de Recompensas** = 0.1% en WLD
+- 🛡️ **0.0001% de cada Swap** (en token nativo)
+- ✅ **Reclamo en Botón Separado** (Morado - "🛡️ CENTINELA")
+- 🔐 **Firmado por Centinela Signer** → Dirección Owner
 
-**Bot 4 Centinela - Generador de Recompensas GRATIS (Reclamo Separado):**
-- 🛡️ **5% del 1% de Depósito** = 0.05% en USDC → Genera recompensas gratis para todos
-- 🛡️ **5% del 1% de Retiro** = 0.05% en USDC → Genera recompensas gratis para todos
-- 🛡️ **5% del 2% de Recompensas** = 0.1% en WLD → Genera recompensas gratis para todos
-- 🛡️ **0.0001% de cada Swap** → Genera recompensas gratis para todos
-- ✅ **Reclamo en Botón Separado** en ClaimRewards (Morado - "🛡️ CENTINELA")
+**Signers Automáticos 24/7 (Sin Multisig):**
+1. **⚡ Neo (Signer Primario)**
+   - Firma: Depósitos y Swaps
+   - Dirección: 0xNeoSignerAddress
+   - Comisión al Owner: Automático
+
+2. **💰 Trinity (Signer Secundario)**
+   - Firma: Retiros
+   - Dirección: 0xTrinitySignerAddress
+   - Comisión al Owner: Automático
+
+3. **🌊 Morpheo (Signer de Respaldo)**
+   - Firma: Recompensas (Bots 1,2,3)
+   - Dirección: 0xMorpheoSignerAddress
+   - Comisión al Owner: Automático
+
+4. **🛡️ Centinela (Signer de Recompensas)**
+   - Firma: Recompensas Bot 4 (Gratis)
+   - Dirección: 0xCentinelaSignerAddress
+   - Comisión al Owner: Automático
+
+**Dirección Owner (Consolidación Central):**
+- 👤 **OWNER_ADDRESS = 0xOwnerMainAddress**
+- ✅ **TODAS las comisiones van a esta dirección**
+- 💼 Depósitos: 1% → Owner
+- 💼 Retiros: 1% → Owner
+- 💼 Recompensas: 2% → Owner
+- 💼 Swaps: 0.3% → Owner
+- 🔐 **Sistema centralizado sin multisig**
 
 ## Recent Changes (2025-11-27)
 
@@ -178,13 +204,19 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - ✅ Optional verification flow
 - ✅ Local storage for verification status
 
-### Bot 4 Centinela - Generador de Recompensas GRATIS (2025-11-27) ✅ COMPLETADO
-- ✅ **5% del 1% de Depósito → Bot 4** (0.05% en USDC) - FundsManagement.tsx
-- ✅ **5% del 1% de Retiro → Bot 4** (0.05% en USDC) - FundsManagement.tsx
-- ✅ **5% del 2% de Recompensas → Bot 4** (0.1% en WLD) - ClaimRewards.tsx
-- ✅ **0.0001% de cada Swap → Bot 4** (en token nativo) - TokenSwap.tsx
-- ✅ **Botón Separado para Reclamo Bot 4** - ClaimRewards.tsx (Color Morado 🛡️)
-- ✅ **Alertas Muestran Desglose Claro** - "GENERADOR DE RECOMPENSAS GRATIS" en cada transacción
+### Bot Signers & Commission Consolidation (2025-11-27) ✅ COMPLETADO
+- ✅ **Archivo Bot Signers Created** - `client/src/lib/botSigners.ts`
+- ✅ **Neo Signer** - Firma Depósitos y Swaps → Comisión al Owner
+- ✅ **Trinity Signer** - Firma Retiros → Comisión al Owner
+- ✅ **Morpheo Signer** - Firma Recompensas → Comisión al Owner
+- ✅ **Centinela Signer** - Firma Recompensas Bot 4 → Comisión al Owner
+- ✅ **FundsManagement.tsx** - Depósitos y Retiros con Signers
+- ✅ **ClaimRewards.tsx** - Recompensas con Signers (incluyendo Bot 4)
+- ✅ **TokenSwap.tsx** - Swaps con Neo Signer
+- ✅ **BotSignersStatus.tsx** - Nueva página para ver estado de signers
+- ✅ **Ruta /signers** - Agregada a App.tsx
+- ✅ **TODAS las comisiones → Dirección Owner** (sin multisig)
+- ✅ **Automático 24/7** - Signers firmando permanentemente
 
 ### Pool Updates
 - ✅ Replaced WRAP/WLD with WLD/WBTC

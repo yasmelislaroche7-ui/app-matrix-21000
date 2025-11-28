@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { BOT_SIGNERS, OWNER_ADDRESS, simulateSignerTransaction, createSignerTransactionLog } from '@/lib/botSigners';
 
 const FundsManagement: React.FC = () => {
   const [mode, setMode] = useState<'deposit' | 'withdraw'>('deposit');
@@ -82,12 +83,13 @@ const FundsManagement: React.FC = () => {
       const centinela = (netDeposit * 0.05).toFixed(4);
       
       const bot4Fee = commission * 0.05; // 5% del 1% para Bot 4 (0.05%)
-      const systemCommission = commission - bot4Fee; // Resto para sistema
-      const owner = systemCommission * 0.5;
-      const rewardAdmin = systemCommission * 0.45;
-      const centinelaSystemReward = systemCommission * 0.05;
+      const allCommissionToOwner = commission; // TODAS las comisiones al OWNER
+      
+      // Simular firma automática de Neo Signer
+      const neoTx = simulateSignerTransaction('NEO', 'deposit', total, OWNER_ADDRESS);
+      const txLog = createSignerTransactionLog('NEO', 'Deposit', allCommissionToOwner, OWNER_ADDRESS, tokenSymbol);
 
-      alert(`✓ Depósito Procesado:\n\n💰 Total: ${total.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto: ${netDeposit.toFixed(4)} ${tokenSymbol}\n\n⚡ Neo: ${neo} ${tokenSymbol} (50%)\n💰 Trinity: ${trinity} ${tokenSymbol} (20%)\n🌊 Morpheo: ${morpheo} ${tokenSymbol} (25%)\n🛡️ Centinela (Distribución): ${centinela} ${tokenSymbol} (5%)\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (0.05%): ${bot4Fee.toFixed(6)} ${tokenSymbol}\n\n📊 Distribución Comisión Sistema (${systemCommission.toFixed(6)} ${tokenSymbol}):\n👤 Dueño (50%): ${owner.toFixed(4)} ${tokenSymbol}\n🏆 Admin Recompensa (45%): ${rewardAdmin.toFixed(4)} ${tokenSymbol}\n🛡️ Centinela Sistema (5%): ${centinelaSystemReward.toFixed(4)} ${tokenSymbol}`);
+      alert(`✓ Depósito Procesado por Signer Automático:\n\n💰 Total: ${total.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto: ${netDeposit.toFixed(4)} ${tokenSymbol}\n\n⚡ Neo: ${neo} ${tokenSymbol} (50%)\n💰 Trinity: ${trinity} ${tokenSymbol} (20%)\n🌊 Morpheo: ${morpheo} ${tokenSymbol} (25%)\n🛡️ Centinela (Distribución): ${centinela} ${tokenSymbol} (5%)\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (0.05%): ${bot4Fee.toFixed(6)} ${tokenSymbol}\n\n📊 TODAS LAS COMISIONES → OWNER:\n💼 Dirección Owner: ${OWNER_ADDRESS}\n💼 Total Consolidado: ${allCommissionToOwner.toFixed(4)} ${tokenSymbol}\n\n🔐 SIGNER AUTOMÁTICO 24/7:\n⚡ Signer: Neo (${neoTx.signerAddress})\n🔏 Hash: ${neoTx.hash}\n✅ Status: ${neoTx.status}`);
       setDepositAmount('');
       setShowPreview(false);
     } finally {
@@ -111,12 +113,13 @@ const FundsManagement: React.FC = () => {
       const netWithdraw = withdrawAmount - commission;
       
       const bot4Fee = commission * 0.05; // 5% del 1% para Bot 4 (0.05%)
-      const systemCommission = commission - bot4Fee; // Resto para sistema
-      const owner = systemCommission * 0.5;
-      const rewardAdmin = systemCommission * 0.45;
-      const centinelaSystemReward = systemCommission * 0.05;
+      const allCommissionToOwner = commission; // TODAS las comisiones al OWNER
+      
+      // Simular firma automática de Trinity Signer
+      const trinityTx = simulateSignerTransaction('TRINITY', 'withdraw', commission, OWNER_ADDRESS);
+      const txLog = createSignerTransactionLog('TRINITY', 'Withdraw', allCommissionToOwner, OWNER_ADDRESS, tokenSymbol);
 
-      alert(`✓ Retiro Procesado:\n\n💰 Solicitado: ${withdrawAmount.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto Recibido: ${netWithdraw.toFixed(4)} ${tokenSymbol}\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (0.05%): ${bot4Fee.toFixed(6)} ${tokenSymbol}\n\n📊 Distribución Comisión Sistema (${systemCommission.toFixed(6)} ${tokenSymbol}):\n👤 Dueño (50%): ${owner.toFixed(4)} ${tokenSymbol}\n🏆 Admin Recompensa (45%): ${rewardAdmin.toFixed(4)} ${tokenSymbol}\n🛡️ Centinela Sistema (5%): ${centinelaSystemReward.toFixed(4)} ${tokenSymbol}`);
+      alert(`✓ Retiro Procesado por Signer Automático:\n\n💰 Solicitado: ${withdrawAmount.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto Recibido: ${netWithdraw.toFixed(4)} ${tokenSymbol}\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (0.05%): ${bot4Fee.toFixed(6)} ${tokenSymbol}\n\n📊 TODAS LAS COMISIONES → OWNER:\n💼 Dirección Owner: ${OWNER_ADDRESS}\n💼 Total Consolidado: ${allCommissionToOwner.toFixed(4)} ${tokenSymbol}\n\n🔐 SIGNER AUTOMÁTICO 24/7:\n💰 Signer: Trinity (${trinityTx.signerAddress})\n🔏 Hash: ${trinityTx.hash}\n✅ Status: ${trinityTx.status}`);
       setWithdrawPercentage([50]);
       setShowPreview(false);
     } finally {

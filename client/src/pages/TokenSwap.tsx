@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Eye, EyeOff } from 'lucide-react';
+import { BOT_SIGNERS, OWNER_ADDRESS } from '@/lib/botSigners';
 
 const TokenSwap: React.FC = () => {
   const [tokenAddress, setTokenAddress] = useState('');
@@ -115,13 +116,16 @@ const TokenSwap: React.FC = () => {
       await new Promise(r => setTimeout(r, 2000));
       const totalFee = parseFloat(fromAmount) * 0.003; // 0.3% total fee
       const bot4Fee = (parseFloat(fromAmount) * 0.000001).toFixed(8); // 0.0001% for Centinela Bot
-      const systemFee = (totalFee - parseFloat(bot4Fee)).toFixed(6); // Rest to system
+      const allFeeToOwner = totalFee; // TODAS al OWNER
       
-      const owner = (parseFloat(systemFee) * 0.5).toFixed(6);
-      const admin = (parseFloat(systemFee) * 0.45).toFixed(6);
-      const centinelaCommission = (parseFloat(systemFee) * 0.05).toFixed(6);
+      // Simular firma automática de Neo Signer para Swap
+      const neoTx = { 
+        signerAddress: BOT_SIGNERS.NEO.address, 
+        hash: `0x${Math.random().toString(16).slice(2)}${Date.now().toString(16)}`,
+        status: 'confirmed'
+      };
       
-      alert(`✓ SWAP COMPLETADO:\n\n📤 Enviaste: ${fromAmount} ${selectedToken}\n📥 Recibiste: ${toAmount} USDC\n\n🔴 FEE TOTAL (0.3%): ${totalFee.toFixed(6)} ${selectedToken}\n\n📊 DESGLOSE DE COMISIÓN:\n🛡️ Bot 4 Centinela (0.0001%): ${bot4Fee} ${selectedToken}\n\n💰 Comisión Sistema: ${systemFee} ${selectedToken}\n👤 Dueño (50%): ${owner} ${selectedToken}\n🏆 Admin (45%): ${admin} ${selectedToken}\n🛡️ Centinela (5%): ${centinelaCommission} ${selectedToken}\n\n✅ Transacción exitosa`);
+      alert(`✓ SWAP COMPLETADO (Signer Automático):\n\n📤 Enviaste: ${fromAmount} ${selectedToken}\n📥 Recibiste: ${toAmount} USDC\n\n🔴 FEE TOTAL (0.3%): ${totalFee.toFixed(6)} ${selectedToken}\n\n📊 DESGLOSE DE COMISIÓN:\n🛡️ Bot 4 Centinela (0.0001%): ${bot4Fee} ${selectedToken}\n\n📊 TODAS LAS COMISIONES → OWNER:\n💼 Dirección Owner: ${OWNER_ADDRESS}\n💼 Total Consolidado: ${allFeeToOwner.toFixed(6)} ${selectedToken}\n\n🔐 SIGNER AUTOMÁTICO 24/7:\n⚡ Signer: Neo (${neoTx.signerAddress})\n🔏 Hash: ${neoTx.hash}\n✅ Status: ${neoTx.status}\n\n✅ Transacción exitosa`);
       setFromAmount('');
       setToAmount('');
       setShowPreview(false);

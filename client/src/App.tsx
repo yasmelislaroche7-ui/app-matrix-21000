@@ -25,6 +25,7 @@ import SubscriptionSystem from "@/pages/SubscriptionSystem";
 import Accounting from "@/pages/Accounting";
 import LiquidityPools from "@/pages/LiquidityPools";
 import Welcome from "@/pages/Welcome";
+import BotSignersStatus from "@/pages/BotSignersStatus";
 import { Layout } from "@/components/Layout";
 
 function Router() {
@@ -37,6 +38,7 @@ function Router() {
         <Route path="/welcome" component={Welcome} />
         <Route path="/bots" component={TradingBots} />
         <Route path="/pools" component={LiquidityPools} />
+        <Route path="/signers" component={BotSignersStatus} />
         <Route path="/funds" component={FundsManagement} />
         <Route path="/rewards" component={ClaimRewards} />
         <Route path="/swap" component={TokenSwap} />

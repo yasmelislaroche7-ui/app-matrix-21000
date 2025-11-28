@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { BOT_SIGNERS, OWNER_ADDRESS, simulateSignerTransaction, createSignerTransactionLog } from '@/lib/botSigners';
 
 const ClaimRewards: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -42,13 +43,12 @@ const ClaimRewards: React.FC = () => {
     try {
       await new Promise(r => setTimeout(r, 1500));
       const bot4Acumulated = commissionBots123 * 0.05;
-      const systemComm = commissionBots123 - bot4Acumulated;
-      const commDist123 = {
-        owner: systemComm * 0.5,
-        admin: systemComm * 0.45,
-        centinela: systemComm * 0.05,
-      };
-      alert(`✓ Recompensas Bots 1,2,3 Reclamadas:\n\n⚡ Neo: 245.50 WLD\n💰 Trinity: 182.30 WLD\n🌊 Morpheo: 95.80 WLD\n\n💰 Total Bruto: ${totalBots123.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBots123.toFixed(2)} WLD\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (5% de comisión): ${bot4Acumulated.toFixed(2)} WLD\n\n📊 Distribución Sistema:\n👤 Dueño (50%): ${commDist123.owner.toFixed(2)} WLD\n🏆 Admin (45%): ${commDist123.admin.toFixed(2)} WLD\n🛡️ Centinela (5%): ${commDist123.centinela.toFixed(2)} WLD\n\n✅ Neto Recibido: ${netBots123.toFixed(2)} WLD`);
+      const allCommissionToOwner = commissionBots123; // TODAS al OWNER
+      
+      // Simular firma automática de Morpheo Signer
+      const morpheoTx = simulateSignerTransaction('MORPHEO', 'reward', allCommissionToOwner, OWNER_ADDRESS);
+
+      alert(`✓ Recompensas Bots 1,2,3 Reclamadas (Signer Automático):\n\n⚡ Neo: 245.50 WLD\n💰 Trinity: 182.30 WLD\n🌊 Morpheo: 95.80 WLD\n\n💰 Total Bruto: ${totalBots123.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBots123.toFixed(2)} WLD\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (5% de comisión): ${bot4Acumulated.toFixed(2)} WLD\n\n📊 TODAS LAS COMISIONES → OWNER:\n💼 Dirección Owner: ${OWNER_ADDRESS}\n💼 Total Consolidado: ${allCommissionToOwner.toFixed(2)} WLD\n\n🔐 SIGNER AUTOMÁTICO 24/7:\n🌊 Signer: Morpheo (${morpheoTx.signerAddress})\n🔏 Hash: ${morpheoTx.hash}\n✅ Status: ${morpheoTx.status}\n\n✅ Neto Recibido: ${netBots123.toFixed(2)} WLD`);
       setClaimedBots123(true);
     } finally {
       setIsLoading(false);
@@ -59,7 +59,12 @@ const ClaimRewards: React.FC = () => {
     setIsLoading(true);
     try {
       await new Promise(r => setTimeout(r, 1500));
-      alert(`✓ Recompensas Centinela Reclamadas:\n\n🛡️ Centinela: ${totalBot4.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBot4.toFixed(2)} WLD\n✅ Neto Recibido: ${netBot4.toFixed(2)} WLD\n\n📊 Distribución Comisión:\n👤 Dueño (50%): ${(commissionBot4 * 0.5).toFixed(2)} WLD\n🏆 Admin (45%): ${(commissionBot4 * 0.45).toFixed(2)} WLD\n🛡️ Centinela (5%): ${(commissionBot4 * 0.05).toFixed(2)} WLD`);
+      const allBot4CommissionToOwner = commissionBot4; // TODAS al OWNER
+      
+      // Simular firma automática de Centinela Signer para Bot 4
+      const centinelaTx = simulateSignerTransaction('CENTINELA', 'reward', allBot4CommissionToOwner, OWNER_ADDRESS);
+
+      alert(`✓ Recompensas Centinela Reclamadas (Signer Automático):\n\n🛡️ Centinela: ${totalBot4.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBot4.toFixed(2)} WLD\n\n📊 TODAS LAS COMISIONES → OWNER:\n💼 Dirección Owner: ${OWNER_ADDRESS}\n💼 Total Consolidado: ${allBot4CommissionToOwner.toFixed(2)} WLD\n\n🔐 SIGNER AUTOMÁTICO 24/7:\n🛡️ Signer: Centinela (${centinelaTx.signerAddress})\n🔏 Hash: ${centinelaTx.hash}\n✅ Status: ${centinelaTx.status}\n\n✅ Neto Recibido: ${netBot4.toFixed(2)} WLD`);
       setClaimedBot4(true);
     } finally {
       setIsLoading(false);
