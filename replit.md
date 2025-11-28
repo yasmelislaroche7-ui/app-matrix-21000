@@ -194,6 +194,39 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - 💼 Swaps: 0.3% → Owner
 - 🔐 **Sistema centralizado sin multisig**
 
+## Foundry Smart Contracts (2025-11-27) ✅ COMPLETADO
+
+**Proyecto: /foundry-bot-contracts**
+
+- ✅ Foundry instalado y configurado
+- ✅ TradingBotProtocol.sol - Contrato principal con 4 bots signers
+- ✅ BotSignerFactory.sol - Factory para gestionar signers
+- ✅ TradingBotProtocol.t.sol - Tests unitarios
+- ✅ foundry.toml configurado para World Chain
+- ✅ README.md con documentación completa
+
+**Características del Contrato:**
+- 4 Bot Signers: Neo (Depósitos/Swaps), Trinity (Retiros), Morpheo (Recompensas), Centinela (Rewards)
+- Consolidación de comisiones a Owner Address
+- Roles basados en AccessControl
+- ReentrancyGuard en operaciones de fondos
+- Soporte para USDC y WLD tokens
+
+**Estructura de Comisiones en Contrato:**
+- 1% Depósitos → Neo → Owner
+- 1% Retiros → Trinity → Owner
+- 2% Recompensas → Morpheo → Owner
+- 0.3% Swaps → Neo → Owner
+- 5% Bot 4 → Centinela → Owner
+
+**Deploy a World Chain:**
+```
+forge create src/TradingBotProtocol.sol:TradingBotProtocol \
+  --rpc-url https://worldchain-sepolia.g.alchemy.com/v2/YOUR_KEY \
+  --private-key YOUR_PRIVATE_KEY \
+  --constructor-args 0xUSDC 0xWLD 0xOWNER
+```
+
 ## Recent Changes (2025-11-27)
 
 ### Worldcoin MiniApp Integration
