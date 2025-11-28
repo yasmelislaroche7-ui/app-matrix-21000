@@ -148,18 +148,25 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - **Design**: Glassmorphic, transparent, grid-based
 - **Interactivity**: Interactive prototypes for feedback
 
-## Commission Structure (Sistema de Comisiones)
+## Commission Structure (Sistema de Comisiones - VERIFICADO ✅)
 
-**Sistema de Comisiones Operativas:**
-- 💰 **1% de Depósito** - Aplicado cuando usuario deposita USDC
-- 🎁 **2% de Recompensas** - Aplicado cuando usuario reclama recompensas en WLD
-- 💸 **1% de Retiro** - Aplicado cuando usuario retira fondos a su cartera
-- 🔄 **0.3% de Swap** - Aplicado en cada smart token swap
+**Sistema de Comisiones Operativas (Toda comisión en la moneda correspondiente):**
+- 💰 **1% de Depósito (en USDC)** - Aplicado cuando usuario deposita USDC
+- 🎁 **2% de Recompensas (en WLD)** - Aplicado cuando usuario reclama recompensas en WLD
+- 💸 **1% de Retiro (en USDC)** - Aplicado cuando usuario retira fondos a su cartera
+- 🔄 **0.3% de Swap (en token nativo)** - Aplicado en cada smart token swap
 
-**Distribución de Comisiones:**
+**Distribución de Comisiones del Sistema (50-45-5):**
 - 👤 **50% Owner** - Mantenimiento del sistema
-- 🏆 **45% Admin Recompensas** - Fondo de recompensas comunitarias
-- 🛡️ **5% Centinela Bot** - Generador de recompensas distribuidas
+- 🏆 **45% Admin Recompensas** - Fondo de recompensas comunitarias  
+- 🛡️ **5% Centinela Sistema** - Distribución interna
+
+**Bot 4 Centinela - Generador de Recompensas GRATIS (Reclamo Separado):**
+- 🛡️ **5% del 1% de Depósito** = 0.05% en USDC → Genera recompensas gratis para todos
+- 🛡️ **5% del 1% de Retiro** = 0.05% en USDC → Genera recompensas gratis para todos
+- 🛡️ **5% del 2% de Recompensas** = 0.1% en WLD → Genera recompensas gratis para todos
+- 🛡️ **0.0001% de cada Swap** → Genera recompensas gratis para todos
+- ✅ **Reclamo en Botón Separado** en ClaimRewards (Morado - "🛡️ CENTINELA")
 
 ## Recent Changes (2025-11-27)
 
@@ -171,12 +178,13 @@ POST /api/arbitrage/execute  - Ejecutar arbitrage service
 - ✅ Optional verification flow
 - ✅ Local storage for verification status
 
-### Commission System Clarification (2025-11-27)
-- ✅ **1% Deposit Commission** - Updated in FundsManagement headers
-- ✅ **2% Reward Commission** - Updated in ClaimRewards header
-- ✅ **1% Withdrawal Commission** - Updated in FundsManagement headers
-- ✅ **0.3% Swap Commission** - Confirmed in TokenSwap
-- ✅ All commission headers now clearly show percentages and distribution
+### Bot 4 Centinela - Generador de Recompensas GRATIS (2025-11-27) ✅ COMPLETADO
+- ✅ **5% del 1% de Depósito → Bot 4** (0.05% en USDC) - FundsManagement.tsx
+- ✅ **5% del 1% de Retiro → Bot 4** (0.05% en USDC) - FundsManagement.tsx
+- ✅ **5% del 2% de Recompensas → Bot 4** (0.1% en WLD) - ClaimRewards.tsx
+- ✅ **0.0001% de cada Swap → Bot 4** (en token nativo) - TokenSwap.tsx
+- ✅ **Botón Separado para Reclamo Bot 4** - ClaimRewards.tsx (Color Morado 🛡️)
+- ✅ **Alertas Muestran Desglose Claro** - "GENERADOR DE RECOMPENSAS GRATIS" en cada transacción
 
 ### Pool Updates
 - ✅ Replaced WRAP/WLD with WLD/WBTC

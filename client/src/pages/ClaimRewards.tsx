@@ -41,12 +41,14 @@ const ClaimRewards: React.FC = () => {
     setIsLoading(true);
     try {
       await new Promise(r => setTimeout(r, 1500));
+      const bot4Acumulated = commissionBots123 * 0.05;
+      const systemComm = commissionBots123 - bot4Acumulated;
       const commDist123 = {
-        owner: commissionBots123 * 0.5,
-        admin: commissionBots123 * 0.45,
-        centinela: commissionBots123 * 0.05,
+        owner: systemComm * 0.5,
+        admin: systemComm * 0.45,
+        centinela: systemComm * 0.05,
       };
-      alert(`✓ Recompensas Bots 1,2,3 Reclamadas:\n\n⚡ Neo: 245.50 WLD\n💰 Trinity: 182.30 WLD\n🌊 Morpheo: 95.80 WLD\n\n💰 Total Bruto: ${totalBots123.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBots123.toFixed(2)} WLD\n✅ Neto Recibido: ${netBots123.toFixed(2)} WLD`);
+      alert(`✓ Recompensas Bots 1,2,3 Reclamadas:\n\n⚡ Neo: 245.50 WLD\n💰 Trinity: 182.30 WLD\n🌊 Morpheo: 95.80 WLD\n\n💰 Total Bruto: ${totalBots123.toFixed(2)} WLD\n🔴 Comisión (2%): ${commissionBots123.toFixed(2)} WLD\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (5% de comisión): ${bot4Acumulated.toFixed(2)} WLD\n\n📊 Distribución Sistema:\n👤 Dueño (50%): ${commDist123.owner.toFixed(2)} WLD\n🏆 Admin (45%): ${commDist123.admin.toFixed(2)} WLD\n🛡️ Centinela (5%): ${commDist123.centinela.toFixed(2)} WLD\n\n✅ Neto Recibido: ${netBots123.toFixed(2)} WLD`);
       setClaimedBots123(true);
     } finally {
       setIsLoading(false);

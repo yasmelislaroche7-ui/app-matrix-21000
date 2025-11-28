@@ -113,8 +113,15 @@ const TokenSwap: React.FC = () => {
     setIsLoading(true);
     try {
       await new Promise(r => setTimeout(r, 2000));
-      const fee = (parseFloat(fromAmount) * 0.003).toFixed(6); // 0.3% fee
-      alert(`✓ SWAP COMPLETADO:\n\n📤 Enviaste: ${fromAmount} ${selectedToken}\n📥 Recibiste: ${toAmount} USDC\n🔴 Fee (0.3%): ${fee} ${selectedToken}\n\n✅ Transacción exitosa`);
+      const totalFee = parseFloat(fromAmount) * 0.003; // 0.3% total fee
+      const bot4Fee = (parseFloat(fromAmount) * 0.000001).toFixed(8); // 0.0001% for Centinela Bot
+      const systemFee = (totalFee - parseFloat(bot4Fee)).toFixed(6); // Rest to system
+      
+      const owner = (parseFloat(systemFee) * 0.5).toFixed(6);
+      const admin = (parseFloat(systemFee) * 0.45).toFixed(6);
+      const centinelaCommission = (parseFloat(systemFee) * 0.05).toFixed(6);
+      
+      alert(`✓ SWAP COMPLETADO:\n\n📤 Enviaste: ${fromAmount} ${selectedToken}\n📥 Recibiste: ${toAmount} USDC\n\n🔴 FEE TOTAL (0.3%): ${totalFee.toFixed(6)} ${selectedToken}\n\n📊 DESGLOSE DE COMISIÓN:\n🛡️ Bot 4 Centinela (0.0001%): ${bot4Fee} ${selectedToken}\n\n💰 Comisión Sistema: ${systemFee} ${selectedToken}\n👤 Dueño (50%): ${owner} ${selectedToken}\n🏆 Admin (45%): ${admin} ${selectedToken}\n🛡️ Centinela (5%): ${centinelaCommission} ${selectedToken}\n\n✅ Transacción exitosa`);
       setFromAmount('');
       setToAmount('');
       setShowPreview(false);

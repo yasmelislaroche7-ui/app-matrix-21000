@@ -81,11 +81,13 @@ const FundsManagement: React.FC = () => {
       const morpheo = (netDeposit * 0.25).toFixed(4);
       const centinela = (netDeposit * 0.05).toFixed(4);
       
-      const owner = commission * 0.5;
-      const rewardAdmin = commission * 0.45;
-      const centinelaCommission = commission * 0.05;
+      const bot4Fee = commission * 0.05; // 5% del 1% para Bot 4 (0.05%)
+      const systemCommission = commission - bot4Fee; // Resto para sistema
+      const owner = systemCommission * 0.5;
+      const rewardAdmin = systemCommission * 0.45;
+      const centinelaSystemReward = systemCommission * 0.05;
 
-      alert(`✓ Depósito Procesado:\n\n💰 Total: ${total.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto: ${netDeposit.toFixed(4)} ${tokenSymbol}\n\n⚡ Neo: ${neo} ${tokenSymbol} (50%)\n💰 Trinity: ${trinity} ${tokenSymbol} (20%)\n🌊 Morpheo: ${morpheo} ${tokenSymbol} (25%)\n🛡️ Centinela: ${centinela} ${tokenSymbol} (5%)\n\n📊 Distribución Comisión:\n👤 Dueño: ${owner.toFixed(4)} ${tokenSymbol} (50%)\n🏆 Admin Recompensa: ${rewardAdmin.toFixed(4)} ${tokenSymbol} (45%)\n🛡️ Centinela: ${centinelaCommission.toFixed(4)} ${tokenSymbol} (5%)`);
+      alert(`✓ Depósito Procesado:\n\n💰 Total: ${total.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto: ${netDeposit.toFixed(4)} ${tokenSymbol}\n\n⚡ Neo: ${neo} ${tokenSymbol} (50%)\n💰 Trinity: ${trinity} ${tokenSymbol} (20%)\n🌊 Morpheo: ${morpheo} ${tokenSymbol} (25%)\n🛡️ Centinela (Distribución): ${centinela} ${tokenSymbol} (5%)\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (0.05%): ${bot4Fee.toFixed(6)} ${tokenSymbol}\n\n📊 Distribución Comisión Sistema (${systemCommission.toFixed(6)} ${tokenSymbol}):\n👤 Dueño (50%): ${owner.toFixed(4)} ${tokenSymbol}\n🏆 Admin Recompensa (45%): ${rewardAdmin.toFixed(4)} ${tokenSymbol}\n🛡️ Centinela Sistema (5%): ${centinelaSystemReward.toFixed(4)} ${tokenSymbol}`);
       setDepositAmount('');
       setShowPreview(false);
     } finally {
@@ -108,11 +110,13 @@ const FundsManagement: React.FC = () => {
       const commission = withdrawAmount * 0.01; // 1% comisión
       const netWithdraw = withdrawAmount - commission;
       
-      const owner = commission * 0.5;
-      const rewardAdmin = commission * 0.45;
-      const centinelaCommission = commission * 0.05;
+      const bot4Fee = commission * 0.05; // 5% del 1% para Bot 4 (0.05%)
+      const systemCommission = commission - bot4Fee; // Resto para sistema
+      const owner = systemCommission * 0.5;
+      const rewardAdmin = systemCommission * 0.45;
+      const centinelaSystemReward = systemCommission * 0.05;
 
-      alert(`✓ Retiro Procesado:\n\n💰 Solicitado: ${withdrawAmount.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto Recibido: ${netWithdraw.toFixed(4)} ${tokenSymbol}\n\n📊 Distribución Comisión:\n👤 Dueño: ${owner.toFixed(4)} ${tokenSymbol} (50%)\n🏆 Admin Recompensa: ${rewardAdmin.toFixed(4)} ${tokenSymbol} (45%)\n🛡️ Centinela: ${centinelaCommission.toFixed(4)} ${tokenSymbol} (5%)`);
+      alert(`✓ Retiro Procesado:\n\n💰 Solicitado: ${withdrawAmount.toFixed(4)} ${tokenSymbol}\n🔴 Comisión (1%): ${commission.toFixed(4)} ${tokenSymbol}\n✅ Neto Recibido: ${netWithdraw.toFixed(4)} ${tokenSymbol}\n\n📊 GENERADOR DE RECOMPENSAS GRATIS:\n🛡️ Bot 4 Centinela (0.05%): ${bot4Fee.toFixed(6)} ${tokenSymbol}\n\n📊 Distribución Comisión Sistema (${systemCommission.toFixed(6)} ${tokenSymbol}):\n👤 Dueño (50%): ${owner.toFixed(4)} ${tokenSymbol}\n🏆 Admin Recompensa (45%): ${rewardAdmin.toFixed(4)} ${tokenSymbol}\n🛡️ Centinela Sistema (5%): ${centinelaSystemReward.toFixed(4)} ${tokenSymbol}`);
       setWithdrawPercentage([50]);
       setShowPreview(false);
     } finally {
