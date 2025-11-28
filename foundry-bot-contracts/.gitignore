@@ -1,17 +1,18 @@
-# Foundry
-cache/
-out/
-lib/
-
-# Environment
+# Environment variables - NUNCA commitear
 .env
 .env.local
 .env.*.local
 
-# Node
+# Foundry
+cache/
+out/
+
+# Broadcast folder
+broadcast/
+
+# Dependencies
 node_modules/
-package-lock.json
-yarn.lock
+artifacts/
 
 # IDE
 .vscode/
@@ -19,3 +20,17 @@ yarn.lock
 *.swp
 *.swo
 *~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Private keys and secrets
+*.key
+*.secret
+PRIVATE_KEY.txt
+CONTRACT_ADDRESS.txt
