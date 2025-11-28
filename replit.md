@@ -263,6 +263,30 @@ forge create src/TradingBotProtocol.sol:TradingBotProtocol \
 - ✅ List of pools that include each token
 - ✅ 0.3% swap commission clearly displayed
 
+## Foundry Project Structure
+
+```
+foundry-bot-contracts/
+├── src/
+│   ├── TradingBotProtocol.sol    # Main protocol (4 bots, commissions, signers)
+│   └── BotSignerFactory.sol       # Factory for managing signers
+├── test/
+│   └── TradingBotProtocol.t.sol   # Unit tests
+├── foundry.toml                   # Foundry configuration
+├── .env.example                   # Environment template
+├── DEPLOYMENT.md                  # Deployment instructions
+└── README.md                      # Documentation
+```
+
+## Frontend Integration
+
+Connect React app to deployed smart contract:
+
+1. Deploy contract to World Chain testnet
+2. Update `client/src/lib/smartContractConfig.ts` with contract address
+3. Use ethers.js to interact with contract methods
+4. All bot signer operations authenticated via roles
+
 ## Próximos Pasos (Optional)
 
 - Conectar a World Chain real (testnet/mainnet)
