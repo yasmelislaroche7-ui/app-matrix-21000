@@ -64,6 +64,18 @@ const ClaimRewards: React.FC = () => {
     }
   };
 
+  const handleClaimAll = async () => {
+    setIsLoading(true);
+    try {
+      await new Promise(r => setTimeout(r, 2000));
+      alert(`✓ TODAS LAS RECOMPENSAS RECLAMADAS:\n\n⚡ NEO: 245.50 WLD\n💰 TRINITY: 182.30 WLD\n🌊 MORPHEO: 95.80 WLD\n🛡️ CENTINELA: ${totalBot4.toFixed(2)} WLD\n\n💸 TOTAL BRUTO: ${totalRewards.toFixed(2)} WLD\n🔴 COMISIÓN (2%): ${claimCommission.toFixed(2)} WLD\n✅ TOTAL NETO: ${netRewards.toFixed(2)} WLD\n\n🎉 ¡Recompensas distribuidas exitosamente en tu wallet!`);
+      setClaimedBots123(true);
+      setClaimedBot4(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const colorMap: Record<string, { text: string; bg: string; border: string; button: string }> = {
     cyan: { text: 'text-cyan-400', bg: 'bg-cyan-500/10', border: 'border-cyan-500/30', button: 'bg-cyan-600/80' },
     emerald: { text: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', button: 'bg-emerald-600/80' },
@@ -85,6 +97,16 @@ const ClaimRewards: React.FC = () => {
         <h1 className="text-xs font-bold tracking-widest text-yellow-500">{'>'}  RECLAMA RECOMPENSAS | COBRA TUS GANANCIAS</h1>
         <p className="text-xs text-yellow-700 mt-2">{'>'}  Comisión: 2% (50% Dueño | 45% Admin | 5% Centinela)</p>
       </div>
+
+      {/* CLAIM ALL BUTTON */}
+      <Button
+        onClick={handleClaimAll}
+        disabled={isLoading || (claimedBots123 && claimedBot4)}
+        className="w-full bg-gradient-to-r from-green-600/90 to-emerald-600/90 hover:from-green-500 hover:to-emerald-500 disabled:opacity-50 text-white border-0 text-xs font-bold h-12 rounded backdrop-blur-md shadow-lg shadow-green-500/30"
+        data-testid="button-claim-all"
+      >
+        {claimedBots123 && claimedBot4 ? '✓ TODAS RECLAMADAS' : isLoading ? '⏳ PROCESANDO TODAS...' : '💥 RECOLECTAR TODAS LAS RECOMPENSAS'}
+      </Button>
 
       {/* ACTION BUTTONS - CLAIM REWARDS */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
