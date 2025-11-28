@@ -488,23 +488,11 @@ const TradingBots: React.FC = () => {
                     <p className="text-yellow-500/90 text-xs mt-1 font-mono">{bot.aiRecommendation}</p>
                   </div>
 
-                  {/* Neo Premium Upgrade Banner */}
+                  {/* Neo Subscription Status */}
                   {bot.id === '1' && !isPremium && (
-                    <div className="bg-gradient-to-r from-purple-500/25 to-yellow-500/25 border border-purple-500/60 rounded p-3 mx-4 space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1">
-                          <p className="text-purple-300 text-xs font-bold">💎 UNLOCK: NEO VOLATIL - 300-500% APY</p>
-                          <p className="text-purple-400 text-xs mt-1">📊 Actual: 58% → 382% (+556% improvement)</p>
-                          <p className="text-yellow-300 text-xs mt-1 font-mono">{'>'}  Multi-Leg Options • Real-time AI Rebalancing • Volatility Arbitrage</p>
-                        </div>
-                      </div>
-                      <div className="bg-black/40 rounded p-2 mt-2 text-xs space-y-1">
-                        <p className="text-green-400 font-bold">📈 Ejemplo: $1,000 = $4,000-$6,000 en 1 año</p>
-                        <p className="text-green-400 text-xs">Comisión: 1 WLD (pago único permanente)</p>
-                      </div>
-                      <a href="/subscriptions" className="inline-block text-yellow-300 text-xs font-bold hover:text-yellow-200 transition-colors mt-2 px-2 py-1 bg-yellow-600/40 rounded">
-                        🔓 COMPRAR ACCESO VOLATIL (1 WLD)
-                      </a>
+                    <div className="bg-gray-500/10 border border-gray-500/40 rounded p-2 mx-4">
+                      <p className="text-gray-400 text-xs font-bold">⊘ NO SUSCRITO</p>
+                      <p className="text-gray-500 text-xs mt-1">Neo Volatil no disponible</p>
                     </div>
                   )}
 
