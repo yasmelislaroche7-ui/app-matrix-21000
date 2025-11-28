@@ -241,6 +241,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
           )}/>
         </div>
 
+        {/* World ID Button */}
+        <Link href="/profile">
+          <div
+            className="flex items-center justify-between px-1 py-1 rounded text-[10px] transition-all cursor-pointer hover:scale-105 active:scale-95 mb-1 border-l-2 bg-purple-500/20 text-purple-400 border-purple-500 shadow-lg shadow-purple-500/20"
+            data-testid="button-world-id"
+          >
+            <div className="flex items-center gap-1 flex-1">
+              <span className="text-sm">🌍</span>
+              <span className="font-mono text-[10px] font-bold truncate">WORLD</span>
+            </div>
+            <span className="w-1 h-1 rounded-full animate-pulse bg-purple-500"/>
+          </div>
+        </Link>
+
         {navItems.map((item) => {
           const isActive = location === item.href;
           return (
