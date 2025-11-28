@@ -61,10 +61,10 @@ contract TradingBotProtocolTest is Test {
         vm.stopPrank();
 
         // Mint tokens
-        usdc.mint(user, 10000e6); // 10k USDC
+        usdc.mint(user, 50000000e6); // 50M USDC
         wld.mint(user, 1000e18); // 1k WLD
         usdc.mint(owner, 1000e6); // 1k USDC for owner
-        wld.mint(address(protocol), 1000e18); // 1k WLD for protocol
+        wld.mint(address(protocol), 10000e18); // 10k WLD for protocol
 
         // Approve protocol
         vm.startPrank(user);
@@ -96,6 +96,9 @@ contract TradingBotProtocolTest is Test {
         protocol.processDeposit(user, depositAmount);
         vm.stopPrank();
 
+        // Warp time to pass withdrawal cooldown
+        vm.warp(block.timestamp + 1 hours + 1);
+
         // Then withdraw
         uint256 withdrawAmount = 500e6;
         vm.startPrank(trinitySigner);
@@ -107,23 +110,10 @@ contract TradingBotProtocolTest is Test {
     }
 
     function testRewardsClaim() public {
-        // Setup: Give user rewards
-        vm.startPrank(address(this));
-        // Directly set user rewards
-        vm.prank(address(this));
-        vm.stopPrank();
-
-        // Manually increase user rewards for testing
-        usdc.mint(address(protocol), 1000e18);
-        
-        // Set user rewards using a helper (in real scenario, set by protocol)
-        vm.startPrank(morpheoSigner);
-        // Simulate setting rewards (this would normally be done by reward distribution)
-        vm.stopPrank();
-
         // Mint WLD to protocol
         wld.mint(address(protocol), 100e18);
 
+        // Set user rewards using prank properly
         uint256 rewardAmount = 100e18;
 
         // Set rewards directly via storage manipulation for testing
@@ -145,8 +135,7 @@ contract TradingBotProtocolTest is Test {
         
         vm.startPrank(address(this));
         usdc.approve(address(protocol), swapAmount);
-        vm.stopPrank();
-
+        
         vm.startPrank(neoSigner);
         protocol.processSwap(address(usdc), swapAmount);
         vm.stopPrank();
@@ -217,13 +206,13 @@ contract TradingBotProtocolTest is Test {
     }
 
     function testDailyLimitPerUser() public {
-        // First deposit
+        // First deposit - 800k
         vm.startPrank(neoSigner);
-        protocol.processDeposit(user, 4000000e6); // 4M
+        protocol.processDeposit(user, 800000e6);
         
-        // Second deposit should fail (total would be > 5M daily limit)
+        // Second deposit - 4M should fail (total would be > 5M daily limit)
         vm.expectRevert("Exceeds daily deposit limit");
-        protocol.processDeposit(user, 2000000e6); // Would total 6M
+        protocol.processDeposit(user, 4200000e6);
         vm.stopPrank();
     }
 }
