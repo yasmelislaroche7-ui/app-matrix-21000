@@ -1,4 +1,4 @@
-modules = ["nodejs-20", "web", "postgresql-16"]
+modules = ["web", "postgresql-16", "nodejs-22"]
 run = "npm run dev"
 hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
 
@@ -19,6 +19,10 @@ externalPort = 80
 [[ports]]
 localPort = 36749
 externalPort = 3001
+
+[[ports]]
+localPort = 36807
+externalPort = 4200
 
 [[ports]]
 localPort = 40367
