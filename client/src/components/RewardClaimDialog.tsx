@@ -112,7 +112,7 @@ export function RewardClaimDialog({
             variant="outline"
             onClick={onCancel}
             disabled={isLoading}
-            className="h-3 text-[6px]"
+            className="h-10"
             data-testid="button-cancel-claim"
           >
             Cancelar
@@ -120,17 +120,17 @@ export function RewardClaimDialog({
           <Button
             onClick={onConfirm}
             disabled={isLoading}
-            className="h-3 text-[6px]"
+            className="h-10"
             data-testid="button-confirm-claim"
           >
             {isLoading ? (
               <>
-                <Loader2 className="w-2 h-2 mr-1 animate-spin" />
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 Reclamando...
               </>
             ) : (
               <>
-                <Gift className="w-2 h-2 mr-1" />
+                <Gift className="w-4 h-4 mr-2" />
                 Reclamar Recompensas
               </>
             )}

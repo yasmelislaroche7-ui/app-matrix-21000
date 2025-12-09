@@ -47,5 +47,11 @@ export default defineConfig({
       strict: true,
       deny: ["**/.*"],
     },
+    port: 5173,
+    strictPort: true,
+    hmr: {
+      clientPort: 443,
+      protocol: 'wss',
+    },
   },
 });

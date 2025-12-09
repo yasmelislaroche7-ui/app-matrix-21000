@@ -1,3 +1,4 @@
+
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,18 +9,13 @@ interface TransactionConfirmationDialogProps {
   onConfirm: () => Promise<void>;
   onCancel: () => void;
   isLoading: boolean;
-  transactionDetails: {
-    token0: string;
-    token1: string;
-    amount0: string;
-    amount1: string;
-    minPrice: string;
-    maxPrice: string;
-    totalValue: string;
-    fee0: string;
-    fee1: string;
-    poolName: string;
-  };
+  poolName: string;
+  token0Symbol: string;
+  token1Symbol: string;
+  amount0: string;
+  amount1: string;
+  minPrice: string;
+  maxPrice: string;
 }
 
 export function TransactionConfirmationDialog({
@@ -27,8 +23,18 @@ export function TransactionConfirmationDialog({
   onConfirm,
   onCancel,
   isLoading,
-  transactionDetails,
+  poolName,
+  token0Symbol,
+  token1Symbol,
+  amount0,
+  amount1,
+  minPrice,
+  maxPrice,
 }: TransactionConfirmationDialogProps) {
+  const totalValue = (parseFloat(amount0 || "0") + parseFloat(amount1 || "0")).toFixed(2);
+  const commission0 = (parseFloat(amount0 || "0") * 0.01).toFixed(8);
+  const commission1 = (parseFloat(amount1 || "0") * 0.01).toFixed(8);
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="max-w-md border-border/50 bg-card/90 backdrop-blur-sm">
@@ -43,7 +49,7 @@ export function TransactionConfirmationDialog({
           {/* Pool Info */}
           <Card className="p-3 bg-muted/40 border-border/30">
             <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Pool</p>
-            <p className="text-sm font-semibold">{transactionDetails.poolName}</p>
+            <p className="text-sm font-semibold">{poolName}</p>
           </Card>
 
           {/* Amounts */}
@@ -51,12 +57,12 @@ export function TransactionConfirmationDialog({
             <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold mb-2">Montos a Depositar</p>
             <div className="grid grid-cols-2 gap-2">
               <Card className="p-2.5 bg-blue-500/10 border-blue-500/20">
-                <p className="text-xs text-muted-foreground mb-1">{transactionDetails.token0}</p>
-                <p className="text-sm font-bold text-blue-400">{transactionDetails.amount0}</p>
+                <p className="text-xs text-muted-foreground mb-1">{token0Symbol}</p>
+                <p className="text-sm font-bold text-blue-400">{amount0}</p>
               </Card>
               <Card className="p-2.5 bg-purple-500/10 border-purple-500/20">
-                <p className="text-xs text-muted-foreground mb-1">{transactionDetails.token1}</p>
-                <p className="text-sm font-bold text-purple-400">{transactionDetails.amount1}</p>
+                <p className="text-xs text-muted-foreground mb-1">{token1Symbol}</p>
+                <p className="text-sm font-bold text-purple-400">{amount1}</p>
               </Card>
             </div>
           </div>
@@ -67,11 +73,11 @@ export function TransactionConfirmationDialog({
             <div className="grid grid-cols-2 gap-2">
               <Card className="p-2.5 bg-emerald-500/10 border-emerald-500/20">
                 <p className="text-xs text-muted-foreground mb-1">Mín</p>
-                <p className="text-sm font-bold text-emerald-400">${transactionDetails.minPrice}</p>
+                <p className="text-sm font-bold text-emerald-400">${minPrice}</p>
               </Card>
               <Card className="p-2.5 bg-cyan-500/10 border-cyan-500/20">
                 <p className="text-xs text-muted-foreground mb-1">Máx</p>
-                <p className="text-sm font-bold text-cyan-400">${transactionDetails.maxPrice}</p>
+                <p className="text-sm font-bold text-cyan-400">${maxPrice}</p>
               </Card>
             </div>
           </div>
@@ -80,7 +86,7 @@ export function TransactionConfirmationDialog({
           <Card className="p-3 bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground font-medium">Valor Total</span>
-              <span className="text-lg font-bold text-primary">${transactionDetails.totalValue}</span>
+              <span className="text-lg font-bold text-primary">${totalValue}</span>
             </div>
           </Card>
 
@@ -112,7 +118,7 @@ export function TransactionConfirmationDialog({
             variant="outline"
             onClick={onCancel}
             disabled={isLoading}
-            className="h-3 text-[6px]"
+            className="h-10"
             data-testid="button-cancel-transaction"
           >
             Cancelar
@@ -120,17 +126,17 @@ export function TransactionConfirmationDialog({
           <Button
             onClick={onConfirm}
             disabled={isLoading}
-            className="h-3 text-[6px]"
+            className="h-10"
             data-testid="button-confirm-transaction"
           >
             {isLoading ? (
               <>
-                <Loader2 className="w-2 h-2 mr-1 animate-spin" />
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 Ejecutando...
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-2 h-2 mr-1" />
+                <CheckCircle2 className="w-4 h-4 mr-2" />
                 Confirmar Transacción
               </>
             )}
