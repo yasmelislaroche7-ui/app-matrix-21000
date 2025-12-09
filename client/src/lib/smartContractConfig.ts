@@ -1,9 +1,17 @@
 /**
  * Smart Contract Configuration
- * Update CONTRACT_ADDRESS after deployment to World Chain Sepolia
+ * 
+ * INSTRUCCIONES PARA DESPLEGAR:
+ * 1. cd foundry-bot-contracts
+ * 2. forge build
+ * 3. forge create --rpc-url https://worldchain-sepolia.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn \
+ *    --private-key TU_PRIVATE_KEY \
+ *    src/TradingBotProtocol.sol:TradingBotProtocol \
+ *    --constructor-args USDC_ADDRESS WLD_ADDRESS OWNER_ADDRESS
+ * 4. Copiar la dirección del contrato desplegado aquí
  */
 
-export const CONTRACT_ADDRESS = "0x..."; // Replace with deployed address
+export const CONTRACT_ADDRESS = "0x..."; // Reemplazar con la dirección desplegada
 export const CHAIN_CONFIG = {
   chainId: 480,
   name: "World Chain Sepolia",

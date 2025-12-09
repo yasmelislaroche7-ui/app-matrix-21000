@@ -25,7 +25,7 @@ import {
 } from "./contract-security";
 import { SECURITY_AUDIT, createAuditLog } from "./security-audit";
 // Import new functions for real-time pool monitoring
-import { startRealTimePoolMonitoring, getAllPoolsRealTime, getPoolRealTimeData } from "./pool-monitoring-service";
+import { startRealTimePoolMonitoring } from "./worldchain-pools";
 
 
 // Commission percentages
