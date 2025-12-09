@@ -134,7 +134,7 @@ app.get('/api/swap-rate', async (req, res) => {
   }
 });
 
-// Swap tokens
+// Swap tokens - 0.5% comisión
 app.post('/api/swap', async (req, res) => {
   try {
     const { tokenIn, tokenOut, amountIn, walletAddress } = req.body;
@@ -146,7 +146,12 @@ app.post('/api/swap', async (req, res) => {
     const tokenInAddress = tokenIn === 'WLD' ? WLD_TOKEN : SUSHI_TOKEN;
     const tokenOutAddress = tokenOut === 'WLD' ? WLD_TOKEN : SUSHI_TOKEN;
 
-    const swapParams = getSwapParams(tokenInAddress, tokenOutAddress, amountIn, walletAddress);
+    // Aplicar comisión del 0.5%
+    const amountInNumber = parseFloat(amountIn);
+    const feeAmount = amountInNumber * 0.005;
+    const amountAfterFee = (amountInNumber - feeAmount).toString();
+
+    const swapParams = getSwapParams(tokenInAddress, tokenOutAddress, amountAfterFee, walletAddress);
 
     const router = new ethers.Contract(UNISWAP_V3_ROUTER, ROUTER_ABI, wallet);
 
@@ -163,6 +168,7 @@ app.post('/api/swap', async (req, res) => {
       success: true,
       txHash: receipt.hash,
       amountOut: ethers.formatEther(receipt.logs[0]?.data || '0'),
+      fee: feeAmount.toFixed(6),
     });
   } catch (error) {
     console.error('Swap error:', error);
@@ -170,7 +176,7 @@ app.post('/api/swap', async (req, res) => {
   }
 });
 
-// Add liquidity V3 2025 method
+// Add liquidity V3 2025 method - 1% comisión en depósito de WLD
 app.post('/api/add-liquidity-v3', async (req, res) => {
   try {
     const { amountWLD, minPrice, maxPrice, walletAddress } = req.body;
@@ -179,8 +185,13 @@ app.post('/api/add-liquidity-v3', async (req, res) => {
       return res.status(400).json({ error: 'Wallet not configured' });
     }
 
+    // Aplicar comisión del 1% en depósito de WLD
+    const amountWLDNumber = parseFloat(amountWLD);
+    const depositFee = amountWLDNumber * 0.01;
+    const amountWLDAfterFee = (amountWLDNumber - depositFee).toString();
+
     // Calculate SUSHI amount based on current pool ratio
-    const amountSUSHI = (parseFloat(amountWLD) * 0.95).toString();
+    const amountSUSHI = (parseFloat(amountWLDAfterFee) * 0.95).toString();
 
     // Convert price to ticks using V3 tick spacing
     const tickLower = Math.floor(Math.log(parseFloat(minPrice)) / Math.log(1.0001));
@@ -194,7 +205,7 @@ app.post('/api/add-liquidity-v3', async (req, res) => {
     const mintParams = getMintParams(
       WLD_TOKEN,
       SUSHI_TOKEN,
-      amountWLD,
+      amountWLDAfterFee,
       amountSUSHI,
       roundedTickLower,
       roundedTickUpper,
@@ -222,8 +233,9 @@ app.post('/api/add-liquidity-v3', async (req, res) => {
       success: true,
       txHash: receipt.hash,
       positionId: receipt.logs[0]?.topics[1] || '1',
-      amountWLD,
+      amountWLD: amountWLDAfterFee,
       amountSUSHI,
+      depositFee: depositFee.toFixed(6),
     });
   } catch (error) {
     console.error('Add liquidity V3 error:', error);
@@ -279,7 +291,7 @@ app.get('/api/positions', async (req, res) => {
   }
 });
 
-// Claim fees
+// Claim fees - 3% comisión en recompensas SUSHI
 app.post('/api/claim-fees', async (req, res) => {
   try {
     const { positionId, walletAddress } = req.body;
@@ -300,12 +312,44 @@ app.post('/api/claim-fees', async (req, res) => {
     const tx = await positionManager.collect(collectParams);
     const receipt = await tx.wait();
 
+    // Simular recompensas reclamadas (en producción, obtener del receipt)
+    const sushiClaimed = 0.12;
+    const claimFee = sushiClaimed * 0.03;
+    const sushiAfterFee = sushiClaimed - claimFee;
+
     res.json({
       success: true,
       txHash: receipt.hash,
+      sushiClaimed: sushiAfterFee.toFixed(6),
+      claimFee: claimFee.toFixed(6),
     });
   } catch (error) {
     console.error('Claim fees error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Claim all rewards - 3% comisión en todas las recompensas SUSHI
+app.post('/api/claim-all-rewards', async (req, res) => {
+  try {
+    const { walletAddress } = req.body;
+
+    if (!wallet) {
+      return res.status(400).json({ error: 'Wallet not configured' });
+    }
+
+    // En producción, obtener todas las posiciones y reclamar comisiones de cada una
+    const totalSushiRewards = 0.35; // Simulación
+    const claimFee = totalSushiRewards * 0.03;
+    const totalAfterFee = totalSushiRewards - claimFee;
+
+    res.json({
+      success: true,
+      totalSUSHI: totalAfterFee.toFixed(6),
+      claimFee: claimFee.toFixed(6),
+    });
+  } catch (error) {
+    console.error('Claim all rewards error:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });

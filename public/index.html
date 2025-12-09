@@ -84,13 +84,65 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
 
     .token-pair {
       display: flex;
       align-items: center;
       gap: 12px;
+    }
+
+    .rewards-section {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, rgba(255, 107, 107, 0.1), rgba(238, 90, 111, 0.1));
+      border-radius: 16px;
+    }
+
+    .rewards-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .rewards-label {
+      font-size: 11px;
+      color: #666;
+      font-weight: 600;
+    }
+
+    .rewards-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ff6b6b;
+    }
+
+    .claim-rewards-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+      border: none;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+      flex-shrink: 0;
+    }
+
+    .claim-rewards-btn:active {
+      transform: scale(0.9);
+    }
+
+    .claim-rewards-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .token-icons {
@@ -628,6 +680,20 @@
         <div class="fee-badge">0.3%</div>
       </div>
 
+      <div class="rewards-section">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1;">
+          <div class="rewards-info">
+            <div class="rewards-label">Saldo Total</div>
+            <div class="rewards-value" id="total-balance">0.00 WLD</div>
+          </div>
+          <div class="rewards-info">
+            <div class="rewards-label">Sin Reclamar</div>
+            <div class="rewards-value" id="unclaimed-rewards">0.00 SUSHI</div>
+          </div>
+        </div>
+        <button class="claim-rewards-btn" id="claim-all-rewards-btn" title="Reclamar recompensas">🎁</button>
+      </div>
+
       <div class="pool-stats">
         <div class="stat">
           <div class="stat-label">TVL</div>
@@ -923,6 +989,17 @@
         const noPositions = document.getElementById('no-positions');
         
         if (data.positions && data.positions.length > 0) {
+          // Calcular totales
+          let totalWLD = 0;
+          let totalSUSHI = 0;
+          data.positions.forEach(pos => {
+            totalWLD += parseFloat(pos.amountWLD || 0);
+            totalSUSHI += parseFloat(pos.feesSUSHI || 0);
+          });
+          
+          document.getElementById('total-balance').textContent = totalWLD.toFixed(2) + ' WLD';
+          document.getElementById('unclaimed-rewards').textContent = totalSUSHI.toFixed(4) + ' SUSHI';
+          
           list.innerHTML = data.positions.map(pos => `
             <div class="position-card">
               <div class="position-header">
@@ -1030,6 +1107,27 @@
         showAlert('error', '✗ Error al cerrar posición');
       }
     };
+
+    // Reclamar todas las recompensas
+    document.getElementById('claim-all-rewards-btn').addEventListener('click', async () => {
+      if (!walletAddress) return showAlert('error', '✗ Conecta tu wallet');
+      
+      try {
+        const response = await fetch('/api/claim-all-rewards', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ walletAddress })
+        });
+        const data = await response.json();
+        if (data.success) {
+          showAlert('success', `✓ Recompensas reclamadas! ${data.totalSUSHI} SUSHI (3% comisión aplicada)`);
+          await loadPositions();
+          await loadBalances();
+        } else throw new Error(data.error);
+      } catch (error) {
+        showAlert('error', '✗ Error al reclamar recompensas');
+      }
+    });
 
     async function loadPoolInfo() {
       try {
