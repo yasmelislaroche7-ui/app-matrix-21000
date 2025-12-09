@@ -122,9 +122,10 @@ if (tokenSymbol1 && !validTokens.includes(tokenSymbol1)) {
 }
 ```
 
-**Valid Tokens:**
+**Valid Tokens (World Chain Verified - Same as Worldcoin MiniApp):**
 - WLD: 0x2cFc85d8E48F8EAB294be644d9E25C3030863003 (18 decimals)
 - USDC: 0x79A02482A880bCE3F13E09da970dC34dB4cD24D1 (6 decimals)
+- WETH: 0x4200000000000000000000000000000000000006 (18 decimals)
 - SUSHI: 0xab09A728E53d3d6BC438BE95eeD46Da0Bbe7FB38 (18 decimals)
 
 ### Layer 3: Protocol Configuration Validation (Frontend)
