@@ -370,12 +370,11 @@ const TradingBots: React.FC = () => {
                     </Card>
                   )}
                 </div>
-
-                </div>
+              </Card>
 
                 {/* Regular Bot Info - Hidden for Centinela when collapsed */}
                 {!isCentinela && (
-                  <div className="relative p-4 space-y-3 border-t border-green-500/20">
+                  <Card className="bg-black border rounded-sm p-4 space-y-3 border-green-500/20">
 
                   {/* Bot Header */}
                   <div className="flex items-start justify-between gap-2 px-4">
@@ -547,9 +546,8 @@ const TradingBots: React.FC = () => {
                       📊 STATS
                     </Button>
                   </div>
-                  </div>
+                  </Card>
                 )}
-              </Card>
             );
           })}
         </div>
