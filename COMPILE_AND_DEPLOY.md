@@ -1,5 +1,5 @@
 
-# Guía de Compilación y Despliegue
+# Guía de Compilación y Despliegue - Wallet Normal
 
 ## 1. Compilar Smart Contracts
 
@@ -18,7 +18,7 @@ Esto generará los archivos ABI en `foundry-bot-contracts/out/`.
 forge test
 ```
 
-## 2. Desplegar a World Chain Sepolia
+## 2. Desplegar a World Chain Sepolia (Wallet Normal)
 
 ### Preparar Variables
 
@@ -27,6 +27,80 @@ Necesitas:
 - `USDC_ADDRESS`: `0x79A02482A880bCE3F13E09da970dC34dB4cD24D1`
 - `WLD_ADDRESS`: `0x2cFc85d8E48F8EAB294be644d9E25C3030863003`
 - `OWNER_ADDRESS`: Tu dirección de wallet (recibirá todas las comisiones)
+
+### Smart Contract Simplificado para Wallet Normal
+
+El contrato debe tener estas funciones públicas que el usuario puede llamar directamente:
+
+```solidity
+// Usuario deposita USDC directamente
+function deposit(uint256 amount) external {
+    require(amount > 0, "Amount must be > 0");
+    
+    // Transferir USDC del usuario al contrato
+    IERC20(usdc).transferFrom(msg.sender, address(this), amount);
+    
+    // Calcular comisión
+    uint256 commission = (amount * DEPOSIT_COMMISSION) / BASIS_POINTS;
+    uint256 netDeposit = amount - commission;
+    
+    // Enviar comisión al owner
+    IERC20(usdc).transfer(owner, commission);
+    
+    // Actualizar balance del usuario
+    userDeposits[msg.sender] += netDeposit;
+    
+    emit Deposit(msg.sender, amount, commission);
+}
+
+// Usuario retira sus fondos
+function withdraw(uint256 amount) external {
+    require(userDeposits[msg.sender] >= amount, "Insufficient balance");
+    
+    uint256 commission = (amount * WITHDRAWAL_COMMISSION) / BASIS_POINTS;
+    uint256 netWithdrawal = amount - commission;
+    
+    userDeposits[msg.sender] -= amount;
+    
+    IERC20(usdc).transfer(msg.sender, netWithdrawal);
+    IERC20(usdc).transfer(owner, commission);
+    
+    emit Withdrawal(msg.sender, amount, commission);
+}
+
+// Usuario reclama recompensas
+function claimRewards(uint256 amount) external {
+    require(userRewards[msg.sender] >= amount, "Insufficient rewards");
+    
+    uint256 commission = (amount * REWARD_COMMISSION) / BASIS_POINTS;
+    uint256 netReward = amount - commission;
+    
+    userRewards[msg.sender] -= amount;
+    
+    IERC20(wld).transfer(msg.sender, netReward);
+    IERC20(wld).transfer(owner, commission);
+    
+    emit RewardsClaimed(msg.sender, amount, commission);
+}
+
+// Usuario hace swap de tokens
+function swap(address tokenIn, address tokenOut, uint256 amount) external {
+    require(amount > 0, "Amount must be > 0");
+    
+    // Transferir token de entrada
+    IERC20(tokenIn).transferFrom(msg.sender, address(this), amount);
+    
+    uint256 commission = (amount * SWAP_COMMISSION) / BASIS_POINTS;
+    
+    // Enviar comisión al owner
+    IERC20(tokenIn).transfer(owner, commission);
+    
+    // Aquí iría la lógica de swap (Uniswap V3, etc.)
+    // Por ahora solo cobramos la comisión
+    
+    emit SwapExecuted(msg.sender, tokenIn, tokenOut, amount, commission);
+}
+```
 
 ### Comando de Despliegue
 
@@ -54,42 +128,59 @@ Copia la dirección del contrato desplegado y actualízala en:
 export const CONTRACT_ADDRESS = "0x1234567890123456789012345678901234567890";
 ```
 
-## 4. Verificar Conexión
+## 4. Uso en Frontend (Wallet Normal)
 
 ```typescript
 import { contractConnection } from '@/lib/contractConnection';
 
-// Conectar wallet
+// 1. Conectar MetaMask
 await contractConnection.connect();
 
-// Verificar que el contrato está desplegado
-const isDeployed = contractConnection.isContractDeployed();
-console.log('Contrato desplegado:', isDeployed);
+// 2. Obtener dirección del usuario
+const userAddress = await contractConnection.getUserAddress();
+
+// 3. Depositar USDC
+const depositTx = await contractConnection.deposit("100"); // 100 USDC
+await depositTx.wait();
+
+// 4. Verificar balance
+const balance = await contractConnection.getUserBalance(userAddress);
+console.log('Balance:', balance);
+
+// 5. Hacer swap
+const swapTx = await contractConnection.swap(
+  TOKEN_ADDRESSES.WLD,
+  TOKEN_ADDRESSES.USDC,
+  "10",
+  18 // decimales de WLD
+);
+await swapTx.wait();
+
+// 6. Retirar fondos
+const withdrawTx = await contractConnection.withdraw("50");
+await withdrawTx.wait();
 ```
 
-## 5. Errores Comunes
+## 5. Ventajas de Wallet Normal vs MultiSig
+
+✅ **Más Simple**: No necesitas roles ni signers
+✅ **Más Rápido**: Transacciones directas sin aprobaciones múltiples
+✅ **Menos Gas**: Una sola firma por transacción
+✅ **Compatible con MetaMask**: Funciona con cualquier wallet estándar
+
+## 6. Errores Comunes
 
 ### Error: "Contrato no conectado"
 - Solución: Asegúrate de actualizar `CONTRACT_ADDRESS` en `smartContractConfig.ts`
 
 ### Error: "Wrong network"
-- Solución: Cambia a World Chain Sepolia en tu wallet
+- Solución: Cambia a World Chain Sepolia en MetaMask
 
 ### Error: "Insufficient funds"
 - Solución: Necesitas ETH en World Chain Sepolia para gas
 
-## 6. Testing Local
-
-```bash
-# Iniciar un nodo local de Anvil
-anvil
-
-# En otra terminal, desplegar al nodo local
-forge create --rpc-url http://127.0.0.1:8545 \
-  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
-  src/TradingBotProtocol.sol:TradingBotProtocol \
-  --constructor-args USDC_MOCK WLD_MOCK OWNER
-```
+### Error: "ERC20: insufficient allowance"
+- Solución: El approve se hace automáticamente, pero verifica que tienes tokens
 
 ## 7. Verificación en Block Explorer
 

@@ -2,19 +2,27 @@
 import { ethers } from 'ethers';
 import { CONTRACT_ADDRESS, CHAIN_CONFIG, TOKEN_ADDRESSES } from './smartContractConfig';
 
-// ABI del contrato TradingBotProtocol
+// ABI simplificado para wallet normal (sin roles, directo desde el usuario)
 const TRADING_BOT_ABI = [
-  'function processDeposit(address user, uint256 amount) external',
-  'function processWithdrawal(address user, uint256 amount) external',
-  'function processRewardsClaim(address user, uint256 amount) external',
-  'function processSwap(address token, uint256 amount) external',
+  'function deposit(uint256 amount) external',
+  'function withdraw(uint256 amount) external',
+  'function claimRewards(uint256 amount) external',
+  'function swap(address tokenIn, address tokenOut, uint256 amount) external',
   'function getUserBalance(address user) external view returns (uint256)',
   'function getUserRewards(address user) external view returns (uint256)',
   'function getCommissionStats() external view returns (tuple(uint256 total, uint256 fromDeposits, uint256 fromWithdrawals, uint256 fromRewards, uint256 fromSwaps))',
   'event Deposit(address indexed user, uint256 amount, uint256 commission)',
   'event Withdrawal(address indexed user, uint256 amount, uint256 commission)',
   'event RewardsClaimed(address indexed user, uint256 amount, uint256 commission)',
-  'event SwapExecuted(address indexed token, uint256 amount, uint256 commission)',
+  'event SwapExecuted(address indexed user, address tokenIn, address tokenOut, uint256 amount, uint256 commission)',
+];
+
+// ABI para tokens ERC20
+const ERC20_ABI = [
+  'function approve(address spender, uint256 amount) public returns (bool)',
+  'function allowance(address owner, address spender) public view returns (uint256)',
+  'function balanceOf(address account) public view returns (uint256)',
+  'function decimals() public view returns (uint8)',
 ];
 
 export class ContractConnection {
@@ -120,59 +128,105 @@ export class ContractConnection {
   }
 
   /**
-   * Procesar depósito
+   * Procesar depósito (wallet normal)
    */
   async deposit(amount: string): Promise<ethers.ContractTransactionResponse> {
     if (!this.contract || !this.signer) {
       throw new Error('Contrato no conectado');
     }
 
-    const userAddress = await this.signer.getAddress();
     const amountWei = ethers.parseUnits(amount, 6); // USDC 6 decimales
 
     // Aprobar USDC primero
     const usdcContract = new ethers.Contract(
       TOKEN_ADDRESSES.USDC,
-      ['function approve(address spender, uint256 amount) public returns (bool)'],
+      ERC20_ABI,
       this.signer
     );
 
-    const approveTx = await usdcContract.approve(CONTRACT_ADDRESS, amountWei);
-    await approveTx.wait();
+    // Verificar allowance actual
+    const userAddress = await this.signer.getAddress();
+    const currentAllowance = await usdcContract.allowance(userAddress, CONTRACT_ADDRESS);
+    
+    // Solo aprobar si es necesario
+    if (currentAllowance < amountWei) {
+      const approveTx = await usdcContract.approve(CONTRACT_ADDRESS, amountWei);
+      await approveTx.wait();
+    }
 
-    // Procesar depósito
-    const tx = await this.contract.processDeposit(userAddress, amountWei);
+    // Procesar depósito directamente desde la wallet del usuario
+    const tx = await this.contract.deposit(amountWei);
     return tx;
   }
 
   /**
-   * Procesar retiro
+   * Procesar retiro (wallet normal)
    */
   async withdraw(amount: string): Promise<ethers.ContractTransactionResponse> {
     if (!this.contract || !this.signer) {
       throw new Error('Contrato no conectado');
     }
 
-    const userAddress = await this.signer.getAddress();
     const amountWei = ethers.parseUnits(amount, 6);
 
-    const tx = await this.contract.processWithdrawal(userAddress, amountWei);
+    // Retiro directo desde la wallet del usuario
+    const tx = await this.contract.withdraw(amountWei);
     return tx;
   }
 
   /**
-   * Reclamar recompensas
+   * Reclamar recompensas (wallet normal)
    */
   async claimRewards(amount: string): Promise<ethers.ContractTransactionResponse> {
     if (!this.contract || !this.signer) {
       throw new Error('Contrato no conectado');
     }
 
-    const userAddress = await this.signer.getAddress();
     const amountWei = ethers.parseUnits(amount, 18); // WLD 18 decimales
 
-    const tx = await this.contract.processRewardsClaim(userAddress, amountWei);
+    // Claim directo desde la wallet del usuario
+    const tx = await this.contract.claimRewards(amountWei);
     return tx;
+  }
+
+  /**
+   * Procesar swap (wallet normal)
+   */
+  async swap(tokenIn: string, tokenOut: string, amount: string, decimals: number = 18): Promise<ethers.ContractTransactionResponse> {
+    if (!this.contract || !this.signer) {
+      throw new Error('Contrato no conectado');
+    }
+
+    const amountWei = ethers.parseUnits(amount, decimals);
+
+    // Aprobar token de entrada
+    const tokenInContract = new ethers.Contract(tokenIn, ERC20_ABI, this.signer);
+    const userAddress = await this.signer.getAddress();
+    const currentAllowance = await tokenInContract.allowance(userAddress, CONTRACT_ADDRESS);
+    
+    if (currentAllowance < amountWei) {
+      const approveTx = await tokenInContract.approve(CONTRACT_ADDRESS, amountWei);
+      await approveTx.wait();
+    }
+
+    // Ejecutar swap directamente desde la wallet del usuario
+    const tx = await this.contract.swap(tokenIn, tokenOut, amountWei);
+    return tx;
+  }
+
+  /**
+   * Obtener balance de un token específico
+   */
+  async getTokenBalance(tokenAddress: string, userAddress: string): Promise<string> {
+    if (!this.provider) {
+      throw new Error('Provider no conectado');
+    }
+
+    const tokenContract = new ethers.Contract(tokenAddress, ERC20_ABI, this.provider);
+    const balance = await tokenContract.balanceOf(userAddress);
+    const decimals = await tokenContract.decimals();
+    
+    return ethers.formatUnits(balance, decimals);
   }
 
   /**
