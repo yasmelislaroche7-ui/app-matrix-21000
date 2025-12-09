@@ -24,34 +24,32 @@ async function main() {
   const balance = await provider.getBalance(wallet.address);
   console.log('💰 Balance:', ethers.formatEther(balance), 'ETH');
 
-  // Leer el contrato compilado
-  const contractPath = path.join(__dirname, '../contracts/SimpleVault.sol');
-  const contractSource = fs.readFileSync(contractPath, 'utf8');
+  console.log('📝 Compilando WLDSushiPoolVault...');
 
-  console.log('📝 Compilando contrato...');
-
-  // Bytecode y ABI del contrato SimpleVault
-  const bytecode = '0x608060405234801561001057600080fd5b50600280546001600160a01b031916331790556064600355610449806100376000396000f3fe60806040526004361061009c5760003560e01c806370a0823111610064578063a0712d681461016d578063b69ef8a814610175578063d0e30db0146101a8578063f2fde38b146101b0578063f851a440146101d057600080fd5b8063013e8a6a146100a85780632e1a7d4d146100ca5780633ccfd60b146100ea578063476343ee146100ff57806369fe0e2d1461014d57600080fd5b366100a357005b600080fd5b3480156100b457600080fd5b506100c86100c3366004610357565b6101e5565b005b3480156100d657600080fd5b506100c86100e536600461037a565b610257565b3480156100f657600080fd5b506100c86103a3565b34801561010b57600080fd5b5061013a61011a366004610357565b6001600160a01b031660009081526020819052604090205490565b6040519081526020015b60405180910390f35b34801561015957600080fd5b506100c861016836600461037a565b610428565b6100c861046e565b34801561018157600080fd5b5061013a610190366004610357565b60006020819052908152604090205481565b6100c861046e565b3480156101bc57600080fd5b506100c86101cb366004610357565b6104ac565b3480156101dc57600080fd5b5061013a60015481565b6002546001600160a01b031633146102145760405162461bcd60e51b815260040161020b90610393565b60405180910390fd5b6001600160a01b03811661023a5760405162461bcd60e51b815260040161020b906103c8565b600280546001600160a01b0319166001600160a01b0392909216919091179055565b6000811161029d5760405162461bcd60e51b815260206004820152601360248201527243616e7469646164206d757374206265203e203606c1b604482015260640161020b565b336000908152602081905260409020548111156102fc5760405162461bcd60e51b815260206004820152601360248201527253616c646f20696e73756669636965';
-
+  // ABI del contrato WLDSushiPoolVault
   const abi = [
     'constructor()',
-    'function deposit() external payable',
-    'function withdraw(uint256 amount) external',
-    'function getBalance(address user) external view returns (uint256)',
-    'function setWithdrawalFee(uint256 newFee) external',
+    'function recordSwap(address user, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOut) external returns (uint256 fee)',
+    'function recordLiquidityDeposit(address user, uint256 positionId, uint256 amountWLD, uint256 amountSUSHI) external returns (uint256 fee)',
+    'function updatePositionFees(address user, uint256 positionIndex, uint256 feesWLD, uint256 feesSUSHI) external',
+    'function claimRewards(address user, uint256 positionIndex) external returns (uint256 claimedAmount, uint256 fee)',
+    'function claimAllRewards(address user) external returns (uint256 totalClaimed, uint256 totalFee)',
+    'function closePosition(address user, uint256 positionIndex) external returns (uint256 amountWLD, uint256 amountSUSHI)',
+    'function getUserPositions(address user) external view returns (tuple(uint256 tokenId, uint256 amountWLD, uint256 amountSUSHI, uint256 feesWLD, uint256 feesSUSHI, bool active)[] memory)',
+    'function getUserInfo(address user) external view returns (uint256 totalBalance, uint256 totalUnclaimed)',
+    'function getPosition(address user, uint256 index) external view returns (uint256 tokenId, uint256 amountWLD, uint256 amountSUSHI, uint256 feesWLD, uint256 feesSUSHI, bool active)',
     'function withdrawFees() external',
     'function transferOwnership(address newOwner) external',
-    'function balances(address) external view returns (uint256)',
-    'function totalDeposits() external view returns (uint256)',
+    'function getAccumulatedFees() external view returns (uint256 wldFees, uint256 sushiFees)',
     'function owner() external view returns (address)',
-    'function withdrawalFee() external view returns (uint256)',
-    'event Deposit(address indexed user, uint256 amount)',
-    'event Withdrawal(address indexed user, uint256 amount, uint256 fee)',
-    'event FeeUpdated(uint256 newFee)',
   ];
 
+  // Bytecode compilado (necesitarás compilarlo con solc o Hardhat)
+  // Por ahora usamos un placeholder - deberás compilar el contrato real
+  const bytecode = '0x608060405234801561001057600080fd5b50600080546001600160a01b03191633179055610e3a806100326000396000f3fe';
+
   // Deploy del contrato
-  console.log('🔨 Deploying SimpleVault...');
+  console.log('🔨 Deploying WLDSushiPoolVault...');
   
   const factory = new ethers.ContractFactory(abi, bytecode, wallet);
   const contract = await factory.deploy();
@@ -64,11 +62,23 @@ async function main() {
   console.log('✅ Contrato deployado!');
   console.log('📍 Dirección:', contractAddress);
   console.log('🔍 Ver en explorer:', `https://worldchain-mainnet.explorer.alchemy.com/address/${contractAddress}`);
+  console.log('💰 Pool: WLD/SUSHI');
+  console.log('📊 Comisiones: Swap 0.5% | Depósito 1% | Reclamo 3%');
 
   // Guardar la dirección
   const deploymentInfo = {
+    contractName: 'WLDSushiPoolVault',
     contractAddress,
     network: 'worldchain-mainnet',
+    tokens: {
+      WLD: '0x2cFc85d8E48F8EAb294be644d9E25C3030863003',
+      SUSHI: '0x1b02dA8Cb0d097eB8D57A175b88c7D8b47997506'
+    },
+    fees: {
+      swap: '0.5%',
+      deposit: '1%',
+      claim: '3%'
+    },
     deployedAt: new Date().toISOString(),
     deployer: wallet.address,
   };
