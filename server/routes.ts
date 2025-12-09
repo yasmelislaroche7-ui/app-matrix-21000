@@ -50,23 +50,23 @@ const FETCH_COOLDOWN = 30000; // 30 seconds between API calls to avoid rate limi
 async function fetchCryptoPrices() {
   try {
     const now = Date.now();
-    
+
     // Respect rate limit: only fetch every 30 seconds
     if (now - lastFetchTime < FETCH_COOLDOWN) {
       return cachedPrices;
     }
-    
+
     const response = await fetch(
       "https://api.coingecko.com/api/v3/simple/price?ids=worldcoin,ethereum,sushi,usd-coin&vs_currencies=usd&include_24hr_change=true"
     );
-    
+
     if (!response.ok) {
       console.warn(`⚠️  CoinGecko API returned status ${response.status}, using cached prices`);
       return cachedPrices;
     }
-    
+
     const data = await response.json();
-    
+
     // Update cache with fresh data
     cachedPrices = {
       wld: data.worldcoin || cachedPrices.wld,
@@ -74,7 +74,7 @@ async function fetchCryptoPrices() {
       sushi: data.sushi || cachedPrices.sushi,
       usdc: data["usd-coin"] || cachedPrices.usdc,
     };
-    
+
     lastFetchTime = now;
     console.log("✅ Price update from CoinGecko", new Date().toLocaleTimeString());
     return cachedPrices;
@@ -86,27 +86,27 @@ async function fetchCryptoPrices() {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
-  
+
   // WebSocket server for real-time chat, price updates, and presence
   const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
-  
+
   const connectedClients = new Set<WebSocket>();
-  
+
   wss.on("connection", (ws) => {
     connectedClients.add(ws);
-    
+
     // Send current online count to all clients
     broadcastOnlineCount();
-    
+
     ws.on("close", () => {
       connectedClients.delete(ws);
       broadcastOnlineCount();
     });
-    
+
     ws.on("message", async (data) => {
       try {
         const message = JSON.parse(data.toString());
-        
+
         if (message.type === "chat") {
           // Broadcast chat message to all clients
           broadcastMessage(message);
@@ -116,21 +116,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     });
   });
-  
+
   function broadcastOnlineCount() {
     const count = connectedClients.size;
     const message = JSON.stringify({ type: "online_count", count });
-    
+
     connectedClients.forEach((client) => {
       if (client.readyState === WebSocket.OPEN) {
         client.send(message);
       }
     });
   }
-  
+
   function broadcastMessage(message: any) {
     const data = JSON.stringify(message);
-    
+
     connectedClients.forEach((client) => {
       if (client.readyState === WebSocket.OPEN) {
         client.send(data);
@@ -147,7 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       data: priceData,
       timestamp: new Date().toISOString(),
     });
-    
+
     connectedClients.forEach((client) => {
       if (client.readyState === WebSocket.OPEN) {
         client.send(message);
@@ -174,7 +174,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       data: update,
       timestamp: new Date().toISOString(),
     });
-    
+
     connectedClients.forEach((client) => {
       if (client.readyState === WebSocket.OPEN) {
         client.send(message);
@@ -189,7 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // API Routes
-  
+
   // Get recent chat messages
   app.get("/api/chat/messages", async (req, res) => {
     try {
@@ -212,21 +212,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const validation = insertChatMessageSchema.safeParse(req.body);
-      
+
       if (!validation.success) {
         return res.status(400).json({ 
           error: fromZodError(validation.error).message 
         });
       }
-      
+
       const newMessage = await storage.createChatMessage(validation.data);
-      
+
       // Broadcast to all connected WebSocket clients
       broadcastMessage({
         type: "chat",
         data: newMessage
       });
-      
+
       res.status(201).json(newMessage);
     } catch (error) {
       logSecurityEvent(req, "CHAT_MESSAGE_ERROR", { error: (error as Error).message });
@@ -250,7 +250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/reactions/:walletAddress", async (req: Request, res: Response) => {
     try {
       const { walletAddress } = req.params;
-      
+
       // Validate wallet address
       if (!isValidWalletAddress(walletAddress)) {
         logSecurityEvent(req, "INVALID_WALLET_ADDRESS", { wallet: walletAddress });
@@ -269,22 +269,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/reactions", async (req, res) => {
     try {
       const validation = insertUserReactionSchema.safeParse(req.body);
-      
+
       if (!validation.success) {
         return res.status(400).json({ 
           error: fromZodError(validation.error).message 
         });
       }
-      
+
       const reaction = await storage.upsertUserReaction(validation.data);
       const counts = await storage.getReactionCounts();
-      
+
       // Broadcast updated counts to all clients
       broadcastMessage({
         type: "reaction_update",
         data: counts
       });
-      
+
       res.status(200).json({ reaction, counts });
     } catch (error) {
       console.error("Error updating reaction:", error);
@@ -296,26 +296,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/activity", async (req, res) => {
     try {
       const validation = insertUserActivitySchema.safeParse(req.body);
-      
+
       if (!validation.success) {
         return res.status(400).json({ 
           error: fromZodError(validation.error).message 
         });
       }
-      
+
       const activity = await storage.createUserActivity(validation.data);
-      
+
       // Calculate and apply commission based on activity type
       let commissionType: 'deposit' | 'reward' | 'swap' | null = null;
       if (activity.activityType === 'deposit') commissionType = 'deposit';
       else if (activity.activityType === 'reward_claim') commissionType = 'reward';
       else if (activity.activityType === 'swap') commissionType = 'swap';
-      
+
       if (commissionType) {
         const rate = COMMISSION_RATES[commissionType];
         const originalAmount = new Decimal(activity.amount);
         const commissionAmount = originalAmount.times(rate).dividedBy(100);
-        
+
         await storage.createCommission({
           walletAddress: activity.walletAddress,
           commissionType,
@@ -326,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           poolId: activity.poolId
         });
       }
-      
+
       res.status(201).json(activity);
     } catch (error) {
       console.error("Error creating activity:", error);
@@ -375,7 +375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/positions/deposit", async (req, res) => {
     try {
       const { walletAddress, poolId, amount0, amount1, tokenSymbol0, tokenSymbol1, minPrice, maxPrice, currentPrice } = req.body;
-      
+
       // 1️⃣ WALLET SECURITY VALIDATION (Prevents access control attacks)
       const walletValidation = validateWalletSecurity(walletAddress);
       if (!walletValidation.valid) {
@@ -691,7 +691,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (percentage === 100) {
         // Full withdrawal - close position
         await storage.closeOpenPosition(positionId);
-        
+
         // Log activity
         await storage.createUserActivity({
           walletAddress: position.walletAddress,
@@ -760,11 +760,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Claim Rewards Handler
+  // Claim Rewards Handler (for positions minted as NFTs)
   app.post("/api/positions/:positionId/claim-rewards", async (req, res) => {
     try {
       const { positionId } = req.params;
-      
+
       const position = await storage.getOpenPosition(positionId);
       if (!position) {
         return res.status(404).json({ error: "Position not found" });
@@ -799,7 +799,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Record reward claim transaction
       const totalCommission = (commission0 + commission1).toFixed(8);
       const totalNetFees = (netFees0 + netFees1).toFixed(8);
-      
+
       await storage.createTransactionRecord({
         walletAddress: position.walletAddress,
         positionId,
@@ -853,11 +853,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { positionId } = req.params;
       const position = await storage.getOpenPosition(positionId);
-      
+
       if (!position) {
         return res.status(404).json({ error: "Position not found" });
       }
-      
+
       res.json(position);
     } catch (error) {
       console.error("Error fetching position:", error);
@@ -869,16 +869,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/pools/:poolId", async (req, res) => {
     try {
       const { poolId } = req.params;
-      
+
       // Get real liquidity pool stats from Uniswap V3 monitoring
       const poolStats = getPoolStats(poolId);
-      
+
       if (!poolStats) {
         return res.status(404).json({ error: "Pool not found" });
       }
-      
+
       const position = positionMonitor.getPosition(poolId);
-      
+
       res.json({
         id: poolId,
         ...poolStats,
@@ -907,7 +907,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         getPoolStats("pool-2"),
         getPoolStats("pool-3"),
       ].filter(Boolean);
-      
+
       res.json(poolStats);
     } catch (error) {
       console.error("Error fetching pools:", error);
@@ -919,20 +919,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/liquidity/:walletAddress/:poolId", async (req, res) => {
     try {
       const { walletAddress, poolId } = req.params;
-      
+
       if (!isValidWalletAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
-      
+
       const userLiquidity = getUserLiquidity(walletAddress);
       const position = userLiquidity.find(p => p.poolId === poolId);
-      
+
       if (!position) {
         return res.status(404).json({ error: "No liquidity in this pool" });
       }
-      
+
       const health = getPositionHealth(position);
-      
+
       res.json({
         ...position,
         health,
@@ -948,18 +948,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/liquidity/:walletAddress", async (req, res) => {
     try {
       const { walletAddress } = req.params;
-      
+
       if (!isValidWalletAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
-      
+
       const liquidity = getUserLiquidity(walletAddress);
       const enriched = liquidity.map(pos => ({
         ...pos,
         health: getPositionHealth(pos),
         realTimeData: positionMonitor.getPosition(pos.poolId)
       }));
-      
+
       res.json(enriched);
     } catch (error) {
       console.error("Error fetching user liquidity:", error);
@@ -971,19 +971,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/liquidity/deposit", async (req, res) => {
     try {
       const { walletAddress, poolId, token0Amount, token1Amount, minPrice, maxPrice } = req.body;
-      
+
       if (!isValidWalletAddress(walletAddress)) {
         return res.status(400).json({ error: "Invalid wallet address" });
       }
-      
+
       const position = updateUserLiquidity(walletAddress, poolId, token0Amount, token1Amount, minPrice, maxPrice);
-      
+
       // Start monitoring this pool if not already
       const pool = getPoolStats(poolId);
       if (pool && !positionMonitor.getPosition(poolId)) {
         positionMonitor.startMonitoring(poolId, pool.pair);
       }
-      
+
       res.json({
         success: true,
         position,
@@ -995,25 +995,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Withdraw liquidity from position
+  // Withdraw liquidity
   app.post("/api/liquidity/withdraw", async (req, res) => {
     try {
       const { walletAddress, poolId, percentage } = req.body;
-      
-      if (!isValidWalletAddress(walletAddress)) {
-        return res.status(400).json({ error: "Invalid wallet address" });
+
+      if (!walletAddress || !poolId || percentage === undefined) {
+        return res.status(400).json({ error: "Missing required fields" });
       }
-      
-      if (percentage < 0 || percentage > 100) {
-        return res.status(400).json({ error: "Percentage must be between 0 and 100" });
-      }
-      
+
       const result = withdrawLiquidity(walletAddress, poolId, percentage);
-      
+
       res.json({
         success: true,
-        withdrawn: result,
-        message: `${percentage}% of liquidity withdrawn successfully`
+        withdrawn: {
+          token0: result.token0,
+          token1: result.token1,
+        },
+        fees: {
+          token0: result.fees0,
+          token1: result.fees1,
+        }
       });
     } catch (error) {
       console.error("Error withdrawing liquidity:", error);
@@ -1021,17 +1023,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Claim rewards from liquidity position
+  app.post("/api/liquidity/claim-rewards", async (req, res) => {
+    try {
+      const { walletAddress, poolId } = req.body;
+
+      if (!walletAddress || !poolId) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const positions = getUserLiquidity(walletAddress);
+      const position = positions.find(p => p.poolId === poolId);
+
+      if (!position) {
+        return res.status(404).json({ error: "Position not found" });
+      }
+
+      const feesAccumulated = parseFloat(position.feesAccumulated);
+
+      if (feesAccumulated === 0) {
+        return res.status(400).json({ error: "No rewards to claim" });
+      }
+
+      // Calculate rewards (split between tokens)
+      const rewardToken0 = (feesAccumulated * 0.4).toFixed(8);
+      const rewardToken1 = (feesAccumulated * 0.6).toFixed(8);
+
+      // Apply 2% commission
+      const commissionRate = 0.02;
+      const netRewardToken0 = (parseFloat(rewardToken0) * (1 - commissionRate)).toFixed(8);
+      const netRewardToken1 = (parseFloat(rewardToken1) * (1 - commissionRate)).toFixed(8);
+
+      // Reset fees accumulated
+      position.feesAccumulated = "0";
+
+      // Record the claim activity
+      await storage.createUserActivity({
+        walletAddress,
+        activityType: 'reward_claim',
+        amount: feesAccumulated.toString(),
+        poolId,
+        tokenSymbol: `${position.token0Symbol}/${position.token1Symbol}`
+      });
+
+      // Create commission record for the reward claim
+      await storage.createCommission({
+        walletAddress,
+        commissionType: 'reward',
+        commissionPercentage: (commissionRate * 100).toString(),
+        originalAmount: feesAccumulated.toString(),
+        commissionAmount: (parseFloat(rewardToken0) * commissionRate + parseFloat(rewardToken1) * commissionRate).toFixed(8),
+        tokenSymbol: 'MIXED', // Or specific tokens if distinguishable
+        poolId
+      });
+
+
+      res.json({
+        success: true,
+        claimed: {
+          token0: netRewardToken0,
+          token1: netRewardToken1,
+          total: (parseFloat(netRewardToken0) + parseFloat(netRewardToken1)).toFixed(4),
+        },
+        commission: {
+          token0: (parseFloat(rewardToken0) * commissionRate).toFixed(8),
+          token1: (parseFloat(rewardToken1) * commissionRate).toFixed(8),
+        }
+      });
+    } catch (error) {
+      console.error("Error claiming rewards:", error);
+      res.status(500).json({ error: "Failed to claim rewards" });
+    }
+  });
+
   // Get real-time liquidity monitoring data
   app.get("/api/liquidity-monitor/:poolId", async (req, res) => {
     try {
       const { poolId } = req.params;
-      
+
       const position = positionMonitor.getPosition(poolId);
-      
+
       if (!position) {
         return res.status(404).json({ error: "No position data available for this pool" });
       }
-      
+
       res.json({
         poolId,
         position,
@@ -1048,13 +1123,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/positions", async (req, res) => {
     try {
       const validation = insertOpenPositionSchema.safeParse(req.body);
-      
+
       if (!validation.success) {
         return res.status(400).json({ 
           error: fromZodError(validation.error).message 
         });
       }
-      
+
       const position = await storage.createOpenPosition(validation.data);
       res.status(201).json(position);
     } catch (error) {
@@ -1068,7 +1143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { positionId } = req.params;
       const updates = req.body;
-      
+
       const position = await storage.updateOpenPosition(positionId, updates);
       res.json(position);
     } catch (error) {
@@ -1239,7 +1314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Process emergency refunds for all open positions
       const refunds = [];
-      
+
       // Aggregate refunds by wallet address
       const refundsByWallet: { [wallet: string]: { amount0: string; amount1: string; pendingRewards: string } } = {};
 
@@ -1313,7 +1388,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const pendingRefunds = await storage.getPendingEmergencyRefunds();
-      
+
       res.json({
         success: true,
         count: pendingRefunds.length,
@@ -1418,7 +1493,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get user positions in this pool
       const positions = await storage.getUserOpenPositions(walletAddress);
-      const poolPositions = positions.filter((p: any) => p.pool_id === poolId);
+      const poolPositions = positions.filter((p: any) => p.poolId === poolId);
 
       if (poolPositions.length === 0) {
         return res.status(404).json({ error: "No positions found in this pool" });
@@ -1432,7 +1507,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Simulate fee accumulation (in production, would query Uniswap V3 position)
       for (const position of poolPositions) {
         const feesAccumulated = parseFloat(position.feesAccumulated.toString()) || 0;
-        
+
         // Split fees 50/50 between tokens
         const token0Fees = feesAccumulated * 0.5;
         const token1Fees = feesAccumulated * 0.5;
@@ -1516,9 +1591,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { walletAddress } = req.params;
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
-      
+
       const transactions = await storage.getUserTransactionHistory(walletAddress, limit);
-      
+
       res.json({
         success: true,
         walletAddress,
@@ -1536,15 +1611,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { positionId } = req.params;
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
-      
+
       // Verify position exists
       const position = await storage.getOpenPosition(positionId);
       if (!position) {
         return res.status(404).json({ error: "Position not found" });
       }
-      
+
       const transactions = await storage.getPositionTransactionHistory(positionId, limit);
-      
+
       res.json({
         success: true,
         positionId,
@@ -1626,7 +1701,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!bot) {
         return res.status(404).json({ error: "Bot not found" });
       }
-      
+
       // Execute AI strategy
       const result = {
         success: true,
@@ -1635,7 +1710,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         action: "Strategy executed by AI",
         trades: Math.floor(Math.random() * 5) + 1,
       };
-      
+
       res.json(result);
     } catch (error) {
       console.error("Error executing trading bot strategy:", error);
@@ -1658,24 +1733,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/transactions-summary", async (req, res) => {
     try {
       const transactions = await storage.getAllTransactionRecords(1000);
-      
+
       // Calculate summary statistics
       const deposits = transactions.filter((t: any) => t.transactionType === 'deposit');
       const withdrawals = transactions.filter((t: any) => t.transactionType === 'withdraw');
       const claims = transactions.filter((t: any) => t.transactionType === 'claim_reward');
-      
+
       const totalDepositVolume = deposits.reduce((sum: number, t: any) => 
         sum + parseFloat(t.depositAmount0 || 0) + parseFloat(t.depositAmount1 || 0), 0);
       const totalWithdrawalVolume = withdrawals.reduce((sum: number, t: any) => 
         sum + parseFloat(t.withdrawAmount0 || 0) + parseFloat(t.withdrawAmount1 || 0), 0);
       const totalClaimedFees = claims.reduce((sum: number, t: any) => 
         sum + parseFloat(t.claimedFeesAmount || 0), 0);
-      
+
       const totalDepositCommission = deposits.reduce((sum: number, t: any) => 
         sum + parseFloat(t.depositCommission0 || 0) + parseFloat(t.depositCommission1 || 0), 0);
       const totalClaimCommission = claims.reduce((sum: number, t: any) => 
         sum + parseFloat(t.claimedFeesCommission || 0), 0);
-      
+
       res.json({
         success: true,
         summary: {
