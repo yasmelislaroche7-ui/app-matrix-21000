@@ -174,6 +174,27 @@ const LiquidityPools: React.FC = () => {
         <p className="text-xs text-cyan-700 mt-2">{'>'}  7 VERIFIED WORLDCOIN POOLS • WORLD CHAIN ONLY • ARBITRAGE SERVICE ENABLED</p>
       </div>
 
+      {/* Commission Info */}
+      <Card className="bg-gradient-to-r from-amber-500/20 to-orange-500/20 border-2 border-amber-500/60 rounded-sm p-4 backdrop-blur-md">
+        <div className="space-y-2">
+          <p className="text-xs font-bold text-amber-400">💰 COMISIONES DEL SISTEMA</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+            <div className="bg-amber-500/10 p-2 rounded">
+              <p className="text-amber-700">Depósito</p>
+              <p className="text-amber-400 font-bold">1%</p>
+            </div>
+            <div className="bg-orange-500/10 p-2 rounded">
+              <p className="text-orange-700">Retiro</p>
+              <p className="text-orange-400 font-bold">1%</p>
+            </div>
+            <div className="bg-yellow-500/10 p-2 rounded">
+              <p className="text-yellow-700">Reclamo Recompensas</p>
+              <p className="text-yellow-400 font-bold">1%</p>
+            </div>
+          </div>
+        </div>
+      </Card>
+
       {/* Arbitrage Service Toggle */}
       <Card className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 border-2 border-purple-500/60 rounded-sm p-4 backdrop-blur-md">
         <div className="flex items-center justify-between">
@@ -192,131 +213,156 @@ const LiquidityPools: React.FC = () => {
       </Card>
 
       {/* Pool Selection Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="space-y-3">
         {pools.map((pool) => (
-          <Card
-            key={pool.id}
-            onClick={() => setSelectedPool(selectedPool === pool.id ? null : pool.id)}
-            className={`bg-black border rounded-sm cursor-pointer transition-all p-4 ${
-              selectedPool === pool.id
-                ? 'border-cyan-500 border-2 shadow-lg shadow-cyan-500/40'
-                : 'border-cyan-500/40 hover:border-cyan-500/60'
-            }`}
-            data-testid={`card-pool-${pool.id}`}
-          >
-            <div className="space-y-2">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <p className="text-xs font-bold text-cyan-400">{pool.pair}</p>
-                  <p className="text-xs text-cyan-700 mt-1">{pool.chain}</p>
+          <div key={pool.id} className="space-y-3">
+            <Card
+              onClick={() => setSelectedPool(selectedPool === pool.id ? null : pool.id)}
+              className={`bg-black border rounded-sm cursor-pointer transition-all p-4 ${
+                selectedPool === pool.id
+                  ? 'border-cyan-500 border-2 shadow-lg shadow-cyan-500/40'
+                  : 'border-cyan-500/40 hover:border-cyan-500/60'
+              }`}
+              data-testid={`card-pool-${pool.id}`}
+            >
+              <div className="space-y-2">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <p className="text-xs font-bold text-cyan-400">{pool.pair}</p>
+                    <p className="text-xs text-cyan-700 mt-1">{pool.chain}</p>
+                  </div>
+                  <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/40 border text-xs">
+                    ✓ VERIFIED
+                  </Badge>
                 </div>
-                <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/40 border text-xs">
-                  ✓ VERIFIED
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-cyan-500/10 p-2 rounded">
+                    <p className="text-cyan-700">Liquidity</p>
+                    <p className="text-cyan-400 font-bold text-sm">{pool.liquidity}</p>
+                  </div>
+                  <div className="bg-blue-500/10 p-2 rounded">
+                    <p className="text-blue-700">Fee</p>
+                    <p className="text-blue-400 font-bold text-sm">{pool.fee}</p>
+                  </div>
+                </div>
+
+                <div className="bg-purple-500/10 p-2 rounded">
+                  <p className="text-purple-700 text-xs">Expected APY</p>
+                  <p className="text-purple-400 font-bold">{pool.expectedAPY}</p>
+                </div>
+
+                <Badge className={`text-xs ${getRiskColor(pool.riskLevel)}`}>
+                  ⚠️ {pool.riskLevel}
                 </Badge>
               </div>
+            </Card>
 
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="bg-cyan-500/10 p-2 rounded">
-                  <p className="text-cyan-700">Liquidity</p>
-                  <p className="text-cyan-400 font-bold text-sm">{pool.liquidity}</p>
+            {/* Liquidity Form - Shown when pool is selected */}
+            {selectedPool === pool.id && (
+              <Card className="bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border-2 border-cyan-500/60 rounded-sm p-4 backdrop-blur-md space-y-4">
+                <div className="border-b border-cyan-500/40 pb-3">
+                  <h2 className="text-sm font-bold text-cyan-400">💧 AGREGAR LIQUIDEZ - {pool.pair}</h2>
+                  <p className="text-xs text-cyan-700 mt-1">Deposita tokens para ganar comisiones del pool</p>
                 </div>
-                <div className="bg-blue-500/10 p-2 rounded">
-                  <p className="text-blue-700">Fee</p>
-                  <p className="text-blue-400 font-bold text-sm">{pool.fee}</p>
+
+                {/* Commission Breakdown */}
+                <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded space-y-2">
+                  <p className="text-xs font-bold text-amber-400">💰 COMISIONES DE TRANSACCIÓN</p>
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <p className="text-amber-700">Depósito</p>
+                      <p className="text-amber-400 font-bold">1%</p>
+                    </div>
+                    <div>
+                      <p className="text-amber-700">Retiro</p>
+                      <p className="text-amber-400 font-bold">1%</p>
+                    </div>
+                    <div>
+                      <p className="text-amber-700">Reclamo</p>
+                      <p className="text-amber-400 font-bold">1%</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="bg-purple-500/10 p-2 rounded">
-                <p className="text-purple-700 text-xs">Expected APY</p>
-                <p className="text-purple-400 font-bold">{pool.expectedAPY}</p>
-              </div>
+                {/* Amount Inputs */}
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-cyan-400">Monto Token 0</label>
+                    <input
+                      type="number"
+                      placeholder="0.00"
+                      className="w-full bg-black/50 border border-cyan-500/40 rounded p-2 text-cyan-300 text-sm focus:border-cyan-500 focus:outline-none"
+                      data-testid={`input-amount0-${pool.id}`}
+                    />
+                  </div>
 
-              <Badge className={`text-xs ${getRiskColor(pool.riskLevel)}`}>
-                ⚠️ {pool.riskLevel}
-              </Badge>
-            </div>
-          </Card>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-cyan-400">Monto Token 1</label>
+                    <input
+                      type="number"
+                      placeholder="0.00"
+                      className="w-full bg-black/50 border border-cyan-500/40 rounded p-2 text-cyan-300 text-sm focus:border-cyan-500 focus:outline-none"
+                      data-testid={`input-amount1-${pool.id}`}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-cyan-400">Precio Mínimo</label>
+                      <input
+                        type="number"
+                        placeholder="0.00"
+                        className="w-full bg-black/50 border border-cyan-500/40 rounded p-2 text-cyan-300 text-sm focus:border-cyan-500 focus:outline-none"
+                        data-testid={`input-min-price-${pool.id}`}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-cyan-400">Precio Máximo</label>
+                      <input
+                        type="number"
+                        placeholder="0.00"
+                        className="w-full bg-black/50 border border-cyan-500/40 rounded p-2 text-cyan-300 text-sm focus:border-cyan-500 focus:outline-none"
+                        data-testid={`input-max-price-${pool.id}`}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <Button
+                    className="bg-cyan-600/80 hover:bg-cyan-500 text-white border-0 text-xs font-bold h-9 rounded"
+                    data-testid={`button-add-liquidity-${pool.id}`}
+                  >
+                    💧 AGREGAR LIQUIDEZ
+                  </Button>
+                  <Button
+                    className="bg-blue-600/80 hover:bg-blue-500 text-white border-0 text-xs font-bold h-9 rounded"
+                    data-testid={`button-cancel-${pool.id}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedPool(null);
+                    }}
+                  >
+                    ✕ CANCELAR
+                  </Button>
+                </div>
+
+                {/* Info */}
+                <div className="border-t border-cyan-500/30 pt-3 text-xs text-cyan-600">
+                  <p className="font-bold text-cyan-400 mb-1">ℹ️ INFORMACIÓN</p>
+                  <p>• Se cobrará 1% de comisión al depositar</p>
+                  <p>• Se cobrará 1% de comisión al retirar</p>
+                  <p>• Se cobrará 1% de comisión al reclamar recompensas</p>
+                </div>
+              </Card>
+            )}
+          </div>
         ))}
       </div>
 
-      {/* Selected Pool Details */}
-      {selectedPoolData && (
-        <Card className="bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border-2 border-cyan-500/60 rounded-sm p-4 backdrop-blur-md space-y-4">
-          <div className="border-b border-cyan-500/40 pb-3">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-bold text-cyan-400">{selectedPoolData.name}</h2>
-              <Badge className="bg-cyan-500/30 text-cyan-300 border-cyan-500/50 border">
-                {selectedPoolData.chain}
-              </Badge>
-            </div>
-            <p className="text-xs text-cyan-700 font-mono">{selectedPoolData.address}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-cyan-500/10 p-3 rounded">
-              <p className="text-cyan-700 text-xs">24h Volume</p>
-              <p className="text-cyan-400 font-bold text-sm">{selectedPoolData.volume24h}</p>
-            </div>
-            <div className="bg-purple-500/10 p-3 rounded">
-              <p className="text-purple-700 text-xs">Expected APY</p>
-              <p className="text-purple-400 font-bold text-sm">{selectedPoolData.expectedAPY}</p>
-            </div>
-            <div className="bg-yellow-500/10 p-3 rounded">
-              <p className="text-yellow-700 text-xs">Fee Tier</p>
-              <p className="text-yellow-400 font-bold text-sm">{selectedPoolData.fee}</p>
-            </div>
-            <div className={`p-3 rounded text-xs ${getRiskColor(selectedPoolData.riskLevel)}`}>
-              <p className="text-gray-400">Risk Level</p>
-              <p className="font-bold">{selectedPoolData.riskLevel}</p>
-            </div>
-          </div>
-
-          {/* Strategy */}
-          <div className="border-t border-cyan-500/30 pt-3">
-            <p className="text-xs font-bold text-cyan-400 mb-2">📊 BOT STRATEGY</p>
-            <p className="text-xs text-cyan-300 font-bold mb-1">{selectedPoolData.strategy}</p>
-            <p className="text-xs text-cyan-600">{selectedPoolData.strategyDetails}</p>
-          </div>
-
-          {/* Arbitrage Opportunity */}
-          {arbitrageMode && (
-            <div className="border-t border-purple-500/30 pt-3 bg-purple-500/10 p-3 rounded">
-              <p className="text-xs font-bold text-purple-400 mb-2">🔄 ARBITRAGE OPPORTUNITY</p>
-              <p className="text-xs text-purple-300">{selectedPoolData.arbitrageOpportunity}</p>
-              <Button className="w-full bg-purple-600/80 hover:bg-purple-500 text-white border-0 text-xs font-bold h-8 rounded mt-3" data-testid={`button-execute-arbitrage-${selectedPoolData.id}`}>
-                ⚡ EXECUTE ARBITRAGE SCAN
-              </Button>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              className="bg-cyan-600/80 hover:bg-cyan-500 text-white border-0 text-xs font-bold h-9 rounded"
-              data-testid={`button-provide-liquidity-${selectedPoolData.id}`}
-            >
-              💧 PROVIDE LIQUIDITY
-            </Button>
-            <Button
-              className="bg-blue-600/80 hover:bg-blue-500 text-white border-0 text-xs font-bold h-9 rounded"
-              data-testid={`button-withdraw-${selectedPoolData.id}`}
-            >
-              📥 WITHDRAW
-            </Button>
-          </div>
-
-          {arbitrageMode && (
-            <div className="border-t border-orange-500/30 pt-3 bg-orange-500/10 p-3 rounded space-y-2">
-              <p className="text-xs font-bold text-orange-400">⚡ ACTIVE ARBITRAGE TARGETS</p>
-              <div className="space-y-1 text-xs">
-                <p className="text-orange-300">• Monitoring price spread: 1.2% avg</p>
-                <p className="text-orange-300">• Next rebalance: in 3 minutes</p>
-                <p className="text-orange-300">• Potential profit this hour: $125-$180</p>
-              </div>
-            </div>
-          )}
-        </Card>
-      )}
+      
 
       {/* Pool Statistics */}
       <Card className="bg-black/50 border border-cyan-500/40 rounded-sm p-4">
