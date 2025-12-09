@@ -956,7 +956,10 @@
                   <div class="detail-value">${pos.maxPrice}</div>
                 </div>
               </div>
-              <button class="primary-btn" onclick="claimFees(${pos.id})">Reclamar Comisiones</button>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px;">
+                <button class="primary-btn" onclick="claimFees(${pos.id})" style="background: linear-gradient(135deg, #21ff95, #00d4ff);">💰 Reclamar</button>
+                <button class="primary-btn" onclick="closePosition(${pos.id})" style="background: linear-gradient(135deg, #ff6b6b, #ee5a6f);">✕ Cerrar</button>
+              </div>
             </div>
           `).join('');
           list.style.display = 'block';
@@ -1004,6 +1007,27 @@
         } else throw new Error(data.error);
       } catch (error) {
         showAlert('error', '✗ Error al reclamar');
+      }
+    };
+
+    window.closePosition = async function(positionId) {
+      if (!walletAddress) return showAlert('error', '✗ Conecta tu wallet');
+      if (!confirm('¿Estás seguro de cerrar esta posición? Se retirarán todos los fondos.')) return;
+      
+      try {
+        const response = await fetch('/api/close-position', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ positionId, walletAddress })
+        });
+        const data = await response.json();
+        if (data.success) {
+          showAlert('success', `✓ Posición cerrada! Recibiste ${data.amountWLD} WLD y ${data.amountSUSHI} SUSHI`);
+          await loadPositions();
+          await loadBalances();
+        } else throw new Error(data.error);
+      } catch (error) {
+        showAlert('error', '✗ Error al cerrar posición');
       }
     };
 
