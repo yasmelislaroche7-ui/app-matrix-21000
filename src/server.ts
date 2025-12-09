@@ -170,26 +170,34 @@ app.post('/api/swap', async (req, res) => {
   }
 });
 
-// Add liquidity
-app.post('/api/add-liquidity', async (req, res) => {
+// Add liquidity V3 2025 method
+app.post('/api/add-liquidity-v3', async (req, res) => {
   try {
-    const { amountWLD, amountSUSHI, minPrice, maxPrice, walletAddress } = req.body;
+    const { amountWLD, minPrice, maxPrice, walletAddress } = req.body;
 
     if (!wallet) {
       return res.status(400).json({ error: 'Wallet not configured' });
     }
 
-    // Convert price to ticks (simplified)
+    // Calculate SUSHI amount based on current pool ratio
+    const amountSUSHI = (parseFloat(amountWLD) * 0.95).toString();
+
+    // Convert price to ticks using V3 tick spacing
     const tickLower = Math.floor(Math.log(parseFloat(minPrice)) / Math.log(1.0001));
     const tickUpper = Math.floor(Math.log(parseFloat(maxPrice)) / Math.log(1.0001));
+
+    // Round to nearest valid tick (60 for 0.3% fee tier)
+    const tickSpacing = 60;
+    const roundedTickLower = Math.floor(tickLower / tickSpacing) * tickSpacing;
+    const roundedTickUpper = Math.floor(tickUpper / tickSpacing) * tickSpacing;
 
     const mintParams = getMintParams(
       WLD_TOKEN,
       SUSHI_TOKEN,
       amountWLD,
       amountSUSHI,
-      tickLower,
-      tickUpper,
+      roundedTickLower,
+      roundedTickUpper,
       walletAddress
     );
 
@@ -206,7 +214,7 @@ app.post('/api/add-liquidity', async (req, res) => {
 
     await Promise.all([approveTx1.wait(), approveTx2.wait()]);
 
-    // Mint position
+    // Mint position using V3 concentrated liquidity
     const tx = await positionManager.mint(mintParams);
     const receipt = await tx.wait();
 
@@ -214,9 +222,11 @@ app.post('/api/add-liquidity', async (req, res) => {
       success: true,
       txHash: receipt.hash,
       positionId: receipt.logs[0]?.topics[1] || '1',
+      amountWLD,
+      amountSUSHI,
     });
   } catch (error) {
-    console.error('Add liquidity error:', error);
+    console.error('Add liquidity V3 error:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });

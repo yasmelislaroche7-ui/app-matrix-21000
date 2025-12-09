@@ -3,92 +3,94 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>WLD/SUSHI Pool - Uniswap V3</title>
   <style>
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #0d0d0d;
-      background-image: 
-        radial-gradient(at 40% 20%, rgba(255, 0, 255, 0.15) 0px, transparent 50%),
-        radial-gradient(at 80% 0%, rgba(0, 255, 255, 0.15) 0px, transparent 50%),
-        radial-gradient(at 0% 50%, rgba(0, 255, 0, 0.1) 0px, transparent 50%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       min-height: 100vh;
       color: #fff;
       padding: 0;
+      overflow-x: hidden;
     }
 
     .navbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 20px 40px;
-      background: rgba(13, 13, 13, 0.8);
+      padding: 16px 20px;
+      background: rgba(255, 255, 255, 0.1);
       backdrop-filter: blur(20px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
       position: sticky;
       top: 0;
       z-index: 100;
     }
 
     .logo {
-      font-size: 24px;
+      font-size: 20px;
       font-weight: 700;
-      background: linear-gradient(90deg, #ff007a, #ff6ec7);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .wallet-btn {
-      padding: 12px 24px;
-      background: linear-gradient(90deg, #ff007a, #ff6ec7);
-      color: white;
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #667eea;
       border: none;
-      border-radius: 16px;
+      border-radius: 20px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.3s;
-      font-size: 14px;
+      font-size: 13px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
     }
 
-    .wallet-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(255, 0, 122, 0.4);
+    .wallet-btn:active {
+      transform: scale(0.95);
     }
 
     .wallet-btn.connected {
-      background: rgba(33, 255, 149, 0.15);
-      color: #21ff95;
-      border: 1px solid rgba(33, 255, 149, 0.3);
+      background: #21ff95;
+      color: #000;
     }
 
     .container {
-      max-width: 480px;
-      margin: 40px auto;
-      padding: 0 20px;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px;
     }
 
     .card {
-      background: rgba(25, 25, 25, 0.95);
-      backdrop-filter: blur(40px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.95);
       border-radius: 24px;
       padding: 24px;
-      box-shadow: 0 10px 60px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      color: #1a1a1a;
+      margin-bottom: 20px;
     }
 
     .pool-header {
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
       margin-bottom: 24px;
+    }
+
+    .token-pair {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
 
     .token-icons {
@@ -97,81 +99,97 @@
     }
 
     .token-icon {
-      width: 36px;
-      height: 36px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #667eea, #764ba2);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      border: 3px solid #191919;
+      font-size: 18px;
+      border: 3px solid #fff;
       margin-left: -12px;
     }
 
     .token-icon:first-child {
       margin-left: 0;
-      background: linear-gradient(135deg, #ff6ec7, #ff007a);
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+    }
+
+    .token-icon:last-child {
+      background: linear-gradient(135deg, #f093fb, #f5576c);
+      color: #fff;
     }
 
     .pool-title {
-      font-size: 20px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    .fee-badge {
+      background: #21ff95;
+      color: #000;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 13px;
       font-weight: 700;
     }
 
     .pool-stats {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
       margin-bottom: 24px;
     }
 
     .stat {
-      background: rgba(255, 255, 255, 0.03);
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+      padding: 16px;
+      border-radius: 16px;
+      text-align: center;
     }
 
     .stat-label {
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.5);
-      margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 6px;
+      font-weight: 600;
     }
 
     .stat-value {
-      font-size: 16px;
-      font-weight: 600;
-      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      color: #667eea;
     }
 
     .tabs {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 20px;
-      background: rgba(255, 255, 255, 0.03);
-      padding: 4px;
+      margin-bottom: 24px;
+      background: #f5f5f5;
+      padding: 6px;
       border-radius: 16px;
     }
 
     .tab {
-      flex: 1;
-      padding: 10px;
+      padding: 12px;
       background: none;
       border: none;
-      color: rgba(255, 255, 255, 0.5);
+      color: #666;
       cursor: pointer;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       transition: all 0.3s;
       border-radius: 12px;
     }
 
     .tab.active {
-      background: rgba(255, 255, 255, 0.08);
+      background: linear-gradient(135deg, #667eea, #764ba2);
       color: #fff;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
     }
 
     .panel {
@@ -183,8 +201,8 @@
     }
 
     .input-box {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #f8f8f8;
+      border: 2px solid #e0e0e0;
       border-radius: 16px;
       padding: 16px;
       margin-bottom: 12px;
@@ -192,8 +210,8 @@
     }
 
     .input-box:focus-within {
-      border-color: rgba(255, 0, 122, 0.4);
-      background: rgba(255, 255, 255, 0.05);
+      border-color: #667eea;
+      background: #fff;
     }
 
     .input-header {
@@ -204,24 +222,20 @@
     }
 
     .input-label {
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.5);
-      font-weight: 500;
+      font-size: 13px;
+      color: #666;
+      font-weight: 600;
     }
 
     .balance {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.4);
+      font-size: 12px;
+      color: #999;
     }
 
     .balance span {
       cursor: pointer;
-      color: #ff007a;
-      transition: all 0.2s;
-    }
-
-    .balance span:hover {
-      color: #ff6ec7;
+      color: #667eea;
+      font-weight: 700;
     }
 
     .input-row {
@@ -234,83 +248,80 @@
       flex: 1;
       background: none;
       border: none;
-      color: #fff;
-      font-size: 28px;
-      font-weight: 600;
+      color: #1a1a1a;
+      font-size: 24px;
+      font-weight: 700;
       outline: none;
     }
 
     input::placeholder {
-      color: rgba(255, 255, 255, 0.2);
+      color: #ccc;
     }
 
     .token-select {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 16px;
-      background: rgba(255, 255, 255, 0.08);
+      padding: 10px 16px;
+      background: #667eea;
       border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.2s;
-      font-weight: 600;
-    }
-
-    .token-select:hover {
-      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
     }
 
     .swap-icon {
       display: flex;
       justify-content: center;
-      margin: 8px 0;
+      margin: -6px 0;
     }
 
     .swap-icon button {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #667eea;
+      border: 4px solid #fff;
       color: #fff;
       cursor: pointer;
-      transition: all 0.2s;
-      font-size: 18px;
+      transition: all 0.3s;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
     }
 
-    .swap-icon button:hover {
-      background: rgba(255, 255, 255, 0.1);
-      transform: rotate(180deg);
+    .swap-icon button:active {
+      transform: rotate(180deg) scale(0.9);
     }
 
     .info-box {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: #f8f8f8;
       border-radius: 12px;
-      padding: 12px;
+      padding: 16px;
       margin: 16px 0;
     }
 
     .info-row {
       display: flex;
       justify-content: space-between;
-      padding: 6px 0;
+      padding: 8px 0;
       font-size: 14px;
     }
 
     .info-label {
-      color: rgba(255, 255, 255, 0.5);
+      color: #666;
+      font-weight: 600;
     }
 
     .info-value {
-      color: #fff;
-      font-weight: 500;
+      color: #1a1a1a;
+      font-weight: 700;
     }
 
     .primary-btn {
       width: 100%;
       padding: 18px;
-      background: linear-gradient(90deg, #ff007a, #ff6ec7);
+      background: linear-gradient(135deg, #667eea, #764ba2);
       color: white;
       border: none;
       border-radius: 16px;
@@ -319,17 +330,16 @@
       cursor: pointer;
       transition: all 0.3s;
       margin-top: 16px;
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
     }
 
-    .primary-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 32px rgba(255, 0, 122, 0.4);
+    .primary-btn:active:not(:disabled) {
+      transform: scale(0.98);
     }
 
     .primary-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
-      transform: none;
     }
 
     .alert {
@@ -338,24 +348,87 @@
       margin-bottom: 16px;
       display: none;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .alert.success {
-      background: rgba(33, 255, 149, 0.1);
-      border: 1px solid rgba(33, 255, 149, 0.3);
-      color: #21ff95;
+      background: #d4edda;
+      color: #155724;
     }
 
     .alert.error {
-      background: rgba(255, 0, 122, 0.1);
-      border: 1px solid rgba(255, 0, 122, 0.3);
-      color: #ff6ec7;
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .range-selector {
+      background: #f8f8f8;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .range-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #666;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .range-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      padding: 12px;
+      background: #fff;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      color: #666;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .preset-btn.active {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .range-display {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .range-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    .range-label {
+      font-size: 13px;
+      color: #666;
+      font-weight: 600;
+    }
+
+    .range-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #667eea;
     }
 
     .position-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
       border-radius: 16px;
       padding: 20px;
       margin-bottom: 12px;
@@ -369,41 +442,40 @@
     }
 
     .position-id {
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.5);
-      font-weight: 600;
+      font-size: 13px;
+      color: #666;
+      font-weight: 700;
     }
 
     .badge {
       padding: 6px 12px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
     }
 
     .badge.in-range {
-      background: rgba(33, 255, 149, 0.15);
-      color: #21ff95;
+      background: #21ff95;
+      color: #000;
     }
 
     .badge.out-range {
-      background: rgba(255, 0, 122, 0.15);
-      color: #ff6ec7;
+      background: #ff6b6b;
+      color: #fff;
     }
 
     .fees-box {
-      background: linear-gradient(135deg, rgba(33, 255, 149, 0.1), rgba(0, 255, 255, 0.1));
-      border: 1px solid rgba(33, 255, 149, 0.2);
+      background: linear-gradient(135deg, #21ff95, #00d4ff);
       border-radius: 12px;
       padding: 16px;
       margin: 16px 0;
+      color: #000;
     }
 
     .fees-title {
       font-size: 13px;
-      color: #21ff95;
       margin-bottom: 8px;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .fees-amount {
@@ -421,94 +493,23 @@
     }
 
     .detail {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      background: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
     }
 
     .detail-label {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.5);
-      font-weight: 500;
+      font-size: 11px;
+      color: #666;
+      font-weight: 600;
+      margin-bottom: 4px;
     }
 
     .detail-value {
       font-size: 16px;
-      font-weight: 600;
-    }
-
-    .range-inputs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .percent-buttons {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .percent-btn {
-      padding: 12px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      color: #fff;
-      cursor: pointer;
-      transition: all 0.2s;
-      font-weight: 600;
-    }
-
-    .percent-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-
-    .percent-btn.active {
-      background: linear-gradient(90deg, #ff007a, #ff6ec7);
-      border-color: transparent;
-    }
-
-    .slider {
-      width: 100%;
-      height: 8px;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, 0.1);
-      outline: none;
-      margin: 20px 0;
-      -webkit-appearance: none;
-    }
-
-    .slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: linear-gradient(90deg, #ff007a, #ff6ec7);
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(255, 0, 122, 0.4);
-    }
-
-    .slider::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: linear-gradient(90deg, #ff007a, #ff6ec7);
-      cursor: pointer;
-      border: none;
-    }
-
-    .percent-display {
-      text-align: center;
-      font-size: 48px;
       font-weight: 700;
-      margin: 20px 0;
-      background: linear-gradient(90deg, #ff007a, #ff6ec7);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      color: #667eea;
     }
 
     .no-positions {
@@ -519,7 +520,6 @@
     .no-positions-icon {
       font-size: 64px;
       margin-bottom: 16px;
-      opacity: 0.3;
     }
 
     .loader {
@@ -536,22 +536,96 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+
+    .amount-info {
+      background: #e8effe;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    .percent-slider {
+      margin: 20px 0;
+    }
+
+    .slider {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: #e0e0e0;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      cursor: pointer;
+      border: none;
+    }
+
+    .percent-display {
+      text-align: center;
+      font-size: 48px;
+      font-weight: 700;
+      margin: 20px 0;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 16px;
+      }
+      
+      .card {
+        padding: 20px;
+      }
+      
+      .pool-title {
+        font-size: 18px;
+      }
+      
+      input {
+        font-size: 20px;
+      }
+    }
   </style>
 </head>
 <body>
   <nav class="navbar">
-    <div class="logo">🌊 Uniswap V3</div>
-    <button class="wallet-btn" id="wallet-btn">Connect Wallet</button>
+    <div class="logo">🌊 Uniswap</div>
+    <button class="wallet-btn" id="wallet-btn">Conectar</button>
   </nav>
 
   <div class="container">
     <div class="card">
       <div class="pool-header">
-        <div class="token-icons">
-          <div class="token-icon">W</div>
-          <div class="token-icon">S</div>
+        <div class="token-pair">
+          <div class="token-icons">
+            <div class="token-icon">W</div>
+            <div class="token-icon">S</div>
+          </div>
+          <div class="pool-title">WLD/SUSHI</div>
         </div>
-        <div class="pool-title">WLD / SUSHI</div>
+        <div class="fee-badge">0.3%</div>
       </div>
 
       <div class="pool-stats">
@@ -560,12 +634,8 @@
           <div class="stat-value" id="tvl">$0</div>
         </div>
         <div class="stat">
-          <div class="stat-label">24h Vol</div>
+          <div class="stat-label">Volumen 24h</div>
           <div class="stat-value" id="volume">$0</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Fee</div>
-          <div class="stat-value">0.3%</div>
         </div>
       </div>
 
@@ -573,21 +643,20 @@
 
       <div class="tabs">
         <button class="tab active" data-tab="swap">Swap</button>
-        <button class="tab" data-tab="add">Add</button>
-        <button class="tab" data-tab="remove">Remove</button>
-        <button class="tab" data-tab="positions">Pool</button>
+        <button class="tab" data-tab="add">Liquidez</button>
+        <button class="tab" data-tab="positions">Posiciones</button>
       </div>
 
       <!-- SWAP PANEL -->
       <div class="panel active" id="swap-panel">
         <div class="input-box">
           <div class="input-header">
-            <span class="input-label">You pay</span>
+            <span class="input-label">Pagas</span>
             <span class="balance">Balance: <span id="balance-in" class="max-btn">0.00</span></span>
           </div>
           <div class="input-row">
-            <input type="text" id="swap-input" placeholder="0.0">
-            <div class="token-select" id="token-in-select">
+            <input type="number" id="swap-input" placeholder="0.0" inputmode="decimal">
+            <div class="token-select">
               <span id="token-in">WLD</span>
             </div>
           </div>
@@ -599,12 +668,12 @@
 
         <div class="input-box">
           <div class="input-header">
-            <span class="input-label">You receive</span>
+            <span class="input-label">Recibes</span>
             <span class="balance">Balance: <span id="balance-out">0.00</span></span>
           </div>
           <div class="input-row">
-            <input type="text" id="swap-output" placeholder="0.0" readonly>
-            <div class="token-select" id="token-out-select">
+            <input type="number" id="swap-output" placeholder="0.0" readonly>
+            <div class="token-select">
               <span id="token-out">SUSHI</span>
             </div>
           </div>
@@ -612,7 +681,7 @@
 
         <div class="info-box">
           <div class="info-row">
-            <span class="info-label">Rate</span>
+            <span class="info-label">Precio</span>
             <span class="info-value" id="swap-rate">1 WLD = 0.95 SUSHI</span>
           </div>
           <div class="info-row">
@@ -621,71 +690,50 @@
           </div>
         </div>
 
-        <button class="primary-btn" id="swap-btn">Swap</button>
+        <button class="primary-btn" id="swap-btn">Intercambiar</button>
       </div>
 
       <!-- ADD LIQUIDITY PANEL -->
       <div class="panel" id="add-panel">
-        <div class="range-inputs">
-          <div class="input-box">
-            <div class="input-label">Min Price</div>
-            <input type="text" id="min-price" placeholder="0.0" style="font-size: 18px;">
+        <div class="range-selector">
+          <div class="range-title">Selecciona el rango de precio</div>
+          <div class="range-presets">
+            <button class="preset-btn" data-range="narrow">Estrecho</button>
+            <button class="preset-btn active" data-range="normal">Normal</button>
+            <button class="preset-btn" data-range="wide">Amplio</button>
           </div>
-          <div class="input-box">
-            <div class="input-label">Max Price</div>
-            <input type="text" id="max-price" placeholder="0.0" style="font-size: 18px;">
+          <div class="range-display">
+            <div class="range-item">
+              <span class="range-label">Precio mínimo</span>
+              <span class="range-value" id="display-min-price">0.80</span>
+            </div>
+            <div class="range-item">
+              <span class="range-label">Precio actual</span>
+              <span class="range-value">0.95</span>
+            </div>
+            <div class="range-item">
+              <span class="range-label">Precio máximo</span>
+              <span class="range-value" id="display-max-price">1.10</span>
+            </div>
           </div>
         </div>
 
         <div class="input-box">
           <div class="input-header">
-            <span class="input-label">WLD Amount</span>
+            <span class="input-label">Cantidad WLD</span>
             <span class="balance">Balance: <span id="balance-wld" class="max-btn">0.00</span></span>
           </div>
           <div class="input-row">
-            <input type="text" id="add-wld" placeholder="0.0">
+            <input type="number" id="add-wld" placeholder="0.0" inputmode="decimal">
             <div class="token-select"><span>WLD</span></div>
           </div>
         </div>
 
-        <div class="input-box">
-          <div class="input-header">
-            <span class="input-label">SUSHI Amount</span>
-            <span class="balance">Balance: <span id="balance-sushi" class="max-btn">0.00</span></span>
-          </div>
-          <div class="input-row">
-            <input type="text" id="add-sushi" placeholder="0.0">
-            <div class="token-select"><span>SUSHI</span></div>
-          </div>
+        <div class="amount-info" id="sushi-calc">
+          Se agregarán ~0.00 SUSHI automáticamente
         </div>
 
-        <button class="primary-btn" id="add-liquidity-btn">Add Liquidity</button>
-      </div>
-
-      <!-- REMOVE LIQUIDITY PANEL -->
-      <div class="panel" id="remove-panel">
-        <div class="percent-buttons">
-          <button class="percent-btn" data-percent="25">25%</button>
-          <button class="percent-btn" data-percent="50">50%</button>
-          <button class="percent-btn" data-percent="75">75%</button>
-          <button class="percent-btn" data-percent="100">Max</button>
-        </div>
-
-        <input type="range" class="slider" id="remove-slider" min="0" max="100" value="0">
-        <div class="percent-display"><span id="remove-percent">0</span>%</div>
-
-        <div class="info-box">
-          <div class="info-row">
-            <span class="info-label">WLD</span>
-            <span class="info-value" id="receive-wld">0.00</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">SUSHI</span>
-            <span class="info-value" id="receive-sushi">0.00</span>
-          </div>
-        </div>
-
-        <button class="primary-btn" id="remove-liquidity-btn">Remove Liquidity</button>
+        <button class="primary-btn" id="add-liquidity-btn">Agregar Liquidez</button>
       </div>
 
       <!-- POSITIONS PANEL -->
@@ -693,7 +741,7 @@
         <div id="positions-list"></div>
         <div id="no-positions" class="no-positions">
           <div class="no-positions-icon">📊</div>
-          <div style="font-size: 16px; color: rgba(255,255,255,0.5);">No active positions</div>
+          <div style="font-size: 14px; color: #666;">No tienes posiciones activas</div>
         </div>
       </div>
     </div>
@@ -703,6 +751,7 @@
     let walletAddress = null;
     let selectedTokenIn = 'WLD';
     let selectedTokenOut = 'SUSHI';
+    let currentRange = { min: 0.80, max: 1.10 };
 
     // Tab switching
     document.querySelectorAll('.tab').forEach(tab => {
@@ -720,18 +769,52 @@
         if (window.ethereum) {
           const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
           walletAddress = accounts[0];
-          document.getElementById('wallet-btn').textContent = `${walletAddress.substring(0, 6)}...${walletAddress.substring(38)}`;
+          document.getElementById('wallet-btn').textContent = `${walletAddress.substring(0, 4)}...${walletAddress.substring(38)}`;
           document.getElementById('wallet-btn').classList.add('connected');
-          showAlert('success', '✓ Wallet connected');
+          showAlert('success', '✓ Wallet conectada');
           await loadBalances();
           await loadPositions();
         } else {
-          showAlert('error', '✗ Install MetaMask');
+          showAlert('error', '✗ Instala MetaMask');
         }
       } catch (error) {
-        showAlert('error', '✗ Connection failed');
+        showAlert('error', '✗ Error de conexión');
       }
     });
+
+    // Range presets
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        const range = btn.dataset.range;
+        if (range === 'narrow') {
+          currentRange = { min: 0.90, max: 1.00 };
+        } else if (range === 'normal') {
+          currentRange = { min: 0.80, max: 1.10 };
+        } else {
+          currentRange = { min: 0.70, max: 1.30 };
+        }
+        
+        document.getElementById('display-min-price').textContent = currentRange.min.toFixed(2);
+        document.getElementById('display-max-price').textContent = currentRange.max.toFixed(2);
+        calculateSushiAmount();
+      });
+    });
+
+    // WLD input calculation
+    document.getElementById('add-wld').addEventListener('input', calculateSushiAmount);
+
+    function calculateSushiAmount() {
+      const wldAmount = parseFloat(document.getElementById('add-wld').value) || 0;
+      if (wldAmount > 0) {
+        const sushiAmount = (wldAmount * 0.95).toFixed(4);
+        document.getElementById('sushi-calc').textContent = `Se agregarán ~${sushiAmount} SUSHI automáticamente`;
+      } else {
+        document.getElementById('sushi-calc').textContent = 'Se agregarán ~0.00 SUSHI automáticamente';
+      }
+    }
 
     // Swap direction
     document.getElementById('swap-direction').addEventListener('click', () => {
@@ -754,13 +837,13 @@
 
     // Swap execution
     document.getElementById('swap-btn').addEventListener('click', async () => {
-      if (!walletAddress) return showAlert('error', '✗ Connect wallet');
+      if (!walletAddress) return showAlert('error', '✗ Conecta tu wallet');
       const amountIn = document.getElementById('swap-input').value;
-      if (!amountIn || parseFloat(amountIn) <= 0) return showAlert('error', '✗ Invalid amount');
+      if (!amountIn || parseFloat(amountIn) <= 0) return showAlert('error', '✗ Cantidad inválida');
 
       const btn = document.getElementById('swap-btn');
       btn.disabled = true;
-      btn.innerHTML = '<span class="loader"></span>Swapping...';
+      btn.innerHTML = '<span class="loader"></span>Procesando...';
 
       try {
         const response = await fetch('/api/swap', {
@@ -770,103 +853,53 @@
         });
         const data = await response.json();
         if (data.success) {
-          showAlert('success', '✓ Swap successful!');
+          showAlert('success', '✓ Swap exitoso!');
           document.getElementById('swap-input').value = '';
           document.getElementById('swap-output').value = '';
           await loadBalances();
         } else throw new Error(data.error);
       } catch (error) {
-        showAlert('error', '✗ Swap failed');
+        showAlert('error', '✗ Error en swap');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Swap';
+        btn.textContent = 'Intercambiar';
       }
     });
 
-    // Add liquidity
+    // Add liquidity - V3 2025 method
     document.getElementById('add-liquidity-btn').addEventListener('click', async () => {
-      if (!walletAddress) return showAlert('error', '✗ Connect wallet');
+      if (!walletAddress) return showAlert('error', '✗ Conecta tu wallet');
       const amountWLD = document.getElementById('add-wld').value;
-      const amountSUSHI = document.getElementById('add-sushi').value;
-      const minPrice = document.getElementById('min-price').value;
-      const maxPrice = document.getElementById('max-price').value;
-      if (!amountWLD || !amountSUSHI || !minPrice || !maxPrice) return showAlert('error', '✗ Fill all fields');
+      if (!amountWLD || parseFloat(amountWLD) <= 0) return showAlert('error', '✗ Ingresa cantidad de WLD');
 
       const btn = document.getElementById('add-liquidity-btn');
       btn.disabled = true;
-      btn.innerHTML = '<span class="loader"></span>Adding...';
+      btn.innerHTML = '<span class="loader"></span>Agregando...';
 
       try {
-        const response = await fetch('/api/add-liquidity', {
+        const response = await fetch('/api/add-liquidity-v3', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ amountWLD, amountSUSHI, minPrice, maxPrice, walletAddress })
+          body: JSON.stringify({ 
+            amountWLD, 
+            minPrice: currentRange.min,
+            maxPrice: currentRange.max,
+            walletAddress 
+          })
         });
         const data = await response.json();
         if (data.success) {
-          showAlert('success', '✓ Liquidity added!');
+          showAlert('success', '✓ Liquidez agregada!');
           document.getElementById('add-wld').value = '';
-          document.getElementById('add-sushi').value = '';
+          calculateSushiAmount();
           await loadPositions();
           await loadBalances();
         } else throw new Error(data.error);
       } catch (error) {
-        showAlert('error', '✗ Failed to add liquidity');
+        showAlert('error', '✗ Error al agregar liquidez');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Add Liquidity';
-      }
-    });
-
-    // Remove liquidity slider
-    document.getElementById('remove-slider').addEventListener('input', (e) => {
-      const percent = e.target.value;
-      document.getElementById('remove-percent').textContent = percent;
-      updateRemovePreview(percent);
-      document.querySelectorAll('.percent-btn').forEach(btn => btn.classList.remove('active'));
-    });
-
-    // Percent buttons
-    document.querySelectorAll('.percent-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const percent = e.target.dataset.percent;
-        document.getElementById('remove-slider').value = percent;
-        document.getElementById('remove-percent').textContent = percent;
-        updateRemovePreview(percent);
-        document.querySelectorAll('.percent-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-      });
-    });
-
-    // Remove liquidity
-    document.getElementById('remove-liquidity-btn').addEventListener('click', async () => {
-      if (!walletAddress) return showAlert('error', '✗ Connect wallet');
-      const percent = document.getElementById('remove-slider').value;
-      if (percent <= 0) return showAlert('error', '✗ Select amount');
-
-      const btn = document.getElementById('remove-liquidity-btn');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="loader"></span>Removing...';
-
-      try {
-        const response = await fetch('/api/remove-liquidity', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ percent, walletAddress })
-        });
-        const data = await response.json();
-        if (data.success) {
-          showAlert('success', '✓ Liquidity removed!');
-          document.getElementById('remove-slider').value = 0;
-          document.getElementById('remove-percent').textContent = 0;
-          await loadPositions();
-          await loadBalances();
-        } else throw new Error(data.error);
-      } catch (error) {
-        showAlert('error', '✗ Failed to remove');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Remove Liquidity';
+        btn.textContent = 'Agregar Liquidez';
       }
     });
 
@@ -877,9 +910,8 @@
         document.getElementById('balance-in').textContent = selectedTokenIn === 'WLD' ? data.wld : data.sushi;
         document.getElementById('balance-out').textContent = selectedTokenOut === 'WLD' ? data.wld : data.sushi;
         document.getElementById('balance-wld').textContent = data.wld;
-        document.getElementById('balance-sushi').textContent = data.sushi;
       } catch (error) {
-        console.error('Balance error:', error);
+        console.error('Error de balance:', error);
       }
     }
 
@@ -894,13 +926,13 @@
           list.innerHTML = data.positions.map(pos => `
             <div class="position-card">
               <div class="position-header">
-                <div class="position-id">Position #${pos.id}</div>
+                <div class="position-id">Posición #${pos.id}</div>
                 <div class="badge ${pos.inRange ? 'in-range' : 'out-range'}">
-                  ${pos.inRange ? 'In Range' : 'Out of Range'}
+                  ${pos.inRange ? 'Activa' : 'Fuera de rango'}
                 </div>
               </div>
               <div class="fees-box">
-                <div class="fees-title">💰 Unclaimed Fees</div>
+                <div class="fees-title">💰 Comisiones acumuladas</div>
                 <div class="fees-amount">
                   <span>${pos.feesWLD} WLD</span>
                   <span>${pos.feesSUSHI} SUSHI</span>
@@ -916,15 +948,15 @@
                   <div class="detail-value">${pos.amountSUSHI}</div>
                 </div>
                 <div class="detail">
-                  <div class="detail-label">Min Price</div>
+                  <div class="detail-label">Mín</div>
                   <div class="detail-value">${pos.minPrice}</div>
                 </div>
                 <div class="detail">
-                  <div class="detail-label">Max Price</div>
+                  <div class="detail-label">Máx</div>
                   <div class="detail-value">${pos.maxPrice}</div>
                 </div>
               </div>
-              <button class="primary-btn" onclick="claimFees(${pos.id})">Claim Fees</button>
+              <button class="primary-btn" onclick="claimFees(${pos.id})">Reclamar Comisiones</button>
             </div>
           `).join('');
           list.style.display = 'block';
@@ -934,7 +966,7 @@
           noPositions.style.display = 'block';
         }
       } catch (error) {
-        console.error('Positions error:', error);
+        console.error('Error de posiciones:', error);
       }
     }
 
@@ -948,11 +980,6 @@
       }
     }
 
-    function updateRemovePreview(percent) {
-      document.getElementById('receive-wld').textContent = (10.5 * percent / 100).toFixed(4);
-      document.getElementById('receive-sushi').textContent = (8.2 * percent / 100).toFixed(4);
-    }
-
     function showAlert(type, message) {
       const alert = document.getElementById('alert');
       alert.className = `alert ${type}`;
@@ -962,7 +989,7 @@
     }
 
     window.claimFees = async function(positionId) {
-      if (!walletAddress) return showAlert('error', '✗ Connect wallet');
+      if (!walletAddress) return showAlert('error', '✗ Conecta tu wallet');
       try {
         const response = await fetch('/api/claim-fees', {
           method: 'POST',
@@ -971,12 +998,12 @@
         });
         const data = await response.json();
         if (data.success) {
-          showAlert('success', '✓ Fees claimed!');
+          showAlert('success', '✓ Comisiones reclamadas!');
           await loadPositions();
           await loadBalances();
         } else throw new Error(data.error);
       } catch (error) {
-        showAlert('error', '✗ Claim failed');
+        showAlert('error', '✗ Error al reclamar');
       }
     };
 
@@ -987,7 +1014,7 @@
         document.getElementById('tvl').textContent = '$' + (data.tvl || 0).toLocaleString();
         document.getElementById('volume').textContent = '$' + (data.volume || 0).toLocaleString();
       } catch (error) {
-        console.error('Pool info error:', error);
+        console.error('Error info pool:', error);
       }
     }
 
