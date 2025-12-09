@@ -26,8 +26,8 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
-// Worldchain RPC configuration
-const WORLDCHAIN_RPC_URL = process.env.WORLDCHAIN_RPC_URL || 'https://worldchain-sepolia.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn';
+// Worldchain Mainnet RPC configuration
+const WORLDCHAIN_RPC_URL = process.env.WORLDCHAIN_RPC_URL || 'https://worldchain-mainnet.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn';
 const PRIVATE_KEY = process.env.WORLDCHAIN_PRIVATE_KEY;
 
 const provider = new ethers.JsonRpcProvider(WORLDCHAIN_RPC_URL);

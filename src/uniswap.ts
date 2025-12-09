@@ -6,8 +6,8 @@ export const UNISWAP_V3_ROUTER = '0xE592427A0AEce92De3Edee1F18E0157C05861564';
 export const UNISWAP_V3_FACTORY = '0x1F98431c8aD98523631AE4a59f267346ea31F984';
 export const NONFUNGIBLE_POSITION_MANAGER = '0xC36442b4a4522E871399CD717aBDD847Ab11FE88';
 
-// Token addresses (estos deberían ser los reales en Worldchain)
-export const WLD_TOKEN = '0x163f8C2467924be0ae7B5347228CABF260318753';
+// Token addresses en Worldchain Mainnet
+export const WLD_TOKEN = '0x2cFc85d8E48F8EAb294be644d9E25C3030863003';
 export const SUSHI_TOKEN = '0x1b02dA8Cb0d097eB8D57A175b88c7D8b47997506';
 
 // Uniswap V3 Router ABI (simplified)
