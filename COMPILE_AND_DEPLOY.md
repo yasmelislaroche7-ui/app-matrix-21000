@@ -105,12 +105,21 @@ function swap(address tokenIn, address tokenOut, uint256 amount) external {
 
 ### Comando de Despliegue
 
+**World Chain Mainnet:**
 ```bash
+cd foundry-bot-contracts
+
 forge create --rpc-url https://worldchain-mainnet.g.alchemy.com/public \
   --private-key TU_PRIVATE_KEY \
   src/TradingBotProtocol.sol:TradingBotProtocol \
   --constructor-args 0x79A02482A880bCE3F13E09da970dC34dB4cD24D1 0x2cFc85d8E48F8EAB294be644d9E25C3030863003 TU_OWNER_ADDRESS
 ```
+
+**Direcciones de tokens verificadas en World Chain Mainnet:**
+- USDC: `0x79A02482A880bCE3F13E09da970dC34dB4cD24D1`
+- WLD: `0x2cFc85d8E48F8EAB294be644d9E25C3030863003`
+- WETH: `0x4200000000000000000000000000000000000006`
+- SUSHI: `0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b`
 
 ### Ejemplo de Output
 

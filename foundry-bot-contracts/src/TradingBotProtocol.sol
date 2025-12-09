@@ -1,3 +1,4 @@
+
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
@@ -8,20 +9,11 @@ import "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
  * @title TradingBotProtocol
- * @dev Smart contract for 4 automated trading bots (Neo, Trinity, Morpheo, Centinela)
- * @notice All commissions consolidate to Owner's address. Bots act as automated signers 24/7
- * 
- * SECURITY FEATURES:
- * ✅ ReentrancyGuard - Prevents reentrancy attacks
- * ✅ AccessControl - Role-based authorization for bot signers
- * ✅ Pausable - Emergency pause for all operations
- * ✅ Input Validation - All parameters validated
- * ✅ Rate Limiting - Max transaction limits per operation
- * ✅ Whale Protection - Maximum deposit/withdrawal limits
- * ✅ Slippage Protection - Min/max checks for all transfers
+ * @dev Smart contract for 4 automated trading bots + User direct operations
+ * @notice Supports both bot signers (automated) and direct user operations (wallet normal)
  */
 contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
-    // Role definitions
+    // Role definitions (for bot automation)
     bytes32 public constant NEO_SIGNER_ROLE = keccak256("NEO_SIGNER");
     bytes32 public constant TRINITY_SIGNER_ROLE = keccak256("TRINITY_SIGNER");
     bytes32 public constant MORPHEO_SIGNER_ROLE = keccak256("MORPHEO_SIGNER");
@@ -41,10 +33,10 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
     uint256 public constant BASIS_POINTS = 10000;
 
     // Security limits
-    uint256 public maxDepositPerTx = 1000000e6;           // 1M USDC max per deposit
-    uint256 public maxWithdrawalPerTx = 500000e6;         // 500k USDC max per withdrawal
-    uint256 public maxRewardPerTx = 100000e18;            // 100k WLD max per reward claim
-    uint256 public dailyLimitPerUser = 5000000e6;         // 5M USDC daily per user
+    uint256 public maxDepositPerTx = 1000000e6;
+    uint256 public maxWithdrawalPerTx = 500000e6;
+    uint256 public maxRewardPerTx = 100000e18;
+    uint256 public dailyLimitPerUser = 5000000e6;
 
     // Rate limiting structures
     mapping(address => uint256) public lastDepositTime;
@@ -72,21 +64,19 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
     event Deposit(address indexed user, uint256 amount, uint256 commission);
     event Withdrawal(address indexed user, uint256 amount, uint256 commission);
     event RewardsClaimed(address indexed user, uint256 amount, uint256 commission);
-    event SwapExecuted(address indexed token, uint256 amount, uint256 commission);
+    event SwapExecuted(address indexed user, address tokenIn, address tokenOut, uint256 amount, uint256 commission);
     event UserBlacklisted(address indexed user, bool status);
     event EmergencyWithdraw(address indexed user, uint256 amount);
     event SecurityLimitUpdated(string limitType, uint256 newLimit);
     event ContractPaused(address indexed pauser, uint256 timestamp);
     event ContractUnpaused(address indexed pauser, uint256 timestamp);
 
-    // Modifiers
     modifier onlyNotBlacklisted(address user) {
         require(!blacklisted[user], "User is blacklisted");
         _;
     }
 
     modifier rateLimit(address user) {
-        // Check daily limit
         if (block.timestamp / 1 days != dailyDepositDay[user]) {
             dailyDepositDay[user] = block.timestamp / 1 days;
             dailyDepositAmount[user] = 0;
@@ -103,7 +93,6 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         wld = _wld;
         owner = _owner;
 
-        // Setup roles
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
         _grantRole(NEO_SIGNER_ROLE, msg.sender);
         _grantRole(TRINITY_SIGNER_ROLE, msg.sender);
@@ -112,59 +101,147 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         _grantRole(PAUSER_ROLE, msg.sender);
     }
 
-    // Security Functions
-    
+    // ============ USER DIRECT OPERATIONS (Wallet Normal) ============
+
     /**
-     * @dev Pause all contract operations (emergency)
+     * @dev Usuario deposita USDC directamente (sin bot signer)
      */
-    function pause() public onlyRole(PAUSER_ROLE) {
-        _pause();
-        emit ContractPaused(msg.sender, block.timestamp);
+    function deposit(uint256 amount) 
+        external 
+        nonReentrant
+        whenNotPaused
+        onlyNotBlacklisted(msg.sender)
+        rateLimit(msg.sender)
+    {
+        require(amount > 0, "Amount must be > 0");
+        require(amount <= maxDepositPerTx, "Exceeds max deposit per transaction");
+        
+        dailyDepositAmount[msg.sender] += amount;
+        require(dailyDepositAmount[msg.sender] <= dailyLimitPerUser, "Exceeds daily deposit limit");
+
+        uint256 commission = (amount * DEPOSIT_COMMISSION) / BASIS_POINTS;
+        uint256 netDeposit = amount - commission;
+
+        require(
+            IERC20(usdc).transferFrom(msg.sender, address(this), amount),
+            "USDC transfer failed"
+        );
+        require(
+            IERC20(usdc).transfer(owner, commission),
+            "Commission transfer failed"
+        );
+
+        userDeposits[msg.sender] += netDeposit;
+        commissionStats.total += commission;
+        commissionStats.fromDeposits += commission;
+
+        emit Deposit(msg.sender, amount, commission);
     }
 
     /**
-     * @dev Resume contract operations
+     * @dev Usuario retira sus fondos directamente
      */
-    function unpause() public onlyRole(DEFAULT_ADMIN_ROLE) {
-        _unpause();
-        emit ContractUnpaused(msg.sender, block.timestamp);
+    function withdraw(uint256 amount) 
+        external 
+        nonReentrant
+        whenNotPaused
+        onlyNotBlacklisted(msg.sender)
+    {
+        require(amount > 0, "Amount must be > 0");
+        require(amount <= maxWithdrawalPerTx, "Exceeds max withdrawal per transaction");
+        require(userDeposits[msg.sender] >= amount, "Insufficient balance");
+
+        require(
+            block.timestamp >= lastWithdrawalTime[msg.sender] + 1 hours,
+            "Withdrawal rate limit exceeded"
+        );
+
+        uint256 commission = (amount * WITHDRAWAL_COMMISSION) / BASIS_POINTS;
+        uint256 netWithdrawal = amount - commission;
+
+        userDeposits[msg.sender] -= amount;
+        lastWithdrawalTime[msg.sender] = block.timestamp;
+
+        require(
+            IERC20(usdc).transfer(msg.sender, netWithdrawal),
+            "Withdrawal transfer failed"
+        );
+        require(
+            IERC20(usdc).transfer(owner, commission),
+            "Commission transfer failed"
+        );
+
+        commissionStats.total += commission;
+        commissionStats.fromWithdrawals += commission;
+
+        emit Withdrawal(msg.sender, amount, commission);
     }
 
     /**
-     * @dev Blacklist a user (prevent deposits/withdrawals)
+     * @dev Usuario reclama recompensas directamente
      */
-    function setBlacklist(address user, bool status) public onlyRole(DEFAULT_ADMIN_ROLE) {
-        blacklisted[user] = status;
-        emit UserBlacklisted(user, status);
+    function claimRewards(uint256 amount) 
+        external 
+        nonReentrant
+        whenNotPaused
+        onlyNotBlacklisted(msg.sender)
+    {
+        require(amount > 0, "Amount must be > 0");
+        require(amount <= maxRewardPerTx, "Exceeds max reward per transaction");
+        require(userRewards[msg.sender] >= amount, "Insufficient rewards");
+
+        uint256 commission = (amount * REWARD_COMMISSION) / BASIS_POINTS;
+        uint256 netReward = amount - commission;
+
+        userRewards[msg.sender] -= amount;
+
+        require(
+            IERC20(wld).transfer(msg.sender, netReward),
+            "Reward transfer failed"
+        );
+        require(
+            IERC20(wld).transfer(owner, commission),
+            "Commission transfer failed"
+        );
+
+        commissionStats.total += commission;
+        commissionStats.fromRewards += commission;
+
+        emit RewardsClaimed(msg.sender, amount, commission);
     }
 
     /**
-     * @dev Update security limits
+     * @dev Usuario hace swap directamente
      */
-    function updateSecurityLimits(
-        uint256 newMaxDeposit,
-        uint256 newMaxWithdrawal,
-        uint256 newMaxReward,
-        uint256 newDailyLimit
-    ) public onlyRole(DEFAULT_ADMIN_ROLE) {
-        maxDepositPerTx = newMaxDeposit;
-        maxWithdrawalPerTx = newMaxWithdrawal;
-        maxRewardPerTx = newMaxReward;
-        dailyLimitPerUser = newDailyLimit;
+    function swap(address tokenIn, address tokenOut, uint256 amount) 
+        external 
+        nonReentrant
+        whenNotPaused
+        onlyNotBlacklisted(msg.sender)
+    {
+        require(tokenIn != address(0), "Invalid tokenIn address");
+        require(tokenOut != address(0), "Invalid tokenOut address");
+        require(amount > 0, "Amount must be > 0");
 
-        emit SecurityLimitUpdated("MAX_DEPOSIT", newMaxDeposit);
-        emit SecurityLimitUpdated("MAX_WITHDRAWAL", newMaxWithdrawal);
-        emit SecurityLimitUpdated("MAX_REWARD", newMaxReward);
-        emit SecurityLimitUpdated("DAILY_LIMIT", newDailyLimit);
+        uint256 commission = (amount * SWAP_COMMISSION) / BASIS_POINTS;
+
+        require(
+            IERC20(tokenIn).transferFrom(msg.sender, address(this), amount),
+            "Token transfer failed"
+        );
+        require(
+            IERC20(tokenIn).transfer(owner, commission),
+            "Commission transfer to owner failed"
+        );
+
+        commissionStats.total += commission;
+        commissionStats.fromSwaps += commission;
+
+        emit SwapExecuted(msg.sender, tokenIn, tokenOut, amount, commission);
     }
 
-    // Core Functions
+    // ============ BOT SIGNER OPERATIONS (Automated) ============
 
-    /**
-     * @dev Process deposit with 1% commission to owner
-     * @param user User address depositing
-     * @param amount Amount to deposit in USDC
-     */
     function processDeposit(address user, uint256 amount) 
         external 
         onlyRole(NEO_SIGNER_ROLE) 
@@ -177,14 +254,12 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         require(amount > 0, "Amount must be > 0");
         require(amount <= maxDepositPerTx, "Exceeds max deposit per transaction");
         
-        // Check daily limit
         dailyDepositAmount[user] += amount;
         require(dailyDepositAmount[user] <= dailyLimitPerUser, "Exceeds daily deposit limit");
 
         uint256 commission = (amount * DEPOSIT_COMMISSION) / BASIS_POINTS;
         uint256 netDeposit = amount - commission;
 
-        // Verify token transfer
         require(
             IERC20(usdc).transferFrom(user, address(this), amount),
             "USDC transfer failed"
@@ -201,11 +276,6 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         emit Deposit(user, amount, commission);
     }
 
-    /**
-     * @dev Process withdrawal with 1% commission to owner
-     * @param user User address withdrawing
-     * @param amount Amount to withdraw in USDC
-     */
     function processWithdrawal(address user, uint256 amount) 
         external 
         onlyRole(TRINITY_SIGNER_ROLE) 
@@ -218,7 +288,6 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         require(amount <= maxWithdrawalPerTx, "Exceeds max withdrawal per transaction");
         require(userDeposits[user] >= amount, "Insufficient balance");
 
-        // Rate limit withdrawals (minimum 1 hour between withdrawals)
         require(
             block.timestamp >= lastWithdrawalTime[user] + 1 hours,
             "Withdrawal rate limit exceeded"
@@ -245,11 +314,6 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         emit Withdrawal(user, amount, commission);
     }
 
-    /**
-     * @dev Process rewards claim with 2% commission to owner
-     * @param user User claiming rewards
-     * @param amount Amount of WLD to claim
-     */
     function processRewardsClaim(address user, uint256 amount) 
         external 
         onlyRole(MORPHEO_SIGNER_ROLE) 
@@ -282,43 +346,34 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         emit RewardsClaimed(user, amount, commission);
     }
 
-    /**
-     * @dev Process swap with 0.3% commission to owner
-     * @param token Token being swapped
-     * @param amount Amount being swapped
-     */
-    function processSwap(address token, uint256 amount) 
+    function processSwap(address tokenIn, address tokenOut, uint256 amount) 
         external 
         onlyRole(NEO_SIGNER_ROLE) 
         nonReentrant
         whenNotPaused
         onlyNotBlacklisted(msg.sender)
     {
-        require(token != address(0), "Invalid token address");
+        require(tokenIn != address(0), "Invalid token address");
+        require(tokenOut != address(0), "Invalid tokenOut address");
         require(amount > 0, "Amount must be > 0");
 
         uint256 commission = (amount * SWAP_COMMISSION) / BASIS_POINTS;
 
         require(
-            IERC20(token).transferFrom(msg.sender, address(this), commission),
+            IERC20(tokenIn).transferFrom(msg.sender, address(this), commission),
             "Swap commission transfer failed"
         );
         require(
-            IERC20(token).transfer(owner, commission),
+            IERC20(tokenIn).transfer(owner, commission),
             "Commission transfer to owner failed"
         );
 
         commissionStats.total += commission;
         commissionStats.fromSwaps += commission;
 
-        emit SwapExecuted(token, amount, commission);
+        emit SwapExecuted(msg.sender, tokenIn, tokenOut, amount, commission);
     }
 
-    /**
-     * @dev Distribute free rewards (Centinela bot - no commission)
-     * @param recipients Array of recipient addresses
-     * @param amounts Array of reward amounts
-     */
     function distributeFreeRewards(address[] calldata recipients, uint256[] calldata amounts) 
         external 
         onlyRole(CENTINELA_SIGNER_ROLE)
@@ -333,32 +388,54 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         }
     }
 
-    // View Functions
+    // ============ SECURITY FUNCTIONS ============
 
-    /**
-     * @dev Get commission statistics
-     */
+    function pause() public onlyRole(PAUSER_ROLE) {
+        _pause();
+        emit ContractPaused(msg.sender, block.timestamp);
+    }
+
+    function unpause() public onlyRole(DEFAULT_ADMIN_ROLE) {
+        _unpause();
+        emit ContractUnpaused(msg.sender, block.timestamp);
+    }
+
+    function setBlacklist(address user, bool status) public onlyRole(DEFAULT_ADMIN_ROLE) {
+        blacklisted[user] = status;
+        emit UserBlacklisted(user, status);
+    }
+
+    function updateSecurityLimits(
+        uint256 newMaxDeposit,
+        uint256 newMaxWithdrawal,
+        uint256 newMaxReward,
+        uint256 newDailyLimit
+    ) public onlyRole(DEFAULT_ADMIN_ROLE) {
+        maxDepositPerTx = newMaxDeposit;
+        maxWithdrawalPerTx = newMaxWithdrawal;
+        maxRewardPerTx = newMaxReward;
+        dailyLimitPerUser = newDailyLimit;
+
+        emit SecurityLimitUpdated("MAX_DEPOSIT", newMaxDeposit);
+        emit SecurityLimitUpdated("MAX_WITHDRAWAL", newMaxWithdrawal);
+        emit SecurityLimitUpdated("MAX_REWARD", newMaxReward);
+        emit SecurityLimitUpdated("DAILY_LIMIT", newDailyLimit);
+    }
+
+    // ============ VIEW FUNCTIONS ============
+
     function getCommissionStats() external view returns (BotCommissions memory) {
         return commissionStats;
     }
 
-    /**
-     * @dev Get user deposit balance
-     */
     function getUserBalance(address user) external view returns (uint256) {
         return userDeposits[user];
     }
 
-    /**
-     * @dev Get user pending rewards
-     */
     function getUserRewards(address user) external view returns (uint256) {
         return userRewards[user];
     }
 
-    /**
-     * @dev Get user's daily deposit amount
-     */
     function getDailyDepositAmount(address user) external view returns (uint256) {
         if (block.timestamp / 1 days != dailyDepositDay[user]) {
             return 0;
@@ -366,16 +443,10 @@ contract TradingBotProtocol is AccessControl, ReentrancyGuard, Pausable {
         return dailyDepositAmount[user];
     }
 
-    /**
-     * @dev Check if user is blacklisted
-     */
     function isBlacklisted(address user) external view returns (bool) {
         return blacklisted[user];
     }
 
-    /**
-     * @dev Emergency withdraw (only for contract owner in case of emergency)
-     */
     function emergencyWithdraw(address token, uint256 amount) 
         external 
         onlyRole(DEFAULT_ADMIN_ROLE) 
