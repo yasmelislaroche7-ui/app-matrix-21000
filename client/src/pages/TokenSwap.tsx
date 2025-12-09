@@ -19,12 +19,12 @@ const TokenSwap: React.FC = () => {
   const [detectingToken, setDetectingToken] = useState(false);
 
   const baseTokens = [
-    // World Chain Verified Tokens (same as Worldcoin MiniApp)
+    // World Chain Mainnet Verified Tokens (same as Worldcoin MiniApp)
     { symbol: 'WLD', address: '0x2cFc85d8E48F8EAB294be644d9E25C3030863003', balance: 125.3, decimals: 18 },
     { symbol: 'USDC', address: '0x79A02482A880bCE3F13E09da970dC34dB4cD24D1', balance: 45.5, decimals: 6 },
     { symbol: 'ETH', address: '0x4200000000000000000000000000000000000006', balance: 2.35, decimals: 18 },
     { symbol: 'WBTC', address: '0x1234567890123456789012345678901234567890', balance: 0.087, decimals: 8 },
-    { symbol: 'SUSHI', address: '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd', balance: 542.15, decimals: 18 },
+    { symbol: 'SUSHI', address: '0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b', balance: 542.15, decimals: 18 },
     { symbol: 'WDD', address: '0xfedcbafedcbafedcbafedcbafedcbafedcbafeda', balance: 320.75, decimals: 18 },
     { symbol: 'PUF', address: '0xcba9876543210cba9876543210cba9876543210c', balance: 1250.0, decimals: 18 },
     { symbol: 'USDT', address: '0xfde4C96c8593536E31F26A3d5C4515F42e63716c', balance: 100.0, decimals: 6 },

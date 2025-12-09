@@ -93,7 +93,7 @@ export class ContractConnection {
                 decimals: 18,
               },
               rpcUrls: [CHAIN_CONFIG.rpcUrl],
-              blockExplorerUrls: ['https://worldchain-sepolia.explorer.alchemy.com/'],
+              blockExplorerUrls: ['https://worldscan.org/'],
             },
           ],
         });

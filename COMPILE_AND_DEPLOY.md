@@ -18,7 +18,7 @@ Esto generará los archivos ABI en `foundry-bot-contracts/out/`.
 forge test
 ```
 
-## 2. Desplegar a World Chain Sepolia (Wallet Normal)
+## 2. Desplegar a World Chain Mainnet (Wallet Normal)
 
 ### Preparar Variables
 
@@ -26,6 +26,7 @@ Necesitas:
 - `PRIVATE_KEY`: Tu clave privada de la wallet
 - `USDC_ADDRESS`: `0x79A02482A880bCE3F13E09da970dC34dB4cD24D1`
 - `WLD_ADDRESS`: `0x2cFc85d8E48F8EAB294be644d9E25C3030863003`
+- `SUSHI_ADDRESS`: `0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b` (correcto de MiniApp Worldcoin)
 - `OWNER_ADDRESS`: Tu dirección de wallet (recibirá todas las comisiones)
 
 ### Smart Contract Simplificado para Wallet Normal
@@ -105,7 +106,7 @@ function swap(address tokenIn, address tokenOut, uint256 amount) external {
 ### Comando de Despliegue
 
 ```bash
-forge create --rpc-url https://worldchain-sepolia.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn \
+forge create --rpc-url https://worldchain-mainnet.g.alchemy.com/public \
   --private-key TU_PRIVATE_KEY \
   src/TradingBotProtocol.sol:TradingBotProtocol \
   --constructor-args 0x79A02482A880bCE3F13E09da970dC34dB4cD24D1 0x2cFc85d8E48F8EAB294be644d9E25C3030863003 TU_OWNER_ADDRESS
@@ -185,4 +186,4 @@ await withdrawTx.wait();
 ## 7. Verificación en Block Explorer
 
 Una vez desplegado, verifica tu contrato en:
-https://worldchain-sepolia.explorer.alchemy.com/address/TU_CONTRACT_ADDRESS
+https://worldscan.org/address/TU_CONTRACT_ADDRESS
