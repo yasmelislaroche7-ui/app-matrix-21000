@@ -160,7 +160,7 @@ const TradingBots: React.FC = () => {
   // Real-time market data updates
   useEffect(() => {
     const interval = setInterval(() => {
-      setBots(prevBots => 
+      setBots(prevBots =>
         prevBots.map(bot => ({
           ...bot,
           marketData: getMarketData(bot.pair)
@@ -287,8 +287,8 @@ const TradingBots: React.FC = () => {
                 <div className="relative p-4 space-y-3">
                   {/* Bot Avatar - Full Character */}
                   <div className="flex justify-center mb-2 relative">
-                    <img 
-                      src={config.avatar} 
+                    <img
+                      src={config.avatar}
                       alt={bot.botName}
                       className="h-40 w-40 object-cover rounded-sm border border-green-500/40 shadow-lg shadow-green-500/20"
                     />
@@ -375,179 +375,182 @@ const TradingBots: React.FC = () => {
                 {/* Regular Bot Info - Hidden for Centinela when collapsed */}
                 {!isCentinela && (
                   <Card className="bg-black border rounded-sm p-4 space-y-3 border-green-500/20">
+                    <div className="relative space-y-3">
 
-                  {/* Bot Header */}
-                  <div className="flex items-start justify-between gap-2 px-4">
-                    <div className="flex items-start gap-2 flex-1">
-                      <span className="text-2xl">{config.emoji}</span>
-                      <div className="flex-1">
+                      {/* Bot Header */}
+                      <div className="flex items-start justify-between gap-2 px-4">
+                        <div className="flex items-start gap-2 flex-1">
+                          <span className="text-2xl">{config.emoji}</span>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <h3 className={`text-xs font-bold ${bot.id === '1' ? 'text-red-500' : 'text-green-500'}`} data-testid={`text-bot-name-${bot.id}`}>
+                                {bot.botName}
+                              </h3>
+                              <span className={`text-xs ${bot.id === '1' ? 'text-red-700' : 'text-green-700'}`}>{config.icon}</span>
+                              {bot.id === '1' && (
+                                <Badge className={`text-xs py-0.5 px-1.5 ${
+                                  isPremium
+                                    ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40'
+                                    : 'bg-blue-500/20 text-blue-400 border-blue-500/40'
+                                } border text-[9px]`} data-testid={`badge-risk-mode-${bot.id}`}>
+                                  {isPremium ? '⚠️ VOLATILE' : '🛡️ SAFE'}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className={`text-xs ${bot.id === '1' ? 'text-red-700' : 'text-green-700'}`}>{bot.pair} • {config.name}</p>
+                          </div>
+                        </div>
                         <div className="flex items-center gap-2">
-                          <h3 className={`text-xs font-bold ${bot.id === '1' ? 'text-red-500' : 'text-green-500'}`} data-testid={`text-bot-name-${bot.id}`}>
-                            {bot.botName}
-                          </h3>
-                          <span className={`text-xs ${bot.id === '1' ? 'text-red-700' : 'text-green-700'}`}>{config.icon}</span>
-                          {bot.id === '1' && (
-                            <Badge className={`text-xs py-0.5 px-1.5 ${
-                              isPremium
-                                ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40'
-                                : 'bg-blue-500/20 text-blue-400 border-blue-500/40'
-                            } border text-[9px]`} data-testid={`badge-risk-mode-${bot.id}`}>
-                              {isPremium ? '⚠️ VOLATILE' : '🛡️ SAFE'}
-                            </Badge>
-                          )}
+                          <Badge
+                            className={`text-xs py-0.5 px-1.5 ${
+                              bot.isActive
+                                ? 'bg-green-500/20 text-green-400 border-green-500/40'
+                                : 'bg-yellow-700/20 text-yellow-400 border-yellow-700/40'
+                            } border animate-pulse`}
+                            data-testid={`badge-status-${bot.id}`}
+                          >
+                            {bot.isActive ? '🟢' : '🟡'}
+                          </Badge>
                         </div>
-                        <p className={`text-xs ${bot.id === '1' ? 'text-red-700' : 'text-green-700'}`}>{bot.pair} • {config.name}</p>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        className={`text-xs py-0.5 px-1.5 ${
-                          bot.isActive
-                            ? 'bg-green-500/20 text-green-400 border-green-500/40'
-                            : 'bg-yellow-700/20 text-yellow-400 border-yellow-700/40'
-                        } border animate-pulse`}
-                        data-testid={`badge-status-${bot.id}`}
-                      >
-                        {bot.isActive ? '🟢' : '🟡'}
-                      </Badge>
-                    </div>
-                  </div>
 
-                  {/* Market Data - Real-time */}
-                  {bot.marketData && (
-                    <div className={`${style.bg} rounded p-3 mx-4 text-xs space-y-2 border border-opacity-40`} style={{ borderColor: 'currentColor' }}>
-                      <p className={`${style.label} font-bold mb-2`}>{'>'}  DATOS DE MERCADO EN VIVO</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="bg-black/40 rounded p-2">
-                          <p className="text-gray-500 text-xs">💰 Precio</p>
-                          <p className={`${style.text} font-bold`}>${bot.marketData.currentPrice.toFixed(4)}</p>
+                      {/* Market Data - Real-time */}
+                      {bot.marketData && (
+                        <div className={`${style.bg} rounded p-3 mx-4 text-xs space-y-2 border border-opacity-40`} style={{ borderColor: 'currentColor' }}>
+                          <p className={`${style.label} font-bold mb-2`}>{'>'}  DATOS DE MERCADO EN VIVO</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="bg-black/40 rounded p-2">
+                              <p className="text-gray-500 text-xs">💰 Precio</p>
+                              <p className={`${style.text} font-bold`}>${bot.marketData.currentPrice.toFixed(4)}</p>
+                            </div>
+                            <div className={`rounded p-2 ${bot.marketData.trend === 'up' ? 'bg-green-500/20' : bot.marketData.trend === 'down' ? 'bg-red-500/20' : 'bg-yellow-500/20'}`}>
+                              <p className="text-gray-500 text-xs">📊 Tendencia</p>
+                              <p className={`font-bold ${bot.marketData.trend === 'up' ? 'text-green-400' : bot.marketData.trend === 'down' ? 'text-red-400' : 'text-yellow-400'}`}>
+                                {getTrendEmoji(bot.marketData.trend)} {bot.marketData.priceChangePercent24h > 0 ? '+' : ''}{bot.marketData.priceChangePercent24h.toFixed(2)}%
+                              </p>
+                            </div>
+                            <div className="bg-black/40 rounded p-2">
+                              <p className="text-gray-500 text-xs">📈 Volatilidad</p>
+                              <p className={`${style.text} font-bold`}>{(bot.marketData.volatility * 100).toFixed(2)}%</p>
+                            </div>
+                            <div className="bg-black/40 rounded p-2">
+                              <p className="text-gray-500 text-xs">📉 RSI</p>
+                              <p className={`font-bold ${bot.marketData.rsi > 70 ? 'text-red-400' : bot.marketData.rsi < 30 ? 'text-green-400' : 'text-yellow-400'}`}>
+                                {bot.marketData.rsi.toFixed(1)}
+                              </p>
+                            </div>
+                            <div className="bg-black/40 rounded p-2 col-span-2">
+                              <p className="text-gray-500 text-xs">💱 Volumen 24h</p>
+                              <p className={`${style.text} font-bold`}>{formatVolume(bot.marketData.volume24h)}</p>
+                            </div>
+                          </div>
                         </div>
-                        <div className={`rounded p-2 ${bot.marketData.trend === 'up' ? 'bg-green-500/20' : bot.marketData.trend === 'down' ? 'bg-red-500/20' : 'bg-yellow-500/20'}`}>
-                          <p className="text-gray-500 text-xs">📊 Tendencia</p>
-                          <p className={`font-bold ${bot.marketData.trend === 'up' ? 'text-green-400' : bot.marketData.trend === 'down' ? 'text-red-400' : 'text-yellow-400'}`}>
-                            {getTrendEmoji(bot.marketData.trend)} {bot.marketData.priceChangePercent24h > 0 ? '+' : ''}{bot.marketData.priceChangePercent24h.toFixed(2)}%
+                      )}
+
+                      {/* Strategy */}
+                      <div className={`${style.bg} border-l-2 border-opacity-50 pl-2 py-2 text-xs space-y-1 mx-4`} style={{ borderLeftColor: 'currentColor' }}>
+                        <p className={`${style.label} text-xs font-bold`}>{'>'}  {bot.aiStrategy}</p>
+                        <p className="text-green-600 text-xs">{bot.strategyDescription}</p>
+                      </div>
+
+                      {/* Stats */}
+                      <div className="grid grid-cols-2 gap-2 text-xs mx-4">
+                        <div className="bg-green-500/10 p-2 rounded">
+                          <p className="text-green-700 text-xs">📈 GANANCIAS</p>
+                          <p className={`text-sm font-bold ${isProfit ? 'text-green-400' : 'text-red-400'}`}>
+                            {isProfit ? '✓' : '✗'} ${Math.abs(profitLoss).toFixed(0)}
                           </p>
+                          <ProgressBar value={Math.min(profitLoss, 5000)} max={5000} />
                         </div>
-                        <div className="bg-black/40 rounded p-2">
-                          <p className="text-gray-500 text-xs">📈 Volatilidad</p>
-                          <p className={`${style.text} font-bold`}>{(bot.marketData.volatility * 100).toFixed(2)}%</p>
+                        <div className="bg-blue-500/10 p-2 rounded">
+                          <p className="text-blue-700 text-xs">📊 APY</p>
+                          <p className="text-sm font-bold text-blue-400">{bot.apy}%</p>
+                          <ProgressBar value={parseFloat(bot.apy || '0')} max={400} />
                         </div>
-                        <div className="bg-black/40 rounded p-2">
-                          <p className="text-gray-500 text-xs">📉 RSI</p>
-                          <p className={`font-bold ${bot.marketData.rsi > 70 ? 'text-red-400' : bot.marketData.rsi < 30 ? 'text-green-400' : 'text-yellow-400'}`}>
-                            {bot.marketData.rsi.toFixed(1)}
-                          </p>
+                        <div className="bg-purple-500/10 p-2 rounded">
+                          <p className="text-purple-700 text-xs">🎯 WIN</p>
+                          <p className="text-sm font-bold text-purple-400">{bot.winRate}%</p>
+                          <ProgressBar value={winRate} max={100} />
                         </div>
-                        <div className="bg-black/40 rounded p-2 col-span-2">
-                          <p className="text-gray-500 text-xs">💱 Volumen 24h</p>
-                          <p className={`${style.text} font-bold`}>{formatVolume(bot.marketData.volume24h)}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Strategy */}
-                  <div className={`${style.bg} border-l-2 border-opacity-50 pl-2 py-2 text-xs space-y-1 mx-4`} style={{ borderLeftColor: 'currentColor' }}>
-                    <p className={`${style.label} text-xs font-bold`}>{'>'}  {bot.aiStrategy}</p>
-                    <p className="text-green-600 text-xs">{bot.strategyDescription}</p>
-                  </div>
-
-                  {/* Stats */}
-                  <div className="grid grid-cols-2 gap-2 text-xs mx-4">
-                    <div className="bg-green-500/10 p-2 rounded">
-                      <p className="text-green-700 text-xs">📈 GANANCIAS</p>
-                      <p className={`text-sm font-bold ${isProfit ? 'text-green-400' : 'text-red-400'}`}>
-                        {isProfit ? '✓' : '✗'} ${Math.abs(profitLoss).toFixed(0)}
-                      </p>
-                      <ProgressBar value={Math.min(profitLoss, 5000)} max={5000} />
-                    </div>
-                    <div className="bg-blue-500/10 p-2 rounded">
-                      <p className="text-blue-700 text-xs">📊 APY</p>
-                      <p className="text-sm font-bold text-blue-400">{bot.apy}%</p>
-                      <ProgressBar value={parseFloat(bot.apy || '0')} max={400} />
-                    </div>
-                    <div className="bg-purple-500/10 p-2 rounded">
-                      <p className="text-purple-700 text-xs">🎯 WIN</p>
-                      <p className="text-sm font-bold text-purple-400">{bot.winRate}%</p>
-                      <ProgressBar value={winRate} max={100} />
-                    </div>
-                    <div className="bg-cyan-500/10 p-2 rounded">
-                      <p className="text-cyan-700 text-xs">💱 TRADES</p>
-                      <p className="text-sm font-bold text-cyan-400">{bot.totalTrades}</p>
-                      <ProgressBar value={Math.min(bot.totalTrades, 500)} max={500} />
-                    </div>
-                  </div>
-
-                  {/* AI Recommendation */}
-                  <div className="bg-yellow-500/10 border border-yellow-500/30 rounded p-2 mx-4">
-                    <p className="text-yellow-600 text-xs font-bold">💡 IA INSIGHTS</p>
-                    <p className="text-yellow-500/90 text-xs mt-1 font-mono">{bot.aiRecommendation}</p>
-                  </div>
-
-                  {/* Neo Subscription Status */}
-                  {bot.id === '1' && !isPremium && (
-                    <div className="bg-gray-500/10 border border-gray-500/40 rounded p-2 mx-4">
-                      <p className="text-gray-400 text-xs font-bold">⊘ NO SUSCRITO</p>
-                      <p className="text-gray-500 text-xs mt-1">Neo Volatil no disponible</p>
-                    </div>
-                  )}
-
-                  {/* Neo Premium Active Badge */}
-                  {bot.id === '1' && isPremium && (
-                    <div className="bg-gradient-to-r from-yellow-500/20 to-green-500/20 border border-yellow-500/60 rounded p-3 mx-4 space-y-2">
-                      <p className="text-yellow-300 text-xs font-bold">✨ NEO VOLATIL ACTIVO</p>
-                      <div className="grid grid-cols-2 gap-2 text-xs mt-2">
-                        <div className="bg-black/30 p-1.5 rounded">
-                          <p className="text-yellow-400 text-[9px]">ESTRATEGIA</p>
-                          <p className="text-yellow-300 font-bold text-xs">Multi-Leg Options</p>
-                        </div>
-                        <div className="bg-black/30 p-1.5 rounded">
-                          <p className="text-yellow-400 text-[9px]">REBALANCE</p>
-                          <p className="text-yellow-300 font-bold text-xs">Cada 15 minutos</p>
+                        <div className="bg-cyan-500/10 p-2 rounded">
+                          <p className="text-cyan-700 text-xs">💱 TRADES</p>
+                          <p className="text-sm font-bold text-cyan-400">{bot.totalTrades}</p>
+                          <ProgressBar value={Math.min(bot.totalTrades, 500)} max={500} />
                         </div>
                       </div>
-                      <p className="text-yellow-400 text-xs mt-2 italic">🎉 Suscripción permanente • Acceso vitalicio</p>
-                    </div>
-                  )}
 
-                  {/* Expanded Info */}
-                  {isSelected && (
-                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-green-700/30 pt-2 mt-2 mx-4 pb-2">
-                      <div className="space-y-1">
-                        <p className="text-green-700">💰 CAPITAL</p>
-                        <p className="text-green-400 font-bold">{bot.allocatedAmount} ETH</p>
-                        <p className="text-xs text-green-600">≈ ${(parseFloat(bot.allocatedAmount) * 2500).toFixed(0)}</p>
+                      {/* AI Recommendation */}
+                      <div className="bg-yellow-500/10 border border-yellow-500/30 rounded p-2 mx-4">
+                        <p className="text-yellow-600 text-xs font-bold">💡 IA INSIGHTS</p>
+                        <p className="text-yellow-500/90 text-xs mt-1 font-mono">{bot.aiRecommendation}</p>
                       </div>
-                      <div className="space-y-1">
-                        <p className="text-green-700">📌 VALOR</p>
-                        <p className="text-green-400 font-bold">${parseFloat(bot.currentValue).toFixed(0)}</p>
-                        <p className="text-xs text-green-600">ROI: +{((profitLoss / parseFloat(bot.allocatedAmount)) * 100).toFixed(1)}%</p>
+
+                      {/* Neo Subscription Status */}
+                      {bot.id === '1' && !isPremium && (
+                        <div className="bg-gray-500/10 border border-gray-500/40 rounded p-2 mx-4">
+                          <p className="text-gray-400 text-xs font-bold">⊘ NO SUSCRITO</p>
+                          <p className="text-gray-500 text-xs mt-1">Neo Volatil no disponible</p>
+                        </div>
+                      )}
+
+                      {/* Neo Premium Active Badge */}
+                      {bot.id === '1' && isPremium && (
+                        <div className="bg-gradient-to-r from-yellow-500/20 to-green-500/20 border border-yellow-500/60 rounded p-3 mx-4 space-y-2">
+                          <p className="text-yellow-300 text-xs font-bold">✨ NEO VOLATIL ACTIVO</p>
+                          <div className="grid grid-cols-2 gap-2 text-xs mt-2">
+                            <div className="bg-black/30 p-1.5 rounded">
+                              <p className="text-yellow-400 text-[9px]">ESTRATEGIA</p>
+                              <p className="text-yellow-300 font-bold text-xs">Multi-Leg Options</p>
+                            </div>
+                            <div className="bg-black/30 p-1.5 rounded">
+                              <p className="text-yellow-400 text-[9px]">REBALANCE</p>
+                              <p className="text-yellow-300 font-bold text-xs">Cada 15 minutos</p>
+                            </div>
+                          </div>
+                          <p className="text-yellow-400 text-xs mt-2 italic">🎉 Suscripción permanente • Acceso vitalicio</p>
+                        </div>
+                      )}
+
+                      {/* Expanded Info */}
+                      {isSelected && (
+                        <div className="grid grid-cols-2 gap-2 text-xs border-t border-green-700/30 pt-2 mt-2 mx-4 pb-2">
+                          <div className="space-y-1">
+                            <p className="text-green-700">💰 CAPITAL</p>
+                            <p className="text-green-400 font-bold">{bot.allocatedAmount} ETH</p>
+                            <p className="text-xs text-green-600">≈ ${(parseFloat(bot.allocatedAmount) * 2500).toFixed(0)}</p>
+                          </div>
+                          <div className="space-y-1">
+                            <p className="text-green-700">📌 VALOR</p>
+                            <p className="text-green-400 font-bold">${parseFloat(bot.currentValue).toFixed(0)}</p>
+                            <p className="text-xs text-green-600">ROI: +{((profitLoss / parseFloat(bot.allocatedAmount)) * 100).toFixed(1)}%</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Actions */}
+                      <div className="flex gap-2 border-t border-green-700/30 pt-2">
+                        <Button
+                          size="sm"
+                          onClick={() => handleExecuteStrategy(bot.id)}
+                          disabled={executing === bot.id}
+                          className={`flex-1 ${style.button} text-black hover:opacity-80 border-0 text-xs py-1 h-auto font-bold`}
+                          data-testid={`button-execute-${bot.id}`}
+                        >
+                          {executing === bot.id ? '⏳ EJECUTANDO...' : '▶ EJECUTAR'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={`flex-1 ${style.border} text-green-500 hover:bg-green-500/10 text-xs py-1 h-auto font-bold`}
+                          data-testid={`button-stats-${bot.id}`}
+                        >
+                          📊 STATS
+                        </Button>
                       </div>
                     </div>
-                  )}
-
-                  {/* Actions */}
-                  <div className="flex gap-2 border-t border-green-700/30 pt-2 mx-4">
-                    <Button
-                      size="sm"
-                      onClick={() => handleExecuteStrategy(bot.id)}
-                      disabled={executing === bot.id}
-                      className={`flex-1 ${style.button} text-black hover:opacity-80 border-0 text-xs py-1 h-auto font-bold`}
-                      data-testid={`button-execute-${bot.id}`}
-                    >
-                      {executing === bot.id ? '⏳ EJECUTANDO...' : '▶ EJECUTAR'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className={`flex-1 ${style.border} text-green-500 hover:bg-green-500/10 text-xs py-1 h-auto font-bold`}
-                      data-testid={`button-stats-${bot.id}`}
-                    >
-                      📊 STATS
-                    </Button>
-                  </div>
                   </Card>
                 )}
+              </Card>
             );
           })}
         </div>
