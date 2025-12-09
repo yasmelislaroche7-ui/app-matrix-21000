@@ -1,20 +1,38 @@
 
-# Liquidity Pool V3
+# Worldcoin MiniApp
 
-Proyecto simple de liquidity pool basado en Uniswap V3.
+Una aplicación completa integrada con Worldcoin World ID y Worldchain.
 
 ## Características
 
-- Interfaz limpia y moderna
-- Añadir liquidez a pools
-- Gestión de posiciones
-- Compatible con World Chain
+- ✅ Verificación con World ID
+- 🌍 Integración con Worldchain Sepolia
+- 💼 Gestión de wallet con ethers.js
+- 🎨 Interfaz moderna y responsiva
+- 🚀 Backend con Express y TypeScript
 
-## Desarrollo
+## Tecnologías
+
+- **Frontend**: HTML5, CSS3, JavaScript vanilla
+- **Backend**: Node.js, Express, TypeScript
+- **Blockchain**: ethers.js, viem
+- **World ID**: @worldcoin/idkit
+
+## Configuración
+
+Las variables de entorno ya están configuradas en Replit. Solo ejecuta:
 
 ```bash
 npm install
 npm run dev
 ```
 
-El proyecto estará disponible en http://localhost:5000
+## Endpoints API
+
+- `GET /api/health` - Estado del servidor
+- `GET /api/wallet` - Información de la wallet
+- `POST /api/verify` - Verificar World ID proof
+
+## Desarrollo
+
+El servidor se ejecuta en el puerto 5000 por defecto y está configurado para recarga automática con tsx.

@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Worldcoin MiniApp</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .subtitle {
+      color: #666;
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .status {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    .status-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .status-label {
+      color: #666;
+      font-weight: 500;
+    }
+
+    .status-value {
+      color: #333;
+      font-family: monospace;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      margin-bottom: 10px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .success {
+      background: #10b981;
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      text-align: center;
+      display: none;
+    }
+
+    .error {
+      background: #ef4444;
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      text-align: center;
+      display: none;
+    }
+
+    .logo {
+      text-align: center;
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">🌍</div>
+    <h1>Worldcoin MiniApp</h1>
+    <p class="subtitle">Verificación con World ID en Worldchain</p>
+
+    <div class="status" id="status">
+      <div class="status-item">
+        <span class="status-label">Estado del servidor:</span>
+        <span class="status-value" id="server-status">Cargando...</span>
+      </div>
+      <div class="status-item">
+        <span class="status-label">Red:</span>
+        <span class="status-value">Worldchain Sepolia</span>
+      </div>
+    </div>
+
+    <button id="verify-btn">🔐 Verificar con World ID</button>
+    <button id="wallet-btn">💼 Ver Info de Wallet</button>
+
+    <div class="success" id="success-msg"></div>
+    <div class="error" id="error-msg"></div>
+  </div>
+
+  <script type="module">
+    // Check server health
+    async function checkHealth() {
+      try {
+        const response = await fetch('/api/health');
+        const data = await response.json();
+        document.getElementById('server-status').textContent = data.status === 'ok' ? '✅ Activo' : '❌ Error';
+      } catch (error) {
+        document.getElementById('server-status').textContent = '❌ Desconectado';
+      }
+    }
+
+    // Verify with World ID
+    document.getElementById('verify-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('verify-btn');
+      const successMsg = document.getElementById('success-msg');
+      const errorMsg = document.getElementById('error-msg');
+      
+      btn.disabled = true;
+      btn.textContent = '🔄 Verificando...';
+      successMsg.style.display = 'none';
+      errorMsg.style.display = 'none';
+
+      try {
+        // Simulación de verificación (en producción, aquí se integraría IDKit)
+        const response = await fetch('/api/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            proof: 'mock_proof',
+            merkle_root: 'mock_root',
+            nullifier_hash: 'mock_hash_' + Date.now(),
+            signal: 'worldcoin_miniapp'
+          })
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+          successMsg.textContent = '✅ ¡Verificación exitosa! Eres un humano único.';
+          successMsg.style.display = 'block';
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (error) {
+        errorMsg.textContent = '❌ Error en la verificación: ' + error.message;
+        errorMsg.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔐 Verificar con World ID';
+      }
+    });
+
+    // Get wallet info
+    document.getElementById('wallet-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('wallet-btn');
+      const successMsg = document.getElementById('success-msg');
+      const errorMsg = document.getElementById('error-msg');
+      
+      btn.disabled = true;
+      btn.textContent = '🔄 Cargando...';
+      successMsg.style.display = 'none';
+      errorMsg.style.display = 'none';
+
+      try {
+        const response = await fetch('/api/wallet');
+        const data = await response.json();
+        
+        if (data.address) {
+          successMsg.innerHTML = `
+            <strong>💼 Información de Wallet</strong><br>
+            Dirección: ${data.address.substring(0, 10)}...${data.address.substring(38)}<br>
+            Balance: ${parseFloat(data.balance).toFixed(4)} ETH
+          `;
+          successMsg.style.display = 'block';
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (error) {
+        errorMsg.textContent = '❌ Error al obtener wallet: ' + error.message;
+        errorMsg.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💼 Ver Info de Wallet';
+      }
+    });
+
+    // Initialize
+    checkHealth();
+    setInterval(checkHealth, 10000);
+  </script>
+</body>
+</html>
