@@ -372,9 +372,9 @@ const TradingBots: React.FC = () => {
                 </div>
               </Card>
 
-                {/* Regular Bot Info - Hidden for Centinela when collapsed */}
-                {!isCentinela && (
-                  <Card className="bg-black border rounded-sm p-4 space-y-3 border-green-500/20">
+              {/* Regular Bot Info - Hidden for Centinela when collapsed */}
+              {!isCentinela && (
+                <Card className="bg-black border rounded-sm p-4 space-y-3 border-green-500/20">
                     <div className="relative space-y-3">
 
                       {/* Bot Header */}
