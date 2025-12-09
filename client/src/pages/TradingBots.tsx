@@ -371,6 +371,8 @@ const TradingBots: React.FC = () => {
                   )}
                 </div>
 
+                </div>
+
                 {/* Regular Bot Info - Hidden for Centinela when collapsed */}
                 {!isCentinela && (
                   <div className="relative p-4 space-y-3 border-t border-green-500/20">
@@ -408,7 +410,7 @@ const TradingBots: React.FC = () => {
                         data-testid={`badge-status-${bot.id}`}
                       >
                         {bot.isActive ? '🟢' : '🟡'}
-                      </Card>
+                      </Badge>
                     </div>
                   </div>
 
@@ -545,7 +547,8 @@ const TradingBots: React.FC = () => {
                       📊 STATS
                     </Button>
                   </div>
-                </div>
+                  </div>
+                )}
               </Card>
             );
           })}

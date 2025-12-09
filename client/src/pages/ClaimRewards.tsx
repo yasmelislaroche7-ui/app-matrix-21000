@@ -228,7 +228,12 @@ const ClaimRewards: React.FC = () => {
               <div key={reward.id} className="flex items-center justify-between bg-black/20 p-2 rounded text-xs">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">{reward.emoji}</span>
-                  <span className="text-cyan-400 font-bold">{reward.bot}</span>
+                  <span className={colors.text}>{reward.name}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-400">{amount.toFixed(2)} WLD</span>
+                </div>
+              </div>sName="text-cyan-400 font-bold">{reward.bot}</span>
                 </div>
                 <span className="text-yellow-400 font-bold">{amount.toFixed(2)} WLD</span>
               </div>
