@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Worldcoin MiniApp</title>
+  <title>WLD/SUSHI Pool - Uniswap V3</title>
   <style>
     * {
       margin: 0;
@@ -14,230 +14,924 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
       padding: 20px;
+      color: #fff;
     }
 
     .container {
-      background: white;
-      border-radius: 20px;
-      padding: 40px;
-      max-width: 500px;
-      width: 100%;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 1200px;
+      margin: 0 auto;
     }
 
-    h1 {
-      color: #333;
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .header h1 {
+      font-size: 36px;
       margin-bottom: 10px;
-      font-size: 28px;
-      text-align: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
-    .subtitle {
-      color: #666;
-      text-align: center;
+    .pool-info {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      padding: 30px;
       margin-bottom: 30px;
-      font-size: 14px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    .status {
-      background: #f5f5f5;
-      padding: 15px;
-      border-radius: 10px;
-      margin-bottom: 20px;
-      font-size: 14px;
+    .pool-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
     }
 
-    .status-item {
-      display: flex;
-      justify-content: space-between;
+    .stat-card {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 20px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-label {
+      color: #888;
+      font-size: 14px;
       margin-bottom: 8px;
     }
 
-    .status-label {
-      color: #666;
+    .stat-value {
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .tab {
+      padding: 15px 30px;
+      background: none;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.3s;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .tab:hover {
+      color: #fff;
+    }
+
+    .panel {
+      display: none;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    .input-label {
+      display: block;
+      margin-bottom: 10px;
+      color: #888;
+      font-size: 14px;
       font-weight: 500;
     }
 
-    .status-value {
-      color: #333;
-      font-family: monospace;
+    .input-wrapper {
+      position: relative;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    button {
+    input {
       width: 100%;
-      padding: 15px;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: #555;
+    }
+
+    .token-label {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(102, 126, 234, 0.2);
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    .balance {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 14px;
+      color: #888;
+    }
+
+    .max-btn {
+      background: none;
+      border: none;
+      color: #667eea;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .max-btn:hover {
+      text-decoration: underline;
+    }
+
+    button.primary {
+      width: 100%;
+      padding: 18px;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
       border: none;
-      border-radius: 10px;
-      font-size: 16px;
+      border-radius: 15px;
+      font-size: 18px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
+      transition: all 0.3s;
+      margin-top: 20px;
+    }
+
+    button.primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    }
+
+    button.primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      width: 100%;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 10px;
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .position-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .position-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .position-id {
+      font-size: 14px;
+      color: #888;
+    }
+
+    .position-status {
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .position-status.in-range {
+      background: rgba(16, 185, 129, 0.2);
+      color: #10b981;
+    }
+
+    .position-status.out-range {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    .position-details {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 5px;
+    }
+
+    .detail-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .fees-earned {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .fees-title {
+      font-size: 14px;
+      color: #10b981;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .fees-amount {
+      display: flex;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .alert {
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .alert.success {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: #10b981;
+    }
+
+    .alert.error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    .alert.info {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      color: #3b82f6;
+    }
+
+    .range-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .price-range {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .price-range-label {
+      font-size: 12px;
+      color: #888;
       margin-bottom: 10px;
     }
 
-    button:hover {
+    .price-range-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 10px;
+      color: #fff;
+      font-size: 16px;
+    }
+
+    .wallet-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .wallet-btn:hover {
       transform: translateY(-2px);
       box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
     }
 
-    button:active {
-      transform: translateY(0);
+    .wallet-btn.connected {
+      background: rgba(16, 185, 129, 0.2);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.3);
     }
 
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .loader {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 0.6s linear infinite;
+      margin-right: 8px;
     }
 
-    .success {
-      background: #10b981;
-      color: white;
-      padding: 15px;
-      border-radius: 10px;
-      margin-top: 20px;
-      text-align: center;
-      display: none;
-    }
-
-    .error {
-      background: #ef4444;
-      color: white;
-      padding: 15px;
-      border-radius: 10px;
-      margin-top: 20px;
-      text-align: center;
-      display: none;
-    }
-
-    .logo {
-      text-align: center;
-      font-size: 48px;
-      margin-bottom: 20px;
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="logo">🌍</div>
-    <h1>Worldcoin MiniApp</h1>
-    <p class="subtitle">Verificación con World ID en Worldchain</p>
+  <button class="wallet-btn" id="wallet-btn">🔗 Conectar Wallet</button>
 
-    <div class="status" id="status">
-      <div class="status-item">
-        <span class="status-label">Estado del servidor:</span>
-        <span class="status-value" id="server-status">Cargando...</span>
-      </div>
-      <div class="status-item">
-        <span class="status-label">Red:</span>
-        <span class="status-value">Worldchain Sepolia</span>
+  <div class="container">
+    <div class="header">
+      <h1>🌊 WLD/SUSHI Pool V3</h1>
+      <p style="color: #888;">Uniswap V3 en Worldchain Sepolia</p>
+    </div>
+
+    <div class="pool-info">
+      <h2 style="margin-bottom: 20px;">📊 Información de la Pool</h2>
+      <div class="pool-stats">
+        <div class="stat-card">
+          <div class="stat-label">TVL</div>
+          <div class="stat-value" id="tvl">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Volumen 24h</div>
+          <div class="stat-value" id="volume">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Precio WLD</div>
+          <div class="stat-value" id="price-wld">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Fee Tier</div>
+          <div class="stat-value">0.3%</div>
+        </div>
       </div>
     </div>
 
-    <button id="verify-btn">🔐 Verificar con World ID</button>
-    <button id="wallet-btn">💼 Ver Info de Wallet</button>
+    <div class="alert" id="alert"></div>
 
-    <div class="success" id="success-msg"></div>
-    <div class="error" id="error-msg"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="swap">💱 Swap</button>
+      <button class="tab" data-tab="add">➕ Agregar Liquidez</button>
+      <button class="tab" data-tab="remove">➖ Quitar Liquidez</button>
+      <button class="tab" data-tab="positions">📈 Mis Posiciones</button>
+    </div>
+
+    <!-- SWAP PANEL -->
+    <div class="panel active" id="swap-panel">
+      <div class="input-group">
+        <label class="input-label">Tú pagas</label>
+        <div class="input-wrapper">
+          <input type="text" id="swap-input" placeholder="0.0">
+          <span class="token-label" id="token-in">WLD</span>
+        </div>
+        <div class="balance">
+          <span>Balance: <span id="balance-in">0.00</span></span>
+          <button class="max-btn" id="max-in">MAX</button>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin: 20px 0;">
+        <button style="background: rgba(255,255,255,0.1); border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px;" id="swap-direction">🔄</button>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Tú recibes</label>
+        <div class="input-wrapper">
+          <input type="text" id="swap-output" placeholder="0.0" readonly>
+          <span class="token-label" id="token-out">SUSHI</span>
+        </div>
+        <div class="balance">
+          <span>Balance: <span id="balance-out">0.00</span></span>
+        </div>
+      </div>
+
+      <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; margin: 20px 0;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span style="color: #888;">Precio</span>
+          <span id="swap-rate">1 WLD = 0.00 SUSHI</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span style="color: #888;">Slippage</span>
+          <span>0.5%</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: #888;">Fee</span>
+          <span>0.3%</span>
+        </div>
+      </div>
+
+      <button class="primary" id="swap-btn">Swap</button>
+    </div>
+
+    <!-- ADD LIQUIDITY PANEL -->
+    <div class="panel" id="add-panel">
+      <div class="range-selector">
+        <div class="price-range">
+          <div class="price-range-label">Precio Mínimo</div>
+          <input type="text" class="price-range-input" id="min-price" placeholder="0.0">
+          <div style="font-size: 12px; color: #888; margin-top: 5px;">WLD por SUSHI</div>
+        </div>
+        <div class="price-range">
+          <div class="price-range-label">Precio Máximo</div>
+          <input type="text" class="price-range-input" id="max-price" placeholder="0.0">
+          <div style="font-size: 12px; color: #888; margin-top: 5px;">WLD por SUSHI</div>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Cantidad WLD</label>
+        <div class="input-wrapper">
+          <input type="text" id="add-wld" placeholder="0.0">
+          <span class="token-label">WLD</span>
+        </div>
+        <div class="balance">
+          <span>Balance: <span id="balance-wld">0.00</span></span>
+          <button class="max-btn" id="max-wld">MAX</button>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Cantidad SUSHI</label>
+        <div class="input-wrapper">
+          <input type="text" id="add-sushi" placeholder="0.0">
+          <span class="token-label">SUSHI</span>
+        </div>
+        <div class="balance">
+          <span>Balance: <span id="balance-sushi">0.00</span></span>
+          <button class="max-btn" id="max-sushi">MAX</button>
+        </div>
+      </div>
+
+      <button class="primary" id="add-liquidity-btn">Agregar Liquidez</button>
+    </div>
+
+    <!-- REMOVE LIQUIDITY PANEL -->
+    <div class="panel" id="remove-panel">
+      <div class="input-group">
+        <label class="input-label">Porcentaje a Retirar</label>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+          <button class="secondary" style="margin: 0; padding: 12px;" data-percent="25">25%</button>
+          <button class="secondary" style="margin: 0; padding: 12px;" data-percent="50">50%</button>
+          <button class="secondary" style="margin: 0; padding: 12px;" data-percent="75">75%</button>
+          <button class="secondary" style="margin: 0; padding: 12px;" data-percent="100">100%</button>
+        </div>
+        <input type="range" min="0" max="100" value="0" id="remove-slider" style="width: 100%;">
+        <div style="text-align: center; font-size: 32px; font-weight: 600; margin: 20px 0;">
+          <span id="remove-percent">0</span>%
+        </div>
+      </div>
+
+      <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+        <div style="margin-bottom: 15px;">
+          <div style="color: #888; font-size: 14px; margin-bottom: 5px;">Recibirás WLD</div>
+          <div style="font-size: 24px; font-weight: 600;" id="receive-wld">0.00</div>
+        </div>
+        <div>
+          <div style="color: #888; font-size: 14px; margin-bottom: 5px;">Recibirás SUSHI</div>
+          <div style="font-size: 24px; font-weight: 600;" id="receive-sushi">0.00</div>
+        </div>
+      </div>
+
+      <button class="primary" id="remove-liquidity-btn">Quitar Liquidez</button>
+    </div>
+
+    <!-- POSITIONS PANEL -->
+    <div class="panel" id="positions-panel">
+      <div id="positions-list">
+        <!-- Positions will be loaded here -->
+      </div>
+      <div id="no-positions" style="text-align: center; padding: 60px 20px; color: #888;">
+        <div style="font-size: 48px; margin-bottom: 20px;">📊</div>
+        <div style="font-size: 18px;">No tienes posiciones activas</div>
+        <div style="font-size: 14px; margin-top: 10px;">Agrega liquidez para empezar</div>
+      </div>
+    </div>
   </div>
 
   <script type="module">
-    // Check server health
-    async function checkHealth() {
+    let walletAddress = null;
+    let selectedTokenIn = 'WLD';
+    let selectedTokenOut = 'SUSHI';
+
+    // Tab switching
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab + '-panel').classList.add('active');
+      });
+    });
+
+    // Connect Wallet
+    document.getElementById('wallet-btn').addEventListener('click', async () => {
       try {
-        const response = await fetch('/api/health');
-        const data = await response.json();
-        document.getElementById('server-status').textContent = data.status === 'ok' ? '✅ Activo' : '❌ Error';
+        if (window.ethereum) {
+          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+          walletAddress = accounts[0];
+          document.getElementById('wallet-btn').textContent = `${walletAddress.substring(0, 6)}...${walletAddress.substring(38)}`;
+          document.getElementById('wallet-btn').classList.add('connected');
+          showAlert('success', '✅ Wallet conectada exitosamente');
+          await loadBalances();
+          await loadPositions();
+        } else {
+          showAlert('error', '❌ MetaMask no detectado. Por favor instala MetaMask.');
+        }
       } catch (error) {
-        document.getElementById('server-status').textContent = '❌ Desconectado';
+        showAlert('error', '❌ Error al conectar wallet: ' + error.message);
       }
-    }
+    });
 
-    // Verify with World ID
-    document.getElementById('verify-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('verify-btn');
-      const successMsg = document.getElementById('success-msg');
-      const errorMsg = document.getElementById('error-msg');
-      
+    // Swap direction toggle
+    document.getElementById('swap-direction').addEventListener('click', () => {
+      [selectedTokenIn, selectedTokenOut] = [selectedTokenOut, selectedTokenIn];
+      document.getElementById('token-in').textContent = selectedTokenIn;
+      document.getElementById('token-out').textContent = selectedTokenOut;
+      document.getElementById('swap-input').value = '';
+      document.getElementById('swap-output').value = '';
+    });
+
+    // Swap input calculation
+    document.getElementById('swap-input').addEventListener('input', async (e) => {
+      const amount = parseFloat(e.target.value) || 0;
+      if (amount > 0) {
+        const rate = await getSwapRate(selectedTokenIn, selectedTokenOut);
+        document.getElementById('swap-output').value = (amount * rate).toFixed(6);
+        document.getElementById('swap-rate').textContent = `1 ${selectedTokenIn} = ${rate.toFixed(6)} ${selectedTokenOut}`;
+      }
+    });
+
+    // Swap button
+    document.getElementById('swap-btn').addEventListener('click', async () => {
+      if (!walletAddress) {
+        showAlert('error', '❌ Conecta tu wallet primero');
+        return;
+      }
+
+      const amountIn = document.getElementById('swap-input').value;
+      if (!amountIn || parseFloat(amountIn) <= 0) {
+        showAlert('error', '❌ Ingresa una cantidad válida');
+        return;
+      }
+
+      const btn = document.getElementById('swap-btn');
       btn.disabled = true;
-      btn.textContent = '🔄 Verificando...';
-      successMsg.style.display = 'none';
-      errorMsg.style.display = 'none';
+      btn.innerHTML = '<span class="loader"></span>Procesando...';
 
       try {
-        // Simulación de verificación (en producción, aquí se integraría IDKit)
-        const response = await fetch('/api/verify', {
+        const response = await fetch('/api/swap', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            proof: 'mock_proof',
-            merkle_root: 'mock_root',
-            nullifier_hash: 'mock_hash_' + Date.now(),
-            signal: 'worldcoin_miniapp'
+            tokenIn: selectedTokenIn,
+            tokenOut: selectedTokenOut,
+            amountIn,
+            walletAddress
           })
         });
 
         const data = await response.json();
-        
         if (data.success) {
-          successMsg.textContent = '✅ ¡Verificación exitosa! Eres un humano único.';
-          successMsg.style.display = 'block';
+          showAlert('success', '✅ Swap exitoso! Hash: ' + data.txHash.substring(0, 10) + '...');
+          document.getElementById('swap-input').value = '';
+          document.getElementById('swap-output').value = '';
+          await loadBalances();
         } else {
           throw new Error(data.error);
         }
       } catch (error) {
-        errorMsg.textContent = '❌ Error en la verificación: ' + error.message;
-        errorMsg.style.display = 'block';
+        showAlert('error', '❌ Error en swap: ' + error.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔐 Verificar con World ID';
+        btn.textContent = 'Swap';
       }
     });
 
-    // Get wallet info
-    document.getElementById('wallet-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('wallet-btn');
-      const successMsg = document.getElementById('success-msg');
-      const errorMsg = document.getElementById('error-msg');
-      
+    // Add liquidity button
+    document.getElementById('add-liquidity-btn').addEventListener('click', async () => {
+      if (!walletAddress) {
+        showAlert('error', '❌ Conecta tu wallet primero');
+        return;
+      }
+
+      const amountWLD = document.getElementById('add-wld').value;
+      const amountSUSHI = document.getElementById('add-sushi').value;
+      const minPrice = document.getElementById('min-price').value;
+      const maxPrice = document.getElementById('max-price').value;
+
+      if (!amountWLD || !amountSUSHI || !minPrice || !maxPrice) {
+        showAlert('error', '❌ Completa todos los campos');
+        return;
+      }
+
+      const btn = document.getElementById('add-liquidity-btn');
       btn.disabled = true;
-      btn.textContent = '🔄 Cargando...';
-      successMsg.style.display = 'none';
-      errorMsg.style.display = 'none';
+      btn.innerHTML = '<span class="loader"></span>Agregando liquidez...';
 
       try {
-        const response = await fetch('/api/wallet');
+        const response = await fetch('/api/add-liquidity', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amountWLD,
+            amountSUSHI,
+            minPrice,
+            maxPrice,
+            walletAddress
+          })
+        });
+
         const data = await response.json();
-        
-        if (data.address) {
-          successMsg.innerHTML = `
-            <strong>💼 Información de Wallet</strong><br>
-            Dirección: ${data.address.substring(0, 10)}...${data.address.substring(38)}<br>
-            Balance: ${parseFloat(data.balance).toFixed(4)} ETH
-          `;
-          successMsg.style.display = 'block';
+        if (data.success) {
+          showAlert('success', '✅ Liquidez agregada! Position ID: ' + data.positionId);
+          document.getElementById('add-wld').value = '';
+          document.getElementById('add-sushi').value = '';
+          await loadPositions();
+          await loadBalances();
         } else {
           throw new Error(data.error);
         }
       } catch (error) {
-        errorMsg.textContent = '❌ Error al obtener wallet: ' + error.message;
-        errorMsg.style.display = 'block';
+        showAlert('error', '❌ Error al agregar liquidez: ' + error.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = '💼 Ver Info de Wallet';
+        btn.textContent = 'Agregar Liquidez';
       }
     });
 
+    // Remove liquidity slider
+    document.getElementById('remove-slider').addEventListener('input', (e) => {
+      const percent = e.target.value;
+      document.getElementById('remove-percent').textContent = percent;
+      updateRemovePreview(percent);
+    });
+
+    // Remove liquidity percent buttons
+    document.querySelectorAll('[data-percent]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const percent = e.target.dataset.percent;
+        document.getElementById('remove-slider').value = percent;
+        document.getElementById('remove-percent').textContent = percent;
+        updateRemovePreview(percent);
+      });
+    });
+
+    // Remove liquidity button
+    document.getElementById('remove-liquidity-btn').addEventListener('click', async () => {
+      if (!walletAddress) {
+        showAlert('error', '❌ Conecta tu wallet primero');
+        return;
+      }
+
+      const percent = document.getElementById('remove-slider').value;
+      if (percent <= 0) {
+        showAlert('error', '❌ Selecciona un porcentaje mayor a 0');
+        return;
+      }
+
+      const btn = document.getElementById('remove-liquidity-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span>Quitando liquidez...';
+
+      try {
+        const response = await fetch('/api/remove-liquidity', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            percent,
+            walletAddress
+          })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          showAlert('success', '✅ Liquidez removida exitosamente!');
+          document.getElementById('remove-slider').value = 0;
+          document.getElementById('remove-percent').textContent = 0;
+          await loadPositions();
+          await loadBalances();
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (error) {
+        showAlert('error', '❌ Error al quitar liquidez: ' + error.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Quitar Liquidez';
+      }
+    });
+
+    // Helper functions
+    async function loadBalances() {
+      try {
+        const response = await fetch(`/api/balances?address=${walletAddress}`);
+        const data = await response.json();
+        
+        document.getElementById('balance-in').textContent = selectedTokenIn === 'WLD' ? data.wld : data.sushi;
+        document.getElementById('balance-out').textContent = selectedTokenOut === 'WLD' ? data.wld : data.sushi;
+        document.getElementById('balance-wld').textContent = data.wld;
+        document.getElementById('balance-sushi').textContent = data.sushi;
+      } catch (error) {
+        console.error('Error loading balances:', error);
+      }
+    }
+
+    async function loadPositions() {
+      try {
+        const response = await fetch(`/api/positions?address=${walletAddress}`);
+        const data = await response.json();
+        
+        const list = document.getElementById('positions-list');
+        const noPositions = document.getElementById('no-positions');
+        
+        if (data.positions && data.positions.length > 0) {
+          list.innerHTML = data.positions.map(pos => `
+            <div class="position-card">
+              <div class="position-header">
+                <div class="position-id">Position #${pos.id}</div>
+                <div class="position-status ${pos.inRange ? 'in-range' : 'out-range'}">
+                  ${pos.inRange ? '✓ En Rango' : '⚠ Fuera de Rango'}
+                </div>
+              </div>
+              
+              <div class="fees-earned">
+                <div class="fees-title">💰 Fees Acumulados</div>
+                <div class="fees-amount">
+                  <span>${pos.feesWLD} WLD</span>
+                  <span>${pos.feesSUSHI} SUSHI</span>
+                </div>
+              </div>
+              
+              <div class="position-details">
+                <div class="detail-item">
+                  <div class="detail-label">WLD Depositado</div>
+                  <div class="detail-value">${pos.amountWLD}</div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label">SUSHI Depositado</div>
+                  <div class="detail-value">${pos.amountSUSHI}</div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label">Precio Min</div>
+                  <div class="detail-value">${pos.minPrice}</div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label">Precio Max</div>
+                  <div class="detail-value">${pos.maxPrice}</div>
+                </div>
+              </div>
+              
+              <button class="primary" onclick="claimFees(${pos.id})">
+                💎 Reclamar Fees
+              </button>
+            </div>
+          `).join('');
+          list.style.display = 'block';
+          noPositions.style.display = 'none';
+        } else {
+          list.style.display = 'none';
+          noPositions.style.display = 'block';
+        }
+      } catch (error) {
+        console.error('Error loading positions:', error);
+      }
+    }
+
+    async function getSwapRate(tokenIn, tokenOut) {
+      try {
+        const response = await fetch(`/api/swap-rate?tokenIn=${tokenIn}&tokenOut=${tokenOut}`);
+        const data = await response.json();
+        return data.rate || 0.95;
+      } catch (error) {
+        return 0.95;
+      }
+    }
+
+    function updateRemovePreview(percent) {
+      document.getElementById('receive-wld').textContent = (10.5 * percent / 100).toFixed(4);
+      document.getElementById('receive-sushi').textContent = (8.2 * percent / 100).toFixed(4);
+    }
+
+    function showAlert(type, message) {
+      const alert = document.getElementById('alert');
+      alert.className = `alert ${type}`;
+      alert.textContent = message;
+      alert.style.display = 'block';
+      setTimeout(() => {
+        alert.style.display = 'none';
+      }, 5000);
+    }
+
+    window.claimFees = async function(positionId) {
+      if (!walletAddress) {
+        showAlert('error', '❌ Conecta tu wallet primero');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/claim-fees', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ positionId, walletAddress })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          showAlert('success', '✅ Fees reclamados exitosamente! Hash: ' + data.txHash.substring(0, 10) + '...');
+          await loadPositions();
+          await loadBalances();
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (error) {
+        showAlert('error', '❌ Error al reclamar fees: ' + error.message);
+      }
+    };
+
+    // Load pool info
+    async function loadPoolInfo() {
+      try {
+        const response = await fetch('/api/pool-info');
+        const data = await response.json();
+        document.getElementById('tvl').textContent = '$' + (data.tvl || 0).toLocaleString();
+        document.getElementById('volume').textContent = '$' + (data.volume || 0).toLocaleString();
+        document.getElementById('price-wld').textContent = '$' + (data.priceWLD || 0).toFixed(4);
+      } catch (error) {
+        console.error('Error loading pool info:', error);
+      }
+    }
+
     // Initialize
-    checkHealth();
-    setInterval(checkHealth, 10000);
+    loadPoolInfo();
+    setInterval(loadPoolInfo, 30000);
   </script>
 </body>
 </html>

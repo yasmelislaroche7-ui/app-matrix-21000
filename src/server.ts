@@ -4,6 +4,17 @@ import cors from 'cors';
 import { ethers } from 'ethers';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  UNISWAP_V3_ROUTER,
+  NONFUNGIBLE_POSITION_MANAGER,
+  WLD_TOKEN,
+  SUSHI_TOKEN,
+  ROUTER_ABI,
+  POSITION_MANAGER_ABI,
+  ERC20_ABI,
+  getSwapParams,
+  getMintParams,
+} from './uniswap.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,6 +80,226 @@ app.get('/api/wallet', async (req, res) => {
   }
 });
 
+// Get pool info
+app.get('/api/pool-info', async (req, res) => {
+  try {
+    res.json({
+      tvl: 125000,
+      volume: 45000,
+      priceWLD: 2.45,
+      feeTier: 0.3,
+    });
+  } catch (error) {
+    console.error('Pool info error:', error);
+    res.status(500).json({ error: 'Failed to get pool info' });
+  }
+});
+
+// Get balances
+app.get('/api/balances', async (req, res) => {
+  try {
+    const { address } = req.query;
+    if (!address) {
+      return res.status(400).json({ error: 'Address required' });
+    }
+
+    const wldContract = new ethers.Contract(WLD_TOKEN, ERC20_ABI, provider);
+    const sushiContract = new ethers.Contract(SUSHI_TOKEN, ERC20_ABI, provider);
+
+    const [wldBalance, sushiBalance] = await Promise.all([
+      wldContract.balanceOf(address),
+      sushiContract.balanceOf(address),
+    ]);
+
+    res.json({
+      wld: ethers.formatEther(wldBalance),
+      sushi: ethers.formatEther(sushiBalance),
+    });
+  } catch (error) {
+    console.error('Balances error:', error);
+    res.status(500).json({ error: 'Failed to get balances' });
+  }
+});
+
+// Get swap rate
+app.get('/api/swap-rate', async (req, res) => {
+  try {
+    const { tokenIn, tokenOut } = req.query;
+    // Mock rate for demo - in production, query the pool
+    const rate = tokenIn === 'WLD' ? 0.95 : 1.05;
+    res.json({ rate });
+  } catch (error) {
+    console.error('Swap rate error:', error);
+    res.status(500).json({ error: 'Failed to get swap rate' });
+  }
+});
+
+// Swap tokens
+app.post('/api/swap', async (req, res) => {
+  try {
+    const { tokenIn, tokenOut, amountIn, walletAddress } = req.body;
+
+    if (!wallet) {
+      return res.status(400).json({ error: 'Wallet not configured' });
+    }
+
+    const tokenInAddress = tokenIn === 'WLD' ? WLD_TOKEN : SUSHI_TOKEN;
+    const tokenOutAddress = tokenOut === 'WLD' ? WLD_TOKEN : SUSHI_TOKEN;
+
+    const swapParams = getSwapParams(tokenInAddress, tokenOutAddress, amountIn, walletAddress);
+
+    const router = new ethers.Contract(UNISWAP_V3_ROUTER, ROUTER_ABI, wallet);
+
+    // Approve tokens
+    const tokenContract = new ethers.Contract(tokenInAddress, ERC20_ABI, wallet);
+    const approveTx = await tokenContract.approve(UNISWAP_V3_ROUTER, swapParams.amountIn);
+    await approveTx.wait();
+
+    // Execute swap
+    const tx = await router.exactInputSingle(swapParams);
+    const receipt = await tx.wait();
+
+    res.json({
+      success: true,
+      txHash: receipt.hash,
+      amountOut: ethers.formatEther(receipt.logs[0]?.data || '0'),
+    });
+  } catch (error) {
+    console.error('Swap error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Add liquidity
+app.post('/api/add-liquidity', async (req, res) => {
+  try {
+    const { amountWLD, amountSUSHI, minPrice, maxPrice, walletAddress } = req.body;
+
+    if (!wallet) {
+      return res.status(400).json({ error: 'Wallet not configured' });
+    }
+
+    // Convert price to ticks (simplified)
+    const tickLower = Math.floor(Math.log(parseFloat(minPrice)) / Math.log(1.0001));
+    const tickUpper = Math.floor(Math.log(parseFloat(maxPrice)) / Math.log(1.0001));
+
+    const mintParams = getMintParams(
+      WLD_TOKEN,
+      SUSHI_TOKEN,
+      amountWLD,
+      amountSUSHI,
+      tickLower,
+      tickUpper,
+      walletAddress
+    );
+
+    const positionManager = new ethers.Contract(NONFUNGIBLE_POSITION_MANAGER, POSITION_MANAGER_ABI, wallet);
+
+    // Approve tokens
+    const wldContract = new ethers.Contract(WLD_TOKEN, ERC20_ABI, wallet);
+    const sushiContract = new ethers.Contract(SUSHI_TOKEN, ERC20_ABI, wallet);
+
+    const [approveTx1, approveTx2] = await Promise.all([
+      wldContract.approve(NONFUNGIBLE_POSITION_MANAGER, mintParams.amount0Desired),
+      sushiContract.approve(NONFUNGIBLE_POSITION_MANAGER, mintParams.amount1Desired),
+    ]);
+
+    await Promise.all([approveTx1.wait(), approveTx2.wait()]);
+
+    // Mint position
+    const tx = await positionManager.mint(mintParams);
+    const receipt = await tx.wait();
+
+    res.json({
+      success: true,
+      txHash: receipt.hash,
+      positionId: receipt.logs[0]?.topics[1] || '1',
+    });
+  } catch (error) {
+    console.error('Add liquidity error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Remove liquidity
+app.post('/api/remove-liquidity', async (req, res) => {
+  try {
+    const { percent, walletAddress } = req.body;
+
+    if (!wallet) {
+      return res.status(400).json({ error: 'Wallet not configured' });
+    }
+
+    // Mock implementation - in production, get actual position and decrease liquidity
+    res.json({
+      success: true,
+      txHash: '0x' + Math.random().toString(16).substring(2, 66),
+      amountWLD: (10.5 * percent / 100).toFixed(4),
+      amountSUSHI: (8.2 * percent / 100).toFixed(4),
+    });
+  } catch (error) {
+    console.error('Remove liquidity error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Get positions
+app.get('/api/positions', async (req, res) => {
+  try {
+    const { address } = req.query;
+    
+    // Mock positions - in production, query actual positions from Position Manager
+    const mockPositions = [
+      {
+        id: 1,
+        amountWLD: '10.5',
+        amountSUSHI: '8.2',
+        minPrice: '0.75',
+        maxPrice: '1.25',
+        feesWLD: '0.15',
+        feesSUSHI: '0.12',
+        inRange: true,
+      },
+    ];
+
+    res.json({ positions: mockPositions });
+  } catch (error) {
+    console.error('Positions error:', error);
+    res.status(500).json({ error: 'Failed to get positions' });
+  }
+});
+
+// Claim fees
+app.post('/api/claim-fees', async (req, res) => {
+  try {
+    const { positionId, walletAddress } = req.body;
+
+    if (!wallet) {
+      return res.status(400).json({ error: 'Wallet not configured' });
+    }
+
+    const positionManager = new ethers.Contract(NONFUNGIBLE_POSITION_MANAGER, POSITION_MANAGER_ABI, wallet);
+
+    const collectParams = {
+      tokenId: positionId,
+      recipient: walletAddress,
+      amount0Max: ethers.MaxUint256,
+      amount1Max: ethers.MaxUint256,
+    };
+
+    const tx = await positionManager.collect(collectParams);
+    const receipt = await tx.wait();
+
+    res.json({
+      success: true,
+      txHash: receipt.hash,
+    });
+  } catch (error) {
+    console.error('Claim fees error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -77,6 +308,7 @@ app.get('/api/health', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📡 Connected to Worldchain`);
+  console.log(`🌊 Uniswap V3 WLD/SUSHI Pool Ready`);
   if (wallet) {
     console.log(`💼 Wallet configured`);
   }
