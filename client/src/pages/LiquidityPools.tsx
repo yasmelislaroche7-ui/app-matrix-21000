@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useQuery } from '@tanstack/react-query';
 
 interface Pool {
   id: string;
@@ -27,14 +28,14 @@ const pools: Pool[] = [
     name: 'WLD/USDC - World Chain',
     pair: 'WLD/USDC',
     chain: 'World Chain',
-    address: '0x7a1e8d01c5e0bce1b5d3c0d0f6e0c0d0a0b0c0d0',
-    fee: '0.05%',
-    liquidity: '$8.2M',
-    volume24h: '$156,234',
+    address: '0x610E319b3A3Ab56A0eD5562927D37c233774ba39',
+    fee: '1%',
+    liquidity: '$942,860',
+    volume24h: '$116,870',
     strategy: 'Core Liquidity Concentration',
     strategyDetails: 'Concentrates liquidity in tight 0.98-1.02 USDC range. Captures consistent swap fees from main trading corridor.',
     arbitrageOpportunity: 'Intra-chain arbitrage opportunities (typical spread: 0.1-0.3%)',
-    expectedAPY: '52-68%',
+    expectedAPY: '45.2%',
     riskLevel: 'Low-Medium',
     verified: true,
   },
@@ -59,14 +60,14 @@ const pools: Pool[] = [
     name: 'SUSHI/WLD - World Chain',
     pair: 'SUSHI/WLD',
     chain: 'World Chain',
-    address: '0xe2b3bbe86da7463e3995488ad07d832760906e54',
+    address: '0xE2b3BBE86dA7463e3995488ad07D832760906E54',
     fee: '1%',
     liquidity: '$42,935',
     volume24h: '$48,542',
     strategy: 'DEX Token Correlation Trading',
     strategyDetails: 'Tracks SUSHI momentum. Provides liquidity when correlation breaks. Captures mean reversion.',
     arbitrageOpportunity: 'World Chain SUSHI trading arbitrage (typical spread: 2-6%)',
-    expectedAPY: '75-95%',
+    expectedAPY: '112.9%',
     riskLevel: 'High',
     verified: true,
   },
@@ -140,7 +141,35 @@ const LiquidityPools: React.FC = () => {
   const [selectedPool, setSelectedPool] = useState<string | null>(null);
   const [arbitrageMode, setArbitrageMode] = useState(false);
 
-  const selectedPoolData = pools.find(p => p.id === selectedPool);
+  // Obtener datos en tiempo real cada 30 segundos
+  const { data: realtimeData, isLoading } = useQuery({
+    queryKey: ['pools-realtime'],
+    queryFn: async () => {
+      const response = await fetch('/api/pools/realtime');
+      if (!response.ok) throw new Error('Failed to fetch real-time data');
+      return response.json();
+    },
+    refetchInterval: 30000, // Actualizar cada 30 segundos
+    staleTime: 25000,
+  });
+
+  // Combinar datos estáticos con datos en tiempo real
+  const poolsWithRealtime = pools.map(pool => {
+    const realtime = realtimeData?.pools?.find((p: any) => p.pair === pool.pair);
+    if (realtime) {
+      return {
+        ...pool,
+        liquidity: realtime.tvl,
+        volume24h: realtime.volume24h,
+        expectedAPY: realtime.apy,
+        price: realtime.price,
+        lastUpdate: realtime.lastUpdate,
+      };
+    }
+    return pool;
+  });
+
+  const selectedPoolData = poolsWithRealtime.find(p => p.id === selectedPool);
 
   const getRiskColor = (risk: string) => {
     switch (risk) {
@@ -171,7 +200,21 @@ const LiquidityPools: React.FC = () => {
       {/* Header */}
       <div className="border-b border-cyan-500/40 pb-4">
         <h1 className="text-xs font-bold tracking-widest text-cyan-500">{'>'}  LIQUIDITY POOL MANAGEMENT | GESTIÓN DE POOLS</h1>
-        <p className="text-xs text-cyan-700 mt-2">{'>'}  7 VERIFIED WORLDCOIN POOLS • WORLD CHAIN ONLY • ARBITRAGE SERVICE ENABLED</p>
+        <div className="flex items-center justify-between mt-2">
+          <p className="text-xs text-cyan-700">{'>'}  7 VERIFIED WORLDCOIN POOLS • WORLD CHAIN ONLY • ARBITRAGE SERVICE ENABLED</p>
+          <div className="flex items-center gap-2">
+            {isLoading ? (
+              <span className="text-xs text-yellow-500">⏳ Cargando...</span>
+            ) : (
+              <span className="text-xs text-green-500 animate-pulse">🔴 EN VIVO</span>
+            )}
+            {realtimeData?.timestamp && (
+              <span className="text-xs text-cyan-600">
+                Actualizado: {new Date(realtimeData.timestamp).toLocaleTimeString()}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Commission Info */}
@@ -214,7 +257,7 @@ const LiquidityPools: React.FC = () => {
 
       {/* Pool Selection Grid */}
       <div className="space-y-3">
-        {pools.map((pool) => (
+        {poolsWithRealtime.map((pool) => (
           <div key={pool.id} className="space-y-3">
             <Card
               onClick={() => setSelectedPool(selectedPool === pool.id ? null : pool.id)}

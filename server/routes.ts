@@ -24,6 +24,9 @@ import {
   validatePositionWithMutex
 } from "./contract-security";
 import { SECURITY_AUDIT, createAuditLog } from "./security-audit";
+// Import new functions for real-time pool monitoring
+import { startRealTimePoolMonitoring, getAllPoolsRealTime, getPoolRealTimeData } from "./pool-monitoring-service";
+
 
 // Commission percentages
 const COMMISSION_RATES = {
@@ -164,8 +167,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }, 5000); // 5 seconds broadcast interval (API fetch respects 30s cooldown)
 
-  // Start Uniswap V3 liquidity monitoring
+  // Iniciar monitoreo de liquidez
   startLiquidityMonitoring();
+
+  // Iniciar monitoreo de pools en tiempo real
+  startRealTimePoolMonitoring();
 
   // Listen for liquidity position updates and broadcast to clients
   positionMonitor.addUpdateListener((update) => {
@@ -1833,6 +1839,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       expiry: null 
     });
   });
+
+  // Liquidity Monitor (real-time updates for a specific pool)
+  app.get("/api/liquidity-monitor/:poolId", (req, res) => {
+    const { poolId } = req.params;
+    const position = positionMonitor.getPosition(poolId);
+
+    if (!position) {
+      return res.status(404).json({ error: "Pool not found or not being monitored" });
+    }
+
+    res.json({
+      poolId,
+      position,
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  // Get all verified World Chain pools with real-time data
+  app.get("/api/pools/realtime", async (req, res) => {
+    try {
+      const pools = getAllPoolsRealTime();
+      res.json({
+        pools,
+        timestamp: new Date().toISOString(),
+        count: pools.length,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get specific pool real-time data
+  app.get("/api/pools/realtime/:pair", async (req, res) => {
+    try {
+      const { pair } = req.params;
+      const data = await getPoolRealTimeData(pair);
+
+      if (!data) {
+        return res.status(404).json({ error: "Pool not found" });
+      }
+
+      res.json(data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
 
   return httpServer;
 }
