@@ -430,7 +430,7 @@
 
     .range-presets {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-bottom: 16px;
     }
@@ -764,14 +764,15 @@
         <div class="range-selector">
           <div class="range-title">Selecciona el rango de precio</div>
           <div class="range-presets">
-            <button class="preset-btn" data-range="narrow">Estrecho</button>
-            <button class="preset-btn active" data-range="normal">Normal</button>
-            <button class="preset-btn" data-range="wide">Amplio</button>
+            <button class="preset-btn active" data-range="low">Bajo 10%</button>
+            <button class="preset-btn" data-range="medium">Medio 50%</button>
+            <button class="preset-btn" data-range="wide">Amplio 100%</button>
+            <button class="preset-btn" data-range="full">Completo</button>
           </div>
           <div class="range-display">
             <div class="range-item">
               <span class="range-label">Precio mínimo</span>
-              <span class="range-value" id="display-min-price">0.80</span>
+              <span class="range-value" id="display-min-price">0.90</span>
             </div>
             <div class="range-item">
               <span class="range-label">Precio actual</span>
@@ -817,7 +818,7 @@
     let walletAddress = null;
     let selectedTokenIn = 'WLD';
     let selectedTokenOut = 'SUSHI';
-    let currentRange = { min: 0.80, max: 1.10 };
+    let currentRange = { min: 0.90, max: 1.10 };
 
     // Tab switching
     document.querySelectorAll('.tab').forEach(tab => {
@@ -855,12 +856,20 @@
         btn.classList.add('active');
         
         const range = btn.dataset.range;
-        if (range === 'narrow') {
-          currentRange = { min: 0.90, max: 1.00 };
-        } else if (range === 'normal') {
-          currentRange = { min: 0.80, max: 1.10 };
-        } else {
-          currentRange = { min: 0.70, max: 1.30 };
+        const currentPrice = 0.95;
+        
+        if (range === 'low') {
+          // Bajo 10%
+          currentRange = { min: currentPrice * 0.90, max: currentPrice * 1.10 };
+        } else if (range === 'medium') {
+          // Medio 50%
+          currentRange = { min: currentPrice * 0.75, max: currentPrice * 1.50 };
+        } else if (range === 'wide') {
+          // Amplio 100%
+          currentRange = { min: currentPrice * 0.50, max: currentPrice * 2.00 };
+        } else if (range === 'full') {
+          // Rango Completo (mínimo y máximo técnico)
+          currentRange = { min: 0.01, max: 10.00 };
         }
         
         document.getElementById('display-min-price').textContent = currentRange.min.toFixed(2);
