@@ -1,12 +1,12 @@
-
 {
   "name": "worldcoin-miniapp",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc && vite build",
-    "start": "node dist/server.js"
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "deploy:contract": "tsx scripts/deploy.ts"
   },
   "dependencies": {
     "@worldcoin/idkit": "^1.3.0",
