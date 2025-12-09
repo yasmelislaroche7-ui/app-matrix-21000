@@ -1777,5 +1777,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Worldcoin verification endpoints
+  app.post("/api/world-id/verify", async (req, res) => {
+    try {
+      const { proof, merkle_root, nullifier_hash, verification_level } = req.body;
+
+      // Validar proof con el servidor de Worldcoin
+      const verifyResponse = await fetch("https://developer.worldcoin.org/api/v1/verify/app_staging_12345", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          merkle_root,
+          nullifier_hash,
+          proof,
+          verification_level,
+          action: "verify_user",
+          signal: "",
+        }),
+      });
+
+      const verifyData = await verifyResponse.json();
+
+      if (verifyData.success) {
+        // Generar wallet address y token
+        const walletAddress = "0x" + nullifier_hash.slice(0, 40);
+        const worldIdToken = `wid_${nullifier_hash}_${Date.now()}`;
+
+        res.json({
+          verified: true,
+          walletAddress,
+          worldIdToken,
+          verificationLevel: verification_level,
+        });
+      } else {
+        res.status(401).json({
+          verified: false,
+          error: verifyData.detail || "Verification failed",
+        });
+      }
+    } catch (error) {
+      console.error("World ID verification error:", error);
+      res.status(500).json({
+        verified: false,
+        error: "Internal server error during verification",
+      });
+    }
+  });
+
+  app.get("/api/world-id/status", (req, res) => {
+    res.json({ 
+      verified: false, 
+      level: null, 
+      expiry: null 
+    });
+  });
+
   return httpServer;
 }
