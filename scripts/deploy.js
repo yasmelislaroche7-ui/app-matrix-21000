@@ -4,8 +4,8 @@ const hre = require("hardhat");
 async function main() {
   console.log("Desplegando MatrixStaking...");
 
-  // Aquí debes poner la dirección del token que quieres usar para staking
-  const TOKEN_ADDRESS = "TU_TOKEN_ADDRESS_AQUI";
+  // Dirección del token MTX (Decimales: 18)
+  const TOKEN_ADDRESS = "0xa8cA7dB1a01f5622E8E2d8714b0A3B9D5A3cDc65";
   
   const MatrixStaking = await hre.ethers.getContractFactory("MatrixStaking");
   const staking = await MatrixStaking.deploy(TOKEN_ADDRESS);
