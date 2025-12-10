@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Matrix Staking Protocol</title>
+  <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
   <style>
     * {
       margin: 0;
@@ -21,7 +23,6 @@
       position: relative;
     }
 
-    /* Matrix rain effect */
     #matrix-bg {
       position: fixed;
       top: 0;
@@ -333,8 +334,8 @@
     <div class="card">
       <div class="stat-grid">
         <div class="stat">
-          <div class="stat-label">APR</div>
-          <div class="stat-value" id="apr">12.5%</div>
+          <div class="stat-label">APY</div>
+          <div class="stat-value" id="apr">0.0%</div>
         </div>
         <div class="stat">
           <div class="stat-label">TVL</div>
@@ -356,12 +357,12 @@
       </div>
 
       <div class="input-group">
-        <label class="input-label">CANTIDAD</label>
+        <label class="input-label">CANTIDAD MTX</label>
         <div class="input-wrapper">
           <input type="number" id="amount-input" placeholder="0.0" inputmode="decimal">
           <button class="max-btn" id="max-btn">MAX</button>
         </div>
-        <div class="balance-info">Balance disponible: <span id="available-balance">0.00</span></div>
+        <div class="balance-info">Balance: <span id="available-balance">0.00</span> MTX</div>
       </div>
 
       <div class="button-group">
@@ -382,38 +383,53 @@
   </div>
 
   <script>
-    // Enhanced Matrix rain effect
+    // Configuración del contrato
+    const CONTRACT_ADDRESS = '0x4173860EB212C3AD95297F73eF326AeBD40fe1BC';
+    const MTX_TOKEN_ADDRESS = '0xa8cA7dB1a01f5622E8E2d8714b0A3B9D5A3cDc65';
+    const WORLDCHAIN_RPC = 'https://worldchain-mainnet.g.alchemy.com/v2/bVo646pb8L7_W_nahCoqW';
+    const CHAIN_ID = 480;
+
+    // ABI del contrato
+    const CONTRACT_ABI = [
+      "function getUserInfo(address user) external view returns (uint256 staked, uint256 pendingRewards, uint256 lastUpdate, bool isVerified)",
+      "function getPoolStats() external view returns (uint256 _totalStaked, uint256 _reserves, uint256 _currentAPY, uint256 _totalUsers)",
+      "function calculatePendingRewards(address user) public view returns (uint256)",
+      "function withdraw(uint256 amount) external",
+      "function claimRewards() external",
+      "function verifiedUsers(address) external view returns (bool)",
+      "function stakingToken() external view returns (address)"
+    ];
+
+    const TOKEN_ABI = [
+      "function balanceOf(address owner) external view returns (uint256)",
+      "function approve(address spender, uint256 amount) external returns (bool)",
+      "function allowance(address owner, address spender) external view returns (uint256)"
+    ];
+
+    // Matrix rain effect
     const canvas = document.getElementById('matrix-bg');
     const ctx = canvas.getContext('2d');
-
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    // Expanded character set with more variety
     const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*(){}[]<>?/\\|~`+-=_';
     const fontSize = 16;
     const columns = canvas.width / fontSize;
     const drops = Array(Math.floor(columns)).fill(1);
     const speeds = Array(Math.floor(columns)).fill(0).map(() => Math.random() * 0.5 + 0.5);
-    
-    // Random brightness for each column
     const brightness = Array(Math.floor(columns)).fill(0).map(() => Math.random() * 0.5 + 0.5);
 
     function drawMatrix() {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
       ctx.font = fontSize + 'px monospace';
 
       for (let i = 0; i < drops.length; i++) {
-        // Vary the green color brightness
         const greenValue = Math.floor(255 * brightness[i]);
         ctx.fillStyle = `rgb(0, ${greenValue}, 0)`;
-        
         const text = chars[Math.floor(Math.random() * chars.length)];
         ctx.fillText(text, i * fontSize, drops[i] * fontSize);
 
-        // Add glowing effect to leading character
         if (drops[i] > 1) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
           const leadText = chars[Math.floor(Math.random() * chars.length)];
@@ -432,17 +448,17 @@
 
     setInterval(drawMatrix, 33);
     
-    // Resize canvas on window resize
     window.addEventListener('resize', () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
     });
 
-    // Wallet and staking logic
+    // Variables globales
+    let provider;
+    let signer;
+    let contract;
+    let tokenContract;
     let walletAddress = null;
-    let userBalance = 0;
-    let stakedAmount = 0;
-    let rewards = 0;
 
     const walletStatus = document.getElementById('wallet-status');
     const walletText = document.getElementById('wallet-text');
@@ -453,86 +469,101 @@
     const unstakeBtn = document.getElementById('unstake-btn');
     const alert = document.getElementById('alert');
 
-    // Connect wallet
+    // Conectar wallet
     walletStatus.addEventListener('click', async () => {
       try {
-        if (window.ethereum) {
-          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-          walletAddress = accounts[0];
-          walletText.textContent = `${walletAddress.substring(0, 6)}...${walletAddress.substring(38)}`;
-          walletStatus.classList.add('connected');
-          showAlert('Wallet CONECTADA');
-          await loadUserData();
-        } else {
+        if (!window.ethereum) {
           showAlert('INSTALA METAMASK');
+          return;
         }
+
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        walletAddress = accounts[0];
+
+        // Verificar/cambiar a World Chain
+        try {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: '0x1e0' }], // 480 en hex
+          });
+        } catch (switchError) {
+          if (switchError.code === 4902) {
+            await window.ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: '0x1e0',
+                chainName: 'World Chain',
+                nativeCurrency: { name: 'WLD', symbol: 'WLD', decimals: 18 },
+                rpcUrls: [WORLDCHAIN_RPC],
+                blockExplorerUrls: ['https://worldchain-mainnet.explorer.alchemy.com']
+              }]
+            });
+          }
+        }
+
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        signer = provider.getSigner();
+        contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+        tokenContract = new ethers.Contract(MTX_TOKEN_ADDRESS, TOKEN_ABI, signer);
+
+        walletText.textContent = `${walletAddress.substring(0, 6)}...${walletAddress.substring(38)}`;
+        walletStatus.classList.add('connected');
+        showAlert('WALLET CONECTADA ✓');
+        
+        await loadData();
       } catch (error) {
+        console.error(error);
         showAlert('ERROR DE CONEXIÓN');
       }
     });
 
-    // Max button
-    maxBtn.addEventListener('click', () => {
-      amountInput.value = userBalance.toFixed(4);
-    });
-
-    // Stake
-    stakeBtn.addEventListener('click', async () => {
-      if (!walletAddress) return showAlert('CONECTA TU WALLET');
-      const amount = parseFloat(amountInput.value);
-      if (!amount || amount <= 0) return showAlert('CANTIDAD INVÁLIDA');
-      if (amount > userBalance) return showAlert('BALANCE INSUFICIENTE');
-
-      stakeBtn.disabled = true;
-      stakeBtn.innerHTML = '<span class="loader"></span>';
-
+    // Cargar datos
+    async function loadData() {
       try {
-        const response = await fetch('/api/stake', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ address: walletAddress, amount })
-        });
-        const data = await response.json();
+        // Datos del pool
+        const poolStats = await contract.getPoolStats();
+        const currentAPY = poolStats._currentAPY;
+        const totalStaked = poolStats._totalStaked;
+        
+        document.getElementById('apr').textContent = (currentAPY / 100).toFixed(2) + '%';
+        document.getElementById('tvl').textContent = '$' + (ethers.utils.formatEther(totalStaked) * 2.45).toLocaleString();
 
-        if (data.success) {
-          showAlert(`STAKED: ${amount} TOKENS`);
-          amountInput.value = '';
-          await loadUserData();
-        } else {
-          showAlert('ERROR: ' + data.error);
-        }
+        // Datos del usuario
+        const userInfo = await contract.getUserInfo(walletAddress);
+        const balance = await tokenContract.balanceOf(walletAddress);
+        
+        document.getElementById('user-staked').textContent = parseFloat(ethers.utils.formatEther(userInfo.staked)).toFixed(2);
+        document.getElementById('user-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(2);
+        document.getElementById('available-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(2);
+        document.getElementById('rewards').textContent = parseFloat(ethers.utils.formatEther(userInfo.pendingRewards)).toFixed(4);
       } catch (error) {
-        showAlert('TRANSACTION FAILED');
-      } finally {
-        stakeBtn.disabled = false;
-        stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
+        console.error('Error loading data:', error);
       }
+    }
+
+    // Max button
+    maxBtn.addEventListener('click', async () => {
+      if (!walletAddress) return;
+      const balance = await tokenContract.balanceOf(walletAddress);
+      amountInput.value = ethers.utils.formatEther(balance);
     });
 
     // Claim rewards
     claimBtn.addEventListener('click', async () => {
       if (!walletAddress) return showAlert('CONECTA TU WALLET');
-      if (rewards <= 0) return showAlert('NO HAY RECOMPENSAS');
-
+      
       claimBtn.disabled = true;
       claimBtn.innerHTML = '<span class="loader"></span>';
 
       try {
-        const response = await fetch('/api/claim', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ address: walletAddress })
-        });
-        const data = await response.json();
-
-        if (data.success) {
-          showAlert(`CLAIMED: ${data.amount} TOKENS`);
-          await loadUserData();
-        } else {
-          showAlert('ERROR: ' + data.error);
-        }
+        const tx = await contract.claimRewards();
+        showAlert('PROCESANDO TX...');
+        await tx.wait();
+        showAlert('REWARDS CLAIMED ✓');
+        await loadData();
       } catch (error) {
-        showAlert('CLAIM FAILED');
+        console.error(error);
+        showAlert('ERROR: ' + (error.reason || error.message));
       } finally {
         claimBtn.disabled = false;
         claimBtn.innerHTML = '<span class="btn-icon">💎</span><span class="btn-text">Claim</span>';
@@ -542,78 +573,39 @@
     // Unstake
     unstakeBtn.addEventListener('click', async () => {
       if (!walletAddress) return showAlert('CONECTA TU WALLET');
-      const amount = parseFloat(amountInput.value);
+      const amount = amountInput.value;
       if (!amount || amount <= 0) return showAlert('CANTIDAD INVÁLIDA');
-      if (amount > stakedAmount) return showAlert('CANTIDAD EXCEDE STAKE');
 
       unstakeBtn.disabled = true;
       unstakeBtn.innerHTML = '<span class="loader"></span>';
 
       try {
-        const response = await fetch('/api/unstake', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ address: walletAddress, amount })
-        });
-        const data = await response.json();
-
-        if (data.success) {
-          showAlert(`UNSTAKED: ${amount} TOKENS`);
-          amountInput.value = '';
-          await loadUserData();
-        } else {
-          showAlert('ERROR: ' + data.error);
-        }
+        const amountWei = ethers.utils.parseEther(amount);
+        const tx = await contract.withdraw(amountWei);
+        showAlert('PROCESANDO TX...');
+        await tx.wait();
+        showAlert(`UNSTAKED ${amount} MTX ✓`);
+        amountInput.value = '';
+        await loadData();
       } catch (error) {
-        showAlert('TRANSACTION FAILED');
+        console.error(error);
+        showAlert('ERROR: ' + (error.reason || error.message));
       } finally {
         unstakeBtn.disabled = false;
         unstakeBtn.innerHTML = '<span class="btn-icon">⬇</span><span class="btn-text">Unstake</span>';
       }
     });
 
-    async function loadUserData() {
-      try {
-        const response = await fetch(`/api/user-data?address=${walletAddress}`);
-        const data = await response.json();
-
-        userBalance = parseFloat(data.balance);
-        stakedAmount = parseFloat(data.staked);
-        rewards = parseFloat(data.rewards);
-
-        document.getElementById('user-balance').textContent = userBalance.toFixed(2);
-        document.getElementById('user-staked').textContent = stakedAmount.toFixed(2);
-        document.getElementById('rewards').textContent = rewards.toFixed(4);
-        document.getElementById('available-balance').textContent = userBalance.toFixed(2);
-      } catch (error) {
-        console.error('Error loading user data:', error);
-      }
-    }
-
-    async function loadPoolData() {
-      try {
-        const response = await fetch('/api/pool-data');
-        const data = await response.json();
-
-        document.getElementById('apr').textContent = data.apr + '%';
-        document.getElementById('tvl').textContent = '$' + data.tvl.toLocaleString();
-      } catch (error) {
-        console.error('Error loading pool data:', error);
-      }
-    }
-
     function showAlert(message) {
       alert.textContent = '>>> ' + message + ' <<<';
       alert.classList.add('show');
-      setTimeout(() => alert.classList.remove('show'), 3000);
+      setTimeout(() => alert.classList.remove('show'), 4000);
     }
 
-    // Auto-refresh rewards
+    // Auto-refresh cada 15 segundos
     setInterval(() => {
-      if (walletAddress) loadUserData();
-    }, 10000);
-
-    loadPoolData();
+      if (walletAddress) loadData();
+    }, 15000);
   </script>
 </body>
 </html>
