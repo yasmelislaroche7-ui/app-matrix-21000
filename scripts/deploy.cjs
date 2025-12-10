@@ -7,11 +7,15 @@ async function main() {
   // Dirección del token MTX (Decimales: 18)
   const TOKEN_ADDRESS = "0xa8cA7dB1a01f5622E8E2d8714b0A3B9D5A3cDc65";
   
-  // World ID Router para World Chain Sepolia (Testnet)
+  // World ID Router para World Chain Mainnet
   const WORLD_ID_ADDRESS = "0x42FF98C4E85212a5D31358ACbFe76a621b50fC02";
   
-  // Dirección del owner desde variables de entorno
-  const OWNER_ADDRESS = process.env.OWNER_ADDRESS || "0xf64631733443d6d3c637fef03de7e24088daf12c";
+  // Dirección del owner desde variables de entorno (Secrets)
+  const OWNER_ADDRESS = process.env.OWNER_ADDRESS;
+  
+  if (!OWNER_ADDRESS) {
+    throw new Error("OWNER_ADDRESS no está configurado en Secrets");
+  }
   
   const MatrixStaking = await hre.ethers.getContractFactory("MatrixStaking");
   const staking = await MatrixStaking.deploy(TOKEN_ADDRESS, WORLD_ID_ADDRESS, OWNER_ADDRESS);

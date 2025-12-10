@@ -2,6 +2,15 @@
 require("@nomiclabs/hardhat-ethers");
 require('dotenv').config();
 
+// Validar que las variables de entorno estén configuradas
+if (!process.env.WORLDCHAIN_RPC_URL) {
+  console.error("⚠️  WORLDCHAIN_RPC_URL no está configurado en Secrets");
+}
+
+if (!process.env.WORLDCHAIN_PRIVATE_KEY) {
+  console.error("⚠️  WORLDCHAIN_PRIVATE_KEY no está configurado en Secrets");
+}
+
 module.exports = {
   solidity: {
     version: "0.8.20",
@@ -17,9 +26,9 @@ module.exports = {
       chainId: 1337
     },
     worldchain: {
-      url: process.env.WORLDCHAIN_RPC_URL || "https://worldchain-sepolia.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn",
+      url: process.env.WORLDCHAIN_RPC_URL,
       accounts: process.env.WORLDCHAIN_PRIVATE_KEY ? [process.env.WORLDCHAIN_PRIVATE_KEY] : [],
-      chainId: 4801
+      chainId: 480 // World Chain Mainnet
     }
   }
 };
