@@ -2,13 +2,13 @@
 const hre = require("hardhat");
 
 async function main() {
-  console.log("🚀 Desplegando MatrixStaking en World Chain Sepolia (Chain ID: 4801)...");
+  console.log("🚀 Desplegando MatrixStaking en World Chain Mainnet (Chain ID: 480)...");
   console.log("📡 Red:", hre.network.name);
   console.log("🔗 Chain ID:", hre.network.config.chainId);
   
   // Verificar que estamos en la red correcta
-  if (hre.network.config.chainId !== 4801) {
-    throw new Error(`❌ Chain ID incorrecto. Esperado: 4801, Actual: ${hre.network.config.chainId}`);
+  if (hre.network.config.chainId !== 480) {
+    throw new Error(`❌ Chain ID incorrecto. Esperado: 480, Actual: ${hre.network.config.chainId}`);
   }
 
   // Dirección del token MTX (Decimals: 18)
@@ -49,7 +49,7 @@ async function main() {
   console.log("⏳ Esperando confirmación...");
   await staking.deployed();
 
-  console.log("\n✅ ¡MatrixStaking desplegado exitosamente!");
+  console.log("\n✅ ¡MatrixStaking desplegado exitosamente en MAINNET!");
   console.log("📍 Dirección del contrato:", staking.address);
   console.log("🪙 Token MTX:", TOKEN_ADDRESS);
   console.log("🌍 World ID Router:", WORLD_ID_ADDRESS);
