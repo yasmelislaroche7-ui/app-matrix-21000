@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Matrix Staking Protocol</title>
   <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@worldcoin/idkit@1.1.4/dist/idkit.standalone.min.js"></script>
   <style>
     * {
       margin: 0;
@@ -266,6 +267,25 @@
       box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
     }
 
+    .verification-status {
+      text-align: center;
+      padding: 10px;
+      background: rgba(0, 20, 0, 0.8);
+      border: 2px solid #ff9900;
+      margin-bottom: 12px;
+      font-size: 11px;
+      display: none;
+    }
+
+    .verification-status.show {
+      display: block;
+    }
+
+    .verification-status.verified {
+      border-color: #00ff00;
+      background: rgba(0, 50, 0, 0.8);
+    }
+
     .loader {
       display: inline-block;
       width: 16px;
@@ -329,6 +349,10 @@
       <span id="wallet-text">CONECTAR WALLET</span>
     </div>
 
+    <div class="verification-status" id="verification-status">
+      <span id="verification-text">⚠️ NECESITAS VERIFICAR CON WORLD ID</span>
+    </div>
+
     <div class="alert" id="alert"></div>
 
     <div class="card">
@@ -383,13 +407,13 @@
   </div>
 
   <script>
-    // Configuración del contrato
     const CONTRACT_ADDRESS = '0x4173860EB212C3AD95297F73eF326AeBD40fe1BC';
     const MTX_TOKEN_ADDRESS = '0xa8cA7dB1a01f5622E8E2d8714b0A3B9D5A3cDc65';
     const WORLDCHAIN_RPC = 'https://worldchain-mainnet.g.alchemy.com/v2/bVo646pb8L7_W_nahCoqW';
     const CHAIN_ID = 480;
+    const WORLD_ID_APP_ID = 'app_f84357b08826b22ace9ea93d03aef932';
+    const WORLD_ID_ACTION = 'matrix-staking-verification';
 
-    // ABI del contrato
     const CONTRACT_ABI = [
       "function getUserInfo(address user) external view returns (uint256 staked, uint256 pendingRewards, uint256 lastUpdate, bool isVerified)",
       "function getPoolStats() external view returns (uint256 _totalStaked, uint256 _reserves, uint256 _currentAPY, uint256 _totalUsers)",
@@ -397,7 +421,8 @@
       "function withdraw(uint256 amount) external",
       "function claimRewards() external",
       "function verifiedUsers(address) external view returns (bool)",
-      "function stakingToken() external view returns (address)"
+      "function stakingToken() external view returns (address)",
+      "function verifyAndStake(uint256 amount, uint256 root, uint256 nullifierHash, uint256[8] proof) external"
     ];
 
     const TOKEN_ABI = [
@@ -453,15 +478,17 @@
       canvas.height = window.innerHeight;
     });
 
-    // Variables globales
     let provider;
     let signer;
     let contract;
     let tokenContract;
     let walletAddress = null;
+    let isVerified = false;
 
     const walletStatus = document.getElementById('wallet-status');
     const walletText = document.getElementById('wallet-text');
+    const verificationStatus = document.getElementById('verification-status');
+    const verificationText = document.getElementById('verification-text');
     const amountInput = document.getElementById('amount-input');
     const maxBtn = document.getElementById('max-btn');
     const stakeBtn = document.getElementById('stake-btn');
@@ -469,7 +496,6 @@
     const unstakeBtn = document.getElementById('unstake-btn');
     const alert = document.getElementById('alert');
 
-    // Conectar wallet
     walletStatus.addEventListener('click', async () => {
       try {
         if (!window.ethereum) {
@@ -480,11 +506,10 @@
         const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
         walletAddress = accounts[0];
 
-        // Verificar/cambiar a World Chain
         try {
           await window.ethereum.request({
             method: 'wallet_switchEthereumChain',
-            params: [{ chainId: '0x1e0' }], // 480 en hex
+            params: [{ chainId: '0x1e0' }],
           });
         } catch (switchError) {
           if (switchError.code === 4902) {
@@ -510,6 +535,7 @@
         walletStatus.classList.add('connected');
         showAlert('WALLET CONECTADA ✓');
         
+        await checkVerification();
         await loadData();
       } catch (error) {
         console.error(error);
@@ -517,10 +543,28 @@
       }
     });
 
-    // Cargar datos
+    async function checkVerification() {
+      try {
+        isVerified = await contract.verifiedUsers(walletAddress);
+        
+        if (isVerified) {
+          verificationText.textContent = '✅ VERIFICADO CON WORLD ID';
+          verificationStatus.classList.add('verified');
+          verificationStatus.classList.add('show');
+          stakeBtn.disabled = false;
+        } else {
+          verificationText.textContent = '⚠️ NECESITAS VERIFICAR CON WORLD ID';
+          verificationStatus.classList.remove('verified');
+          verificationStatus.classList.add('show');
+          stakeBtn.disabled = true;
+        }
+      } catch (error) {
+        console.error('Error checking verification:', error);
+      }
+    }
+
     async function loadData() {
       try {
-        // Datos del pool
         const poolStats = await contract.getPoolStats();
         const currentAPY = poolStats._currentAPY;
         const totalStaked = poolStats._totalStaked;
@@ -528,7 +572,6 @@
         document.getElementById('apr').textContent = (currentAPY / 100).toFixed(2) + '%';
         document.getElementById('tvl').textContent = '$' + (ethers.utils.formatEther(totalStaked) * 2.45).toLocaleString();
 
-        // Datos del usuario
         const userInfo = await contract.getUserInfo(walletAddress);
         const balance = await tokenContract.balanceOf(walletAddress);
         
@@ -541,16 +584,108 @@
       }
     }
 
-    // Max button
     maxBtn.addEventListener('click', async () => {
       if (!walletAddress) return;
       const balance = await tokenContract.balanceOf(walletAddress);
       amountInput.value = ethers.utils.formatEther(balance);
     });
 
-    // Claim rewards
+    stakeBtn.addEventListener('click', async () => {
+      if (!walletAddress) return showAlert('CONECTA TU WALLET');
+      
+      const amount = amountInput.value;
+      if (!amount || amount <= 0) return showAlert('CANTIDAD INVÁLIDA');
+
+      if (!isVerified) {
+        await initiateWorldIDVerification(amount);
+      } else {
+        showAlert('YA ESTÁS VERIFICADO - USA FUNCIÓN NORMAL');
+      }
+    });
+
+    async function initiateWorldIDVerification(amount) {
+      try {
+        stakeBtn.disabled = true;
+        stakeBtn.innerHTML = '<span class="loader"></span>';
+        
+        showAlert('ABRIENDO WORLD ID...');
+
+        const onSuccess = async (result) => {
+          try {
+            showAlert('VERIFICACIÓN EXITOSA - PROCESANDO STAKE...');
+            
+            const amountWei = ethers.utils.parseEther(amount);
+            
+            const allowance = await tokenContract.allowance(walletAddress, CONTRACT_ADDRESS);
+            if (allowance.lt(amountWei)) {
+              showAlert('APROBANDO TOKENS...');
+              const approveTx = await tokenContract.approve(CONTRACT_ADDRESS, amountWei);
+              await approveTx.wait();
+            }
+
+            const proof = result.proof;
+            const merkle_root = result.merkle_root;
+            const nullifier_hash = result.nullifier_hash;
+            
+            const unpackedProof = ethers.utils.defaultAbiCoder.decode(
+              ['uint256[8]'],
+              proof
+            )[0];
+
+            showAlert('ENVIANDO TRANSACCIÓN...');
+            const tx = await contract.verifyAndStake(
+              amountWei,
+              merkle_root,
+              nullifier_hash,
+              unpackedProof
+            );
+
+            showAlert('ESPERANDO CONFIRMACIÓN...');
+            await tx.wait();
+            
+            showAlert(`STAKE EXITOSO: ${amount} MTX ✓`);
+            isVerified = true;
+            amountInput.value = '';
+            await checkVerification();
+            await loadData();
+          } catch (error) {
+            console.error('Error in stake:', error);
+            showAlert('ERROR: ' + (error.reason || error.message));
+          } finally {
+            stakeBtn.disabled = false;
+            stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
+          }
+        };
+
+        const onError = (error) => {
+          console.error('World ID error:', error);
+          showAlert('ERROR EN VERIFICACIÓN');
+          stakeBtn.disabled = false;
+          stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
+        };
+
+        window.IDKit.init({
+          app_id: WORLD_ID_APP_ID,
+          action: WORLD_ID_ACTION,
+          signal: walletAddress,
+          onSuccess: onSuccess,
+          onError: onError,
+          verification_level: 'orb'
+        });
+
+        window.IDKit.open();
+
+      } catch (error) {
+        console.error('Error initiating World ID:', error);
+        showAlert('ERROR AL ABRIR WORLD ID');
+        stakeBtn.disabled = false;
+        stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
+      }
+    }
+
     claimBtn.addEventListener('click', async () => {
       if (!walletAddress) return showAlert('CONECTA TU WALLET');
+      if (!isVerified) return showAlert('DEBES VERIFICAR CON WORLD ID');
       
       claimBtn.disabled = true;
       claimBtn.innerHTML = '<span class="loader"></span>';
@@ -570,9 +705,10 @@
       }
     });
 
-    // Unstake
     unstakeBtn.addEventListener('click', async () => {
       if (!walletAddress) return showAlert('CONECTA TU WALLET');
+      if (!isVerified) return showAlert('DEBES VERIFICAR CON WORLD ID');
+      
       const amount = amountInput.value;
       if (!amount || amount <= 0) return showAlert('CANTIDAD INVÁLIDA');
 
@@ -602,7 +738,6 @@
       setTimeout(() => alert.classList.remove('show'), 4000);
     }
 
-    // Auto-refresh cada 15 segundos
     setInterval(() => {
       if (walletAddress) loadData();
     }, 15000);
