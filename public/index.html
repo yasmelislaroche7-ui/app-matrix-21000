@@ -568,18 +568,23 @@
         const currentAPY = poolStats._currentAPY;
         const totalStaked = poolStats._totalStaked;
 
-        document.getElementById('apr').textContent = (currentAPY / 100).toFixed(2) + '%';
-        document.getElementById('tvl').textContent = '$' + (ethers.utils.formatEther(totalStaked) * 2.45).toLocaleString();
+        // Mostrar APY (dividir por 100 porque está en basis points)
+        document.getElementById('apr').textContent = (currentAPY / 100).toFixed(1) + '%';
+        
+        // Calcular TVL (asumiendo precio de MTX en $2.45)
+        const tvlValue = parseFloat(ethers.utils.formatEther(totalStaked)) * 2.45;
+        document.getElementById('tvl').textContent = '$' + tvlValue.toLocaleString(undefined, { maximumFractionDigits: 0 });
 
         const userInfo = await contract.getUserInfo(walletAddress);
         const balance = await tokenContract.balanceOf(walletAddress);
 
-        document.getElementById('user-staked').textContent = parseFloat(ethers.utils.formatEther(userInfo.staked)).toFixed(2);
-        document.getElementById('user-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(2);
-        document.getElementById('available-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(2);
-        document.getElementById('rewards').textContent = parseFloat(ethers.utils.formatEther(userInfo.pendingRewards)).toFixed(4);
+        document.getElementById('user-staked').textContent = parseFloat(ethers.utils.formatEther(userInfo.staked)).toFixed(4);
+        document.getElementById('user-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(4);
+        document.getElementById('available-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(4);
+        document.getElementById('rewards').textContent = parseFloat(ethers.utils.formatEther(userInfo.pendingRewards)).toFixed(6);
       } catch (error) {
         console.error('Error loading data:', error);
+        showAlert('ERROR CARGANDO DATOS');
       }
     }
 
@@ -605,7 +610,18 @@
     async function initiateWorldIDVerification(stakeAmount) {
       try {
         stakeBtn.disabled = true;
-        stakeBtn.innerHTML = '<span class="loading"></span> VERIFICANDO...';
+        stakeBtn.innerHTML = '<span class="loader"></span> VERIFICANDO...';
+
+        // Verificar aprobación de tokens primero
+        const amountWei = ethers.utils.parseEther(stakeAmount);
+        const allowance = await tokenContract.allowance(walletAddress, CONTRACT_ADDRESS);
+        
+        if (allowance.lt(amountWei)) {
+          showAlert('APROBANDO TOKENS...');
+          const approveTx = await tokenContract.approve(CONTRACT_ADDRESS, ethers.constants.MaxUint256);
+          await approveTx.wait();
+          showAlert('TOKENS APROBADOS ✓');
+        }
 
         const onSuccess = async (result) => {
           console.log('World ID verification successful:', result);
@@ -613,54 +629,53 @@
           try {
             showAlert('VERIFICACIÓN EXITOSA - PROCESANDO STAKE...');
 
-            const amountWei = ethers.utils.parseEther(stakeAmount);
-
-            // Convertir la prueba al formato correcto
-            const proofArray = [
-              result.proof.a[0], result.proof.a[1],
-              result.proof.b[0][0], result.proof.b[0][1],
-              result.proof.b[1][0], result.proof.b[1][1],
-              result.proof.c[0], result.proof.c[1]
-            ];
+            // Decodificar la prueba correctamente
+            const unpackedProof = ethers.utils.defaultAbiCoder.decode(
+              ['uint256[8]'],
+              result.proof
+            )[0];
 
             const tx = await contract.verifyAndStake(
               amountWei,
               result.merkle_root,
               result.nullifier_hash,
-              proofArray,
-              { gasLimit: 800000 }
+              unpackedProof,
+              { gasLimit: 1000000 }
             );
 
             showAlert('TRANSACCIÓN ENVIADA - ESPERANDO...');
-            await tx.wait();
+            const receipt = await tx.wait();
 
             showAlert('✓ STAKE EXITOSO CON WORLD ID');
             isVerified = true;
-            await updateUserData();
+            amountInput.value = '';
+            await checkVerification();
+            await loadData();
 
           } catch (error) {
             console.error('Error in stake transaction:', error);
-            showAlert('ERROR: ' + (error.reason || error.message));
+            const errorMsg = error.reason || error.data?.message || error.message;
+            showAlert('ERROR: ' + errorMsg);
           } finally {
             stakeBtn.disabled = false;
             stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
           }
         };
 
-        const onError = (error) => {
-          console.error('World ID error:', error);
-          showAlert('ERROR EN VERIFICACIÓN');
-          stakeBtn.disabled = false;
-          stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
-        };
+        // Inicializar y abrir World ID con IDKit
+        if (typeof window.IDKit === 'undefined') {
+          throw new Error('IDKit no está cargado');
+        }
 
-        // Usar el nuevo SDK de World ID
-        window.IDKit.update({
+        window.IDKit.init({
           app_id: WORLD_ID_APP_ID,
           action: WORLD_ID_ACTION,
           signal: walletAddress,
           onSuccess: onSuccess,
-          onError: onError,
+          handleVerify: async (proof) => {
+            console.log('Proof received:', proof);
+            return await onSuccess(proof);
+          },
           verification_level: 'orb'
         });
 
@@ -668,7 +683,7 @@
 
       } catch (error) {
         console.error('Error initiating World ID:', error);
-        showAlert('ERROR AL ABRIR WORLD ID');
+        showAlert('ERROR AL ABRIR WORLD ID: ' + error.message);
         stakeBtn.disabled = false;
         stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
       }
