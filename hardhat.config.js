@@ -1,5 +1,6 @@
 
 require("@nomiclabs/hardhat-ethers");
+require('dotenv').config();
 
 module.exports = {
   solidity: {
@@ -14,6 +15,11 @@ module.exports = {
   networks: {
     hardhat: {
       chainId: 1337
+    },
+    worldchain: {
+      url: process.env.WORLDCHAIN_RPC_URL || "https://worldchain-sepolia.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn",
+      accounts: process.env.WORLDCHAIN_PRIVATE_KEY ? [process.env.WORLDCHAIN_PRIVATE_KEY] : [],
+      chainId: 4801
     }
   }
 };
