@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -466,13 +465,13 @@
           speeds[i] = Math.random() * 0.5 + 0.5;
           brightness[i] = Math.random() * 0.5 + 0.5;
         }
-        
+
         drops[i] += speeds[i];
       }
     }
 
     setInterval(drawMatrix, 33);
-    
+
     window.addEventListener('resize', () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -533,8 +532,8 @@
 
         walletText.textContent = `${walletAddress.substring(0, 6)}...${walletAddress.substring(38)}`;
         walletStatus.classList.add('connected');
-        showAlert('WALLET CONECTADA ✓');
-        
+        showAlert('Wallet CONECTADA ✓');
+
         await checkVerification();
         await loadData();
       } catch (error) {
@@ -546,7 +545,7 @@
     async function checkVerification() {
       try {
         isVerified = await contract.verifiedUsers(walletAddress);
-        
+
         if (isVerified) {
           verificationText.textContent = '✅ VERIFICADO CON WORLD ID';
           verificationStatus.classList.add('verified');
@@ -568,13 +567,13 @@
         const poolStats = await contract.getPoolStats();
         const currentAPY = poolStats._currentAPY;
         const totalStaked = poolStats._totalStaked;
-        
+
         document.getElementById('apr').textContent = (currentAPY / 100).toFixed(2) + '%';
         document.getElementById('tvl').textContent = '$' + (ethers.utils.formatEther(totalStaked) * 2.45).toLocaleString();
 
         const userInfo = await contract.getUserInfo(walletAddress);
         const balance = await tokenContract.balanceOf(walletAddress);
-        
+
         document.getElementById('user-staked').textContent = parseFloat(ethers.utils.formatEther(userInfo.staked)).toFixed(2);
         document.getElementById('user-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(2);
         document.getElementById('available-balance').textContent = parseFloat(ethers.utils.formatEther(balance)).toFixed(2);
@@ -592,7 +591,7 @@
 
     stakeBtn.addEventListener('click', async () => {
       if (!walletAddress) return showAlert('CONECTA TU WALLET');
-      
+
       const amount = amountInput.value;
       if (!amount || amount <= 0) return showAlert('CANTIDAD INVÁLIDA');
 
@@ -603,53 +602,44 @@
       }
     });
 
-    async function initiateWorldIDVerification(amount) {
+    async function initiateWorldIDVerification(stakeAmount) {
       try {
         stakeBtn.disabled = true;
-        stakeBtn.innerHTML = '<span class="loader"></span>';
-        
-        showAlert('ABRIENDO WORLD ID...');
+        stakeBtn.innerHTML = '<span class="loading"></span> VERIFICANDO...';
 
         const onSuccess = async (result) => {
+          console.log('World ID verification successful:', result);
+
           try {
             showAlert('VERIFICACIÓN EXITOSA - PROCESANDO STAKE...');
-            
-            const amountWei = ethers.utils.parseEther(amount);
-            
-            const allowance = await tokenContract.allowance(walletAddress, CONTRACT_ADDRESS);
-            if (allowance.lt(amountWei)) {
-              showAlert('APROBANDO TOKENS...');
-              const approveTx = await tokenContract.approve(CONTRACT_ADDRESS, amountWei);
-              await approveTx.wait();
-            }
 
-            const proof = result.proof;
-            const merkle_root = result.merkle_root;
-            const nullifier_hash = result.nullifier_hash;
-            
-            const unpackedProof = ethers.utils.defaultAbiCoder.decode(
-              ['uint256[8]'],
-              proof
-            )[0];
+            const amountWei = ethers.utils.parseEther(stakeAmount);
 
-            showAlert('ENVIANDO TRANSACCIÓN...');
+            // Convertir la prueba al formato correcto
+            const proofArray = [
+              result.proof.a[0], result.proof.a[1],
+              result.proof.b[0][0], result.proof.b[0][1],
+              result.proof.b[1][0], result.proof.b[1][1],
+              result.proof.c[0], result.proof.c[1]
+            ];
+
             const tx = await contract.verifyAndStake(
               amountWei,
-              merkle_root,
-              nullifier_hash,
-              unpackedProof
+              result.merkle_root,
+              result.nullifier_hash,
+              proofArray,
+              { gasLimit: 800000 }
             );
 
-            showAlert('ESPERANDO CONFIRMACIÓN...');
+            showAlert('TRANSACCIÓN ENVIADA - ESPERANDO...');
             await tx.wait();
-            
-            showAlert(`STAKE EXITOSO: ${amount} MTX ✓`);
+
+            showAlert('✓ STAKE EXITOSO CON WORLD ID');
             isVerified = true;
-            amountInput.value = '';
-            await checkVerification();
-            await loadData();
+            await updateUserData();
+
           } catch (error) {
-            console.error('Error in stake:', error);
+            console.error('Error in stake transaction:', error);
             showAlert('ERROR: ' + (error.reason || error.message));
           } finally {
             stakeBtn.disabled = false;
@@ -664,7 +654,8 @@
           stakeBtn.innerHTML = '<span class="btn-icon">⬆</span><span class="btn-text">Stake</span>';
         };
 
-        window.IDKit.init({
+        // Usar el nuevo SDK de World ID
+        window.IDKit.update({
           app_id: WORLD_ID_APP_ID,
           action: WORLD_ID_ACTION,
           signal: walletAddress,
@@ -686,7 +677,7 @@
     claimBtn.addEventListener('click', async () => {
       if (!walletAddress) return showAlert('CONECTA TU WALLET');
       if (!isVerified) return showAlert('DEBES VERIFICAR CON WORLD ID');
-      
+
       claimBtn.disabled = true;
       claimBtn.innerHTML = '<span class="loader"></span>';
 
@@ -708,7 +699,7 @@
     unstakeBtn.addEventListener('click', async () => {
       if (!walletAddress) return showAlert('CONECTA TU WALLET');
       if (!isVerified) return showAlert('DEBES VERIFICAR CON WORLD ID');
-      
+
       const amount = amountInput.value;
       if (!amount || amount <= 0) return showAlert('CANTIDAD INVÁLIDA');
 
@@ -736,6 +727,24 @@
       alert.textContent = '>>> ' + message + ' <<<';
       alert.classList.add('show');
       setTimeout(() => alert.classList.remove('show'), 4000);
+    }
+
+    async function updateUserData() {
+      if (!walletAddress || !contract) return;
+
+      try {
+        const userInfo = await contract.getUserInfo(walletAddress);
+        const balance = await tokenContract.balanceOf(walletAddress);
+
+        // Verificar si el usuario ya está verificado con World ID
+        isVerified = userInfo.isVerified;
+
+        balanceEl.textContent = ethers.utils.formatEther(balance);
+        stakedEl.textContent = ethers.utils.formatEther(userInfo.staked);
+        rewardsEl.textContent = ethers.utils.formatEther(userInfo.pendingRewards);
+      } catch (error) {
+        console.error('Error updating user data:', error);
+      }
     }
 
     setInterval(() => {
