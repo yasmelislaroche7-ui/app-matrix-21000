@@ -67,7 +67,7 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
     event EmergencyWithdraw(address indexed user, uint256 staked, uint256 rewards);
     event UserVerified(address indexed user, uint256 nullifierHash);
     
-    constructor(address _stakingToken, address _worldId) {
+    constructor(address _stakingToken, address _worldId, address initialOwner) Ownable(initialOwner) {
         stakingToken = IERC20(_stakingToken);
         worldId = IWorldID(_worldId);
         lastAPYUpdate = block.timestamp;

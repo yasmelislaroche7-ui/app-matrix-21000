@@ -10,8 +10,11 @@ async function main() {
   // World ID Router para World Chain Sepolia (Testnet)
   const WORLD_ID_ADDRESS = "0x42FF98C4E85212a5D31358ACbFe76a621b50fC02";
   
+  // Dirección del owner desde variables de entorno
+  const OWNER_ADDRESS = process.env.OWNER_ADDRESS || "0xf64631733443d6d3c637fef03de7e24088daf12c";
+  
   const MatrixStaking = await hre.ethers.getContractFactory("MatrixStaking");
-  const staking = await MatrixStaking.deploy(TOKEN_ADDRESS, WORLD_ID_ADDRESS);
+  const staking = await MatrixStaking.deploy(TOKEN_ADDRESS, WORLD_ID_ADDRESS, OWNER_ADDRESS);
 
   await staking.deployed();
 
