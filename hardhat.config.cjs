@@ -28,7 +28,7 @@ module.exports = {
     worldchain: {
       url: process.env.WORLDCHAIN_RPC_URL,
       accounts: process.env.WORLDCHAIN_PRIVATE_KEY ? [process.env.WORLDCHAIN_PRIVATE_KEY] : [],
-      chainId: 480 // World Chain Mainnet
+      chainId: 4801 // World Chain Mainnet
     }
   }
 };
