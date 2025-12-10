@@ -26,9 +26,9 @@ module.exports = {
       chainId: 1337
     },
     worldchain: {
-      url: process.env.WORLDCHAIN_RPC_URL || "https://worldchain-mainnet.g.alchemy.com/v2/bVo646pb8L7_W_nahCoqW",
+      url: "https://worldchain-sepolia.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn",
       accounts: process.env.WORLDCHAIN_PRIVATE_KEY ? [process.env.WORLDCHAIN_PRIVATE_KEY] : [],
-      chainId: 4801,
+      chainId: 4801, // World Chain Sepolia
       timeout: 60000,
       gas: "auto",
       gasPrice: "auto"
