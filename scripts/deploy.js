@@ -1,5 +1,5 @@
 
-const hre = require("hardhat");
+import hre from "hardhat";
 
 async function main() {
   console.log("Desplegando MatrixStaking con World ID...");

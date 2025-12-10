@@ -1,8 +1,8 @@
 
-require("@nomiclabs/hardhat-ethers");
-require('dotenv').config();
+import { config } from "dotenv";
+config();
 
-module.exports = {
+export default {
   solidity: {
     version: "0.8.20",
     settings: {
