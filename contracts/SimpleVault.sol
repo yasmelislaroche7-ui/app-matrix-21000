@@ -2,9 +2,67 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+interface IERC20 {
+    function transferFrom(address sender, address recipient, uint256 amount) external returns (bool);
+    function transfer(address recipient, uint256 amount) external returns (bool);
+    function balanceOf(address account) external view returns (uint256);
+    function approve(address spender, uint256 amount) external returns (bool);
+}
+
+interface IUniswapV3Router {
+    struct ExactInputSingleParams {
+        address tokenIn;
+        address tokenOut;
+        uint24 fee;
+        address recipient;
+        uint256 deadline;
+        uint256 amountIn;
+        uint256 amountOutMinimum;
+        uint160 sqrtPriceLimitX96;
+    }
+    
+    function exactInputSingle(ExactInputSingleParams calldata params) external payable returns (uint256 amountOut);
+}
+
+interface INonfungiblePositionManager {
+    struct MintParams {
+        address token0;
+        address token1;
+        uint24 fee;
+        int24 tickLower;
+        int24 tickUpper;
+        uint256 amount0Desired;
+        uint256 amount1Desired;
+        uint256 amount0Min;
+        uint256 amount1Min;
+        address recipient;
+        uint256 deadline;
+    }
+    
+    struct CollectParams {
+        uint256 tokenId;
+        address recipient;
+        uint128 amount0Max;
+        uint128 amount1Max;
+    }
+    
+    struct DecreaseLiquidityParams {
+        uint256 tokenId;
+        uint128 liquidity;
+        uint256 amount0Min;
+        uint256 amount1Min;
+        uint256 deadline;
+    }
+    
+    function mint(MintParams calldata params) external payable returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1);
+    function collect(CollectParams calldata params) external payable returns (uint256 amount0, uint256 amount1);
+    function decreaseLiquidity(DecreaseLiquidityParams calldata params) external payable returns (uint256 amount0, uint256 amount1);
+    function positions(uint256 tokenId) external view returns (uint96, address, address, address, uint24, int24, int24, uint128, uint256, uint256, uint128, uint128);
+}
+
 /**
  * @title WLDSushiPoolVault
- * @dev Contrato para gestionar la pool WLD/SUSHI con comisiones integradas
+ * @dev Contrato autónomo 24/7 para gestionar la pool WLD/SUSHI con procesamiento automático
  */
 contract WLDSushiPoolVault {
     // Direcciones de los tokens en Worldchain Mainnet
@@ -18,10 +76,10 @@ contract WLDSushiPoolVault {
     // Owner del contrato
     address public owner;
     
-    // Comisiones
-    uint256 public constant SWAP_FEE = 50; // 0.5% en basis points
-    uint256 public constant DEPOSIT_FEE = 100; // 1% en basis points
-    uint256 public constant CLAIM_FEE = 300; // 3% en basis points
+    // Comisiones (en basis points)
+    uint256 public constant SWAP_FEE = 50; // 0.5%
+    uint256 public constant DEPOSIT_FEE = 100; // 1%
+    uint256 public constant CLAIM_FEE = 300; // 3%
     
     // Tracking de posiciones por usuario
     struct Position {
@@ -34,8 +92,8 @@ contract WLDSushiPoolVault {
     }
     
     mapping(address => Position[]) public userPositions;
-    mapping(address => uint256) public userBalances; // Balance en WLD
-    mapping(address => uint256) public unclaimedRewards; // Recompensas SUSHI sin reclamar
+    mapping(address => uint256) public userBalances;
+    mapping(address => uint256) public unclaimedRewards;
     
     // Fees acumulados
     uint256 public accumulatedFeesWLD;
@@ -58,146 +116,236 @@ contract WLDSushiPoolVault {
     }
     
     /**
-     * @dev Registrar swap con comisión del 0.5%
+     * @dev Swap automático 24/7 con comisión del 0.5%
      */
-    function recordSwap(
-        address user,
+    function executeSwap(
         address tokenIn,
         address tokenOut,
         uint256 amountIn,
-        uint256 amountOut
-    ) external returns (uint256 fee) {
+        uint256 amountOutMinimum
+    ) external returns (uint256 amountOut) {
         require(tokenIn == WLD_TOKEN || tokenIn == SUSHI_TOKEN, "Token invalido");
         require(tokenOut == WLD_TOKEN || tokenOut == SUSHI_TOKEN, "Token invalido");
+        require(tokenIn != tokenOut, "Tokens deben ser diferentes");
         require(amountIn > 0, "Cantidad invalida");
         
-        // Calcular fee 0.5%
-        fee = (amountIn * SWAP_FEE) / 10000;
+        // Transferir tokens del usuario al contrato
+        IERC20(tokenIn).transferFrom(msg.sender, address(this), amountIn);
         
+        // Calcular fee 0.5% y cantidad neta
+        uint256 fee = (amountIn * SWAP_FEE) / 10000;
+        uint256 amountToSwap = amountIn - fee;
+        
+        // Acumular fee
         if (tokenIn == WLD_TOKEN) {
             accumulatedFeesWLD += fee;
         } else {
             accumulatedFeesSUSHI += fee;
         }
         
-        emit SwapExecuted(user, tokenIn, tokenOut, amountIn, amountOut, fee);
+        // Aprobar router
+        IERC20(tokenIn).approve(UNISWAP_V3_ROUTER, amountToSwap);
+        
+        // Ejecutar swap automáticamente
+        IUniswapV3Router.ExactInputSingleParams memory params = IUniswapV3Router.ExactInputSingleParams({
+            tokenIn: tokenIn,
+            tokenOut: tokenOut,
+            fee: 3000,
+            recipient: msg.sender,
+            deadline: block.timestamp + 300,
+            amountIn: amountToSwap,
+            amountOutMinimum: amountOutMinimum,
+            sqrtPriceLimitX96: 0
+        });
+        
+        amountOut = IUniswapV3Router(UNISWAP_V3_ROUTER).exactInputSingle(params);
+        
+        emit SwapExecuted(msg.sender, tokenIn, tokenOut, amountIn, amountOut, fee);
     }
     
     /**
-     * @dev Registrar depósito de liquidez con comisión del 1%
+     * @dev Agregar liquidez automáticamente 24/7 con comisión del 1%
      */
-    function recordLiquidityDeposit(
-        address user,
-        uint256 positionId,
+    function addLiquidity(
         uint256 amountWLD,
-        uint256 amountSUSHI
-    ) external returns (uint256 fee) {
-        require(amountWLD > 0, "Cantidad WLD invalida");
+        uint256 amountSUSHI,
+        int24 tickLower,
+        int24 tickUpper
+    ) external returns (uint256 tokenId, uint128 liquidity) {
+        require(amountWLD > 0 && amountSUSHI > 0, "Cantidades invalidas");
+        
+        // Transferir tokens del usuario al contrato
+        IERC20(WLD_TOKEN).transferFrom(msg.sender, address(this), amountWLD);
+        IERC20(SUSHI_TOKEN).transferFrom(msg.sender, address(this), amountSUSHI);
         
         // Calcular fee 1% sobre WLD
-        fee = (amountWLD * DEPOSIT_FEE) / 10000;
+        uint256 fee = (amountWLD * DEPOSIT_FEE) / 10000;
+        uint256 amountWLDNet = amountWLD - fee;
         accumulatedFeesWLD += fee;
         
-        // Crear nueva posición
+        // Aprobar position manager
+        IERC20(WLD_TOKEN).approve(POSITION_MANAGER, amountWLDNet);
+        IERC20(SUSHI_TOKEN).approve(POSITION_MANAGER, amountSUSHI);
+        
+        // Crear posición automáticamente
+        INonfungiblePositionManager.MintParams memory params = INonfungiblePositionManager.MintParams({
+            token0: WLD_TOKEN < SUSHI_TOKEN ? WLD_TOKEN : SUSHI_TOKEN,
+            token1: WLD_TOKEN < SUSHI_TOKEN ? SUSHI_TOKEN : WLD_TOKEN,
+            fee: 3000,
+            tickLower: tickLower,
+            tickUpper: tickUpper,
+            amount0Desired: WLD_TOKEN < SUSHI_TOKEN ? amountWLDNet : amountSUSHI,
+            amount1Desired: WLD_TOKEN < SUSHI_TOKEN ? amountSUSHI : amountWLDNet,
+            amount0Min: 0,
+            amount1Min: 0,
+            recipient: address(this),
+            deadline: block.timestamp + 300
+        });
+        
+        uint256 amount0;
+        uint256 amount1;
+        (tokenId, liquidity, amount0, amount1) = INonfungiblePositionManager(POSITION_MANAGER).mint(params);
+        
+        // Guardar posición
         Position memory newPosition = Position({
-            tokenId: positionId,
-            amountWLD: amountWLD - fee,
+            tokenId: tokenId,
+            amountWLD: amountWLDNet,
             amountSUSHI: amountSUSHI,
             feesWLD: 0,
             feesSUSHI: 0,
             active: true
         });
         
-        userPositions[user].push(newPosition);
-        userBalances[user] += (amountWLD - fee);
+        userPositions[msg.sender].push(newPosition);
+        userBalances[msg.sender] += amountWLDNet;
         
-        emit LiquidityAdded(user, positionId, amountWLD - fee, amountSUSHI, fee);
+        emit LiquidityAdded(msg.sender, tokenId, amountWLDNet, amountSUSHI, fee);
     }
     
     /**
-     * @dev Actualizar comisiones acumuladas en una posición
+     * @dev Reclamar recompensas automáticamente 24/7 con comisión del 3%
      */
-    function updatePositionFees(
-        address user,
-        uint256 positionIndex,
-        uint256 feesWLD,
-        uint256 feesSUSHI
-    ) external {
-        require(positionIndex < userPositions[user].length, "Posicion invalida");
+    function claimRewards(uint256 positionIndex) external returns (uint256 claimedSUSHI) {
+        require(positionIndex < userPositions[msg.sender].length, "Posicion invalida");
         
-        Position storage position = userPositions[user][positionIndex];
+        Position storage position = userPositions[msg.sender][positionIndex];
         require(position.active, "Posicion inactiva");
         
-        position.feesWLD += feesWLD;
-        position.feesSUSHI += feesSUSHI;
-        unclaimedRewards[user] += feesSUSHI;
-    }
-    
-    /**
-     * @dev Reclamar recompensas con comisión del 3%
-     */
-    function claimRewards(address user, uint256 positionIndex) external returns (uint256 claimedAmount, uint256 fee) {
-        require(positionIndex < userPositions[user].length, "Posicion invalida");
+        // Recolectar fees automáticamente
+        INonfungiblePositionManager.CollectParams memory params = INonfungiblePositionManager.CollectParams({
+            tokenId: position.tokenId,
+            recipient: address(this),
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
         
-        Position storage position = userPositions[user][positionIndex];
-        require(position.active, "Posicion inactiva");
+        (uint256 amount0, uint256 amount1) = INonfungiblePositionManager(POSITION_MANAGER).collect(params);
+        
+        // Determinar cuál es WLD y cuál es SUSHI
+        uint256 collectedWLD = WLD_TOKEN < SUSHI_TOKEN ? amount0 : amount1;
+        uint256 collectedSUSHI = WLD_TOKEN < SUSHI_TOKEN ? amount1 : amount0;
+        
+        position.feesWLD += collectedWLD;
+        position.feesSUSHI += collectedSUSHI;
+        
         require(position.feesSUSHI > 0, "No hay recompensas");
         
+        // Calcular fee 3% y transferir automáticamente
         uint256 totalRewards = position.feesSUSHI;
-        
-        // Calcular fee 3%
-        fee = (totalRewards * CLAIM_FEE) / 10000;
-        claimedAmount = totalRewards - fee;
+        uint256 fee = (totalRewards * CLAIM_FEE) / 10000;
+        claimedSUSHI = totalRewards - fee;
         
         accumulatedFeesSUSHI += fee;
-        unclaimedRewards[user] -= totalRewards;
         position.feesSUSHI = 0;
         
-        emit RewardsClaimed(user, claimedAmount, fee);
+        // Transferir SUSHI al usuario automáticamente
+        IERC20(SUSHI_TOKEN).transfer(msg.sender, claimedSUSHI);
+        
+        // Transferir WLD fees si hay
+        if (position.feesWLD > 0) {
+            IERC20(WLD_TOKEN).transfer(msg.sender, position.feesWLD);
+            position.feesWLD = 0;
+        }
+        
+        emit RewardsClaimed(msg.sender, claimedSUSHI, fee);
     }
     
     /**
-     * @dev Reclamar todas las recompensas de todas las posiciones
+     * @dev Reclamar todas las recompensas automáticamente 24/7
      */
-    function claimAllRewards(address user) external returns (uint256 totalClaimed, uint256 totalFee) {
-        Position[] storage positions = userPositions[user];
+    function claimAllRewards() external returns (uint256 totalClaimed) {
+        Position[] storage positions = userPositions[msg.sender];
+        uint256 totalFee = 0;
         
         for (uint256 i = 0; i < positions.length; i++) {
-            if (positions[i].active && positions[i].feesSUSHI > 0) {
-                uint256 rewards = positions[i].feesSUSHI;
-                uint256 fee = (rewards * CLAIM_FEE) / 10000;
-                
-                totalClaimed += (rewards - fee);
+            if (!positions[i].active) continue;
+            
+            // Recolectar fees automáticamente
+            INonfungiblePositionManager.CollectParams memory params = INonfungiblePositionManager.CollectParams({
+                tokenId: positions[i].tokenId,
+                recipient: address(this),
+                amount0Max: type(uint128).max,
+                amount1Max: type(uint128).max
+            });
+            
+            (uint256 amount0, uint256 amount1) = INonfungiblePositionManager(POSITION_MANAGER).collect(params);
+            
+            uint256 collectedSUSHI = WLD_TOKEN < SUSHI_TOKEN ? amount1 : amount0;
+            
+            if (collectedSUSHI > 0) {
+                uint256 fee = (collectedSUSHI * CLAIM_FEE) / 10000;
+                totalClaimed += (collectedSUSHI - fee);
                 totalFee += fee;
-                
-                positions[i].feesSUSHI = 0;
             }
         }
         
         require(totalClaimed > 0, "No hay recompensas");
         
         accumulatedFeesSUSHI += totalFee;
-        unclaimedRewards[user] -= (totalClaimed + totalFee);
         
-        emit RewardsClaimed(user, totalClaimed, totalFee);
+        // Transferir automáticamente
+        IERC20(SUSHI_TOKEN).transfer(msg.sender, totalClaimed);
+        
+        emit RewardsClaimed(msg.sender, totalClaimed, totalFee);
     }
     
     /**
-     * @dev Cerrar posición y remover liquidez
+     * @dev Remover liquidez automáticamente 24/7
      */
-    function closePosition(address user, uint256 positionIndex) external returns (uint256 amountWLD, uint256 amountSUSHI) {
-        require(positionIndex < userPositions[user].length, "Posicion invalida");
+    function removeLiquidity(uint256 positionIndex, uint128 liquidityToRemove) external returns (uint256 amountWLD, uint256 amountSUSHI) {
+        require(positionIndex < userPositions[msg.sender].length, "Posicion invalida");
         
-        Position storage position = userPositions[user][positionIndex];
-        require(position.active, "Posicion ya cerrada");
+        Position storage position = userPositions[msg.sender][positionIndex];
+        require(position.active, "Posicion inactiva");
         
-        amountWLD = position.amountWLD;
-        amountSUSHI = position.amountSUSHI;
+        // Disminuir liquidez automáticamente
+        INonfungiblePositionManager.DecreaseLiquidityParams memory decreaseParams = INonfungiblePositionManager.DecreaseLiquidityParams({
+            tokenId: position.tokenId,
+            liquidity: liquidityToRemove,
+            amount0Min: 0,
+            amount1Min: 0,
+            deadline: block.timestamp + 300
+        });
         
-        userBalances[user] -= position.amountWLD;
+        (uint256 amount0, uint256 amount1) = INonfungiblePositionManager(POSITION_MANAGER).decreaseLiquidity(decreaseParams);
+        
+        // Recolectar tokens automáticamente
+        INonfungiblePositionManager.CollectParams memory collectParams = INonfungiblePositionManager.CollectParams({
+            tokenId: position.tokenId,
+            recipient: msg.sender,
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
+        
+        (amount0, amount1) = INonfungiblePositionManager(POSITION_MANAGER).collect(collectParams);
+        
+        amountWLD = WLD_TOKEN < SUSHI_TOKEN ? amount0 : amount1;
+        amountSUSHI = WLD_TOKEN < SUSHI_TOKEN ? amount1 : amount0;
+        
+        userBalances[msg.sender] -= amountWLD;
         position.active = false;
         
-        emit LiquidityRemoved(user, position.tokenId, amountWLD, amountSUSHI);
+        emit LiquidityRemoved(msg.sender, position.tokenId, amountWLD, amountSUSHI);
     }
     
     /**
@@ -208,27 +356,17 @@ contract WLDSushiPoolVault {
     }
     
     /**
-     * @dev Obtener balance total y recompensas sin reclamar
+     * @dev Obtener info del usuario
      */
     function getUserInfo(address user) external view returns (uint256 totalBalance, uint256 totalUnclaimed) {
         totalBalance = userBalances[user];
-        totalUnclaimed = unclaimedRewards[user];
-    }
-    
-    /**
-     * @dev Obtener una posición específica
-     */
-    function getPosition(address user, uint256 index) external view returns (
-        uint256 tokenId,
-        uint256 amountWLD,
-        uint256 amountSUSHI,
-        uint256 feesWLD,
-        uint256 feesSUSHI,
-        bool active
-    ) {
-        require(index < userPositions[user].length, "Posicion invalida");
-        Position memory pos = userPositions[user][index];
-        return (pos.tokenId, pos.amountWLD, pos.amountSUSHI, pos.feesWLD, pos.feesSUSHI, pos.active);
+        
+        Position[] storage positions = userPositions[user];
+        for (uint256 i = 0; i < positions.length; i++) {
+            if (positions[i].active) {
+                totalUnclaimed += positions[i].feesSUSHI;
+            }
+        }
     }
     
     /**
@@ -238,10 +376,13 @@ contract WLDSushiPoolVault {
         uint256 wldFees = accumulatedFeesWLD;
         uint256 sushiFees = accumulatedFeesSUSHI;
         
-        require(wldFees > 0 || sushiFees > 0, "No hay fees para retirar");
+        require(wldFees > 0 || sushiFees > 0, "No hay fees");
         
         accumulatedFeesWLD = 0;
         accumulatedFeesSUSHI = 0;
+        
+        if (wldFees > 0) IERC20(WLD_TOKEN).transfer(owner, wldFees);
+        if (sushiFees > 0) IERC20(SUSHI_TOKEN).transfer(owner, sushiFees);
         
         emit FeesWithdrawn(owner, wldFees, sushiFees);
     }
