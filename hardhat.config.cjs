@@ -17,7 +17,7 @@ module.exports = {
       chainId: 1337
     },
     worldchain: {
-      url: process.env.WORLDCHAIN_RPC_URL || "https://worldchain-mainnet.g.alchemy.com/v2/bVo646pb8L7_W_nahCoqW",
+      url: process.env.WORLDCHAIN_RPC_URL || "https://worldchain-mainnet.rpc.caldera.xyz/http",
       accounts: process.env.WORLDCHAIN_PRIVATE_KEY ? [process.env.WORLDCHAIN_PRIVATE_KEY] : [],
       chainId: 480,
       timeout: 120000,
