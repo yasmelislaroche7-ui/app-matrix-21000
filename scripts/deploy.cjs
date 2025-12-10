@@ -2,9 +2,11 @@
 const hre = require("hardhat");
 
 async function main() {
-  console.log("Desplegando MatrixStaking con World ID...");
+  console.log("🚀 Desplegando MatrixStaking en World Chain Mainnet...");
+  console.log("📡 Red:", hre.network.name);
+  console.log("🔗 Chain ID:", hre.network.config.chainId);
 
-  // Dirección del token MTX (Decimales: 18)
+  // Dirección del token MTX (Decimals: 18)
   const TOKEN_ADDRESS = "0xa8cA7dB1a01f5622E8E2d8714b0A3B9D5A3cDc65";
   
   // World ID Router para World Chain Mainnet
@@ -14,29 +16,57 @@ async function main() {
   const OWNER_ADDRESS = process.env.OWNER_ADDRESS;
   
   if (!OWNER_ADDRESS) {
-    throw new Error("OWNER_ADDRESS no está configurado en Secrets");
+    throw new Error("❌ OWNER_ADDRESS no está configurado en Secrets");
+  }
+
+  console.log("\n📋 Configuración:");
+  console.log("  Token MTX:", TOKEN_ADDRESS);
+  console.log("  World ID:", WORLD_ID_ADDRESS);
+  console.log("  Owner:", OWNER_ADDRESS);
+  
+  // Obtener el signer
+  const [deployer] = await hre.ethers.getSigners();
+  console.log("\n👤 Desplegando con la cuenta:", deployer.address);
+  
+  const balance = await deployer.getBalance();
+  console.log("💰 Balance:", hre.ethers.utils.formatEther(balance), "WLD");
+  
+  if (balance.eq(0)) {
+    throw new Error("❌ La wallet no tiene fondos de WLD para pagar el gas");
   }
   
+  console.log("\n⏳ Compilando contrato...");
   const MatrixStaking = await hre.ethers.getContractFactory("MatrixStaking");
+  
+  console.log("📤 Desplegando contrato...");
   const staking = await MatrixStaking.deploy(TOKEN_ADDRESS, WORLD_ID_ADDRESS, OWNER_ADDRESS);
 
+  console.log("⏳ Esperando confirmación...");
   await staking.deployed();
 
-  console.log("✅ MatrixStaking desplegado en:", staking.address);
+  console.log("\n✅ ¡MatrixStaking desplegado exitosamente!");
+  console.log("📍 Dirección del contrato:", staking.address);
   console.log("🪙 Token MTX:", TOKEN_ADDRESS);
   console.log("🌍 World ID Router:", WORLD_ID_ADDRESS);
-  console.log("📊 APY inicial:", await staking.currentAPY(), "basis points");
-  console.log("\n🔐 App ID para verificación: app_f84357b08826b22ace9ea93d03aef932");
-  console.log("\nRecuerda configurar tu App ID en el portal de Worldcoin:");
+  console.log("👤 Owner:", OWNER_ADDRESS);
+  
+  const apy = await staking.currentAPY();
+  console.log("📊 APY inicial:", apy.toString(), "basis points (", apy.toNumber() / 100, "%)");
+  
+  console.log("\n🔐 Configuración de World ID:");
+  console.log("  App ID: app_f84357b08826b22ace9ea93d03aef932");
+  console.log("  Action ID: matrix-staking-verification");
+  console.log("\n📝 Próximos pasos:");
   console.log("1. Ve a https://developer.worldcoin.org");
-  console.log("2. Selecciona tu app: app_f84357b08826b22ace9ea93d03aef932");
-  console.log("3. Configura el Action ID: 'matrix-staking-verification'");
-  console.log("4. Habilita las redes donde vas a deployar");
+  console.log("2. Configura el Action ID en tu app");
+  console.log("3. Verifica el contrato en World Chain Explorer");
+  console.log("4. ¡Empieza a hacer staking con MTX!");
 }
 
 main()
   .then(() => process.exit(0))
   .catch((error) => {
+    console.error("\n❌ Error durante el deploy:");
     console.error(error);
     process.exit(1);
   });
