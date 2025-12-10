@@ -2,9 +2,14 @@
 const hre = require("hardhat");
 
 async function main() {
-  console.log("🚀 Desplegando MatrixStaking en World Chain Mainnet...");
+  console.log("🚀 Desplegando MatrixStaking en World Chain Mainnet (Chain ID: 480)...");
   console.log("📡 Red:", hre.network.name);
   console.log("🔗 Chain ID:", hre.network.config.chainId);
+  
+  // Verificar que estamos en la red correcta
+  if (hre.network.config.chainId !== 480) {
+    throw new Error(`❌ Chain ID incorrecto. Esperado: 480, Actual: ${hre.network.config.chainId}`);
+  }
 
   // Dirección del token MTX (Decimals: 18)
   const TOKEN_ADDRESS = "0xa8cA7dB1a01f5622E8E2d8714b0A3B9D5A3cDc65";

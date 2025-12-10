@@ -1,4 +1,3 @@
-
 require("@nomiclabs/hardhat-ethers");
 require('dotenv').config();
 
@@ -26,9 +25,9 @@ module.exports = {
       chainId: 1337
     },
     worldchain: {
-      url: "https://worldchain-sepolia.g.alchemy.com/v2/fzWxA2jJTAElrqH52aEQn",
+      url: process.env.WORLDCHAIN_RPC_URL || "https://worldchain-mainnet.g.alchemy.com/v2/bVo646pb8L7_W_nahCoqW",
       accounts: process.env.WORLDCHAIN_PRIVATE_KEY ? [process.env.WORLDCHAIN_PRIVATE_KEY] : [],
-      chainId: 4801, // World Chain Sepolia
+      chainId: 480,
       timeout: 60000,
       gas: "auto",
       gasPrice: "auto"
