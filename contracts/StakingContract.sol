@@ -7,8 +7,28 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/security/Pausable.sol";
 
+interface IWorldID {
+    function verifyProof(
+        uint256 root,
+        uint256 groupId,
+        uint256 signalHash,
+        uint256 nullifierHash,
+        uint256 externalNullifierHash,
+        uint256[8] calldata proof
+    ) external view;
+}
+
 contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
     IERC20 public stakingToken;
+    IWorldID public worldId;
+    
+    // World ID configuration
+    uint256 public immutable groupId = 1; // Orb verification group
+    string public constant ACTION_ID = "matrix-staking-verification";
+    
+    // Tracking verified users
+    mapping(uint256 => bool) public nullifierHashes;
+    mapping(address => bool) public verifiedUsers;
     
     // Comisiones (en basis points: 100 = 1%)
     uint256 public constant DEPOSIT_FEE = 100;      // 1%
@@ -45,11 +65,85 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
     event ReservesDeposited(uint256 amount);
     event APYUpdated(uint256 newAPY);
     event EmergencyWithdraw(address indexed user, uint256 staked, uint256 rewards);
+    event UserVerified(address indexed user, uint256 nullifierHash);
     
-    constructor(address _stakingToken) {
+    constructor(address _stakingToken, address _worldId) {
         stakingToken = IERC20(_stakingToken);
+        worldId = IWorldID(_worldId);
         lastAPYUpdate = block.timestamp;
         currentAPY = baseAPY;
+    }
+    
+    // Verificar usuario con World ID
+    function verifyAndStake(
+        uint256 amount,
+        uint256 root,
+        uint256 nullifierHash,
+        uint256[8] calldata proof
+    ) external nonReentrant whenNotPaused {
+        require(amount > 0, "Cannot stake 0");
+        
+        // Solo verificar si el usuario no ha sido verificado antes
+        if (!verifiedUsers[msg.sender]) {
+            // Verificar que este nullifierHash no ha sido usado
+            require(!nullifierHashes[nullifierHash], "Proof already used");
+            
+            // Verificar la prueba de World ID
+            uint256 externalNullifierHash = abi.encodePacked(
+                abi.encodePacked(ACTION_ID).hashToField()
+            ).hashToField();
+            
+            uint256 signalHash = abi.encodePacked(msg.sender).hashToField();
+            
+            worldId.verifyProof(
+                root,
+                groupId,
+                signalHash,
+                nullifierHash,
+                externalNullifierHash,
+                proof
+            );
+            
+            // Marcar como verificado
+            nullifierHashes[nullifierHash] = true;
+            verifiedUsers[msg.sender] = true;
+            
+            emit UserVerified(msg.sender, nullifierHash);
+        }
+        
+        // Proceder con el stake normal
+        _stake(amount);
+    }
+    
+    // Función interna de stake (después de verificación)
+    function _stake(uint256 amount) internal {
+        require(verifiedUsers[msg.sender], "User not verified with World ID");
+        
+        // Actualizar recompensas antes de cambiar el stake
+        _updateRewards(msg.sender);
+        
+        // Calcular comisión
+        uint256 fee = (amount * DEPOSIT_FEE) / BASIS_POINTS;
+        uint256 reserveAmount = (fee * RESERVE_ALLOCATION) / BASIS_POINTS;
+        uint256 amountAfterFee = amount - fee;
+        
+        // Transferir tokens
+        stakingToken.transferFrom(msg.sender, address(this), amount);
+        
+        // Asignar comisiones
+        reserves += reserveAmount;
+        collectedFees += (fee - reserveAmount);
+        
+        // Actualizar stake del usuario
+        UserInfo storage userInfo = users[msg.sender];
+        if (userInfo.staked == 0) {
+            totalUsers++;
+        }
+        
+        userInfo.staked += amountAfterFee;
+        totalStaked += amountAfterFee;
+        
+        emit Staked(msg.sender, amountAfterFee, fee);
     }
     
     // Calcular APY dinámico basado en reservas y usuarios
@@ -59,9 +153,9 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         }
         
         // APY aumenta con más reservas
-        uint256 reserveBonus = (reserves * 1000) / totalStaked; // Bonus por reservas
+        uint256 reserveBonus = (reserves * 1000) / totalStaked;
         
-        // APY se ajusta con el número de usuarios (incentiva early adopters)
+        // APY se ajusta con el número de usuarios
         uint256 userFactor = totalUsers > 1000 ? 1000 : totalUsers;
         uint256 scalingFactor = (10000 * 1000) / (1000 + userFactor);
         
@@ -101,51 +195,18 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         userInfo.lastUpdateTime = block.timestamp;
     }
     
-    // Depositar tokens (stake)
-    function stake(uint256 amount) external nonReentrant whenNotPaused {
-        require(amount > 0, "Cannot stake 0");
-        
-        // Actualizar recompensas antes de cambiar el stake
-        _updateRewards(msg.sender);
-        
-        // Calcular comisión
-        uint256 fee = (amount * DEPOSIT_FEE) / BASIS_POINTS;
-        uint256 reserveAmount = (fee * RESERVE_ALLOCATION) / BASIS_POINTS;
-        uint256 amountAfterFee = amount - fee;
-        
-        // Transferir tokens
-        stakingToken.transferFrom(msg.sender, address(this), amount);
-        
-        // Asignar comisiones
-        reserves += reserveAmount;
-        collectedFees += (fee - reserveAmount);
-        
-        // Actualizar stake del usuario
-        UserInfo storage userInfo = users[msg.sender];
-        if (userInfo.staked == 0) {
-            totalUsers++;
-        }
-        
-        userInfo.staked += amountAfterFee;
-        totalStaked += amountAfterFee;
-        
-        emit Staked(msg.sender, amountAfterFee, fee);
-    }
-    
     // Retirar tokens (unstake)
     function withdraw(uint256 amount) external nonReentrant {
+        require(verifiedUsers[msg.sender], "User not verified");
         UserInfo storage userInfo = users[msg.sender];
         require(userInfo.staked >= amount, "Insufficient staked balance");
         require(amount > 0, "Cannot withdraw 0");
         
-        // Actualizar recompensas
         _updateRewards(msg.sender);
         
-        // Calcular comisión
         uint256 fee = (amount * WITHDRAW_FEE) / BASIS_POINTS;
         uint256 amountAfterFee = amount - fee;
         
-        // Actualizar balances
         userInfo.staked -= amount;
         totalStaked -= amount;
         collectedFees += fee;
@@ -154,7 +215,6 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
             totalUsers--;
         }
         
-        // Transferir tokens
         stakingToken.transfer(msg.sender, amountAfterFee);
         
         emit Withdrawn(msg.sender, amountAfterFee, fee);
@@ -162,6 +222,7 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
     
     // Reclamar recompensas
     function claimRewards() external nonReentrant {
+        require(verifiedUsers[msg.sender], "User not verified");
         _updateRewards(msg.sender);
         
         UserInfo storage userInfo = users[msg.sender];
@@ -169,11 +230,9 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         require(rewards > 0, "No rewards to claim");
         require(reserves >= rewards, "Insufficient reserves");
         
-        // Calcular comisión
         uint256 fee = (rewards * CLAIM_FEE) / BASIS_POINTS;
         uint256 rewardsAfterFee = rewards - fee;
         
-        // Actualizar balances
         userInfo.rewards = 0;
         reserves -= rewards;
         collectedFees += fee;
@@ -182,7 +241,6 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
             totalUsers--;
         }
         
-        // Transferir recompensas
         stakingToken.transfer(msg.sender, rewardsAfterFee);
         
         emit RewardsClaimed(msg.sender, rewardsAfterFee, fee);
@@ -190,7 +248,6 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
     
     // FUNCIONES DE OWNER
     
-    // Depositar a reservas (solo owner)
     function depositToReserves(uint256 amount) external onlyOwner {
         require(amount > 0, "Cannot deposit 0");
         stakingToken.transferFrom(msg.sender, address(this), amount);
@@ -198,7 +255,6 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         emit ReservesDeposited(amount);
     }
     
-    // Retirar comisiones acumuladas (solo owner)
     function withdrawFees() external onlyOwner {
         uint256 fees = collectedFees;
         require(fees > 0, "No fees to withdraw");
@@ -206,27 +262,21 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         stakingToken.transfer(msg.sender, fees);
     }
     
-    // Cambiar APY base (solo owner)
     function setBaseAPY(uint256 newAPY) external onlyOwner {
-        require(newAPY <= 5000, "APY too high"); // Max 50%
+        require(newAPY <= 5000, "APY too high");
         baseAPY = newAPY;
         currentAPY = calculateDynamicAPY();
         emit APYUpdated(currentAPY);
     }
     
-    // FUNCIONES DE EMERGENCIA
-    
-    // Pausar el contrato
     function pause() external onlyOwner {
         _pause();
     }
     
-    // Despausar el contrato
     function unpause() external onlyOwner {
         _unpause();
     }
     
-    // Retiro de emergencia por el owner (para migración)
     function emergencyWithdrawUser(address user) external onlyOwner whenPaused {
         UserInfo storage userInfo = users[user];
         
@@ -236,22 +286,18 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         uint256 staked = userInfo.staked;
         uint256 rewards = userInfo.rewards;
         
-        // Actualizar totales
         totalStaked -= userInfo.staked;
         reserves -= userInfo.rewards;
         
-        // Resetear usuario
         userInfo.staked = 0;
         userInfo.rewards = 0;
         totalUsers--;
         
-        // Transferir
         stakingToken.transfer(user, totalAmount);
         
         emit EmergencyWithdraw(user, staked, rewards);
     }
     
-    // Retiro de reservas de emergencia (para migración)
     function emergencyWithdrawReserves() external onlyOwner whenPaused {
         uint256 amount = reserves;
         require(amount > 0, "No reserves");
@@ -259,21 +305,21 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         stakingToken.transfer(msg.sender, amount);
     }
     
-    // Vista de información del usuario
     function getUserInfo(address user) external view returns (
         uint256 staked,
         uint256 pendingRewards,
-        uint256 lastUpdate
+        uint256 lastUpdate,
+        bool isVerified
     ) {
         UserInfo storage userInfo = users[user];
         return (
             userInfo.staked,
             calculatePendingRewards(user),
-            userInfo.lastUpdateTime
+            userInfo.lastUpdateTime,
+            verifiedUsers[user]
         );
     }
     
-    // Vista de estadísticas del pool
     function getPoolStats() external view returns (
         uint256 _totalStaked,
         uint256 _reserves,
@@ -283,3 +329,12 @@ contract MatrixStaking is Ownable, ReentrancyGuard, Pausable {
         return (totalStaked, reserves, currentAPY, totalUsers);
     }
 }
+
+// Helper library for hashing
+library ByteHasher {
+    function hashToField(bytes memory value) internal pure returns (uint256) {
+        return uint256(keccak256(abi.encodePacked(value))) >> 8;
+    }
+}
+
+using ByteHasher for bytes;
