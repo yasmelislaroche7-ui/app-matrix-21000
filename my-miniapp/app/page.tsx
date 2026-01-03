@@ -167,60 +167,68 @@ export default function MatrixStakingApp() {
   };
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '600px', margin: 'auto' }}>
-      <h1 style={{ textAlign: 'center' }}>MATRIX STAKING</h1>
+    <main style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '600px', margin: 'auto', minHeight: '100vh', background: '#fff' }}>
+      <h1 style={{ textAlign: 'center', color: '#000' }}>MATRIX STAKING</h1>
 
       <div style={{ marginBottom: '20px', textAlign: 'center' }}>
         {account ? (
           <div>
-            <p>Conectado: <code style={{ background: '#eee', padding: '2px 5px' }}>{account.slice(0,6)}...{account.slice(-4)}</code></p>
-            <button onClick={() => loadAllData(account)} disabled={isLoading} style={{ marginTop: '10px' }}>
+            <p style={{ color: '#000' }}>Conectado: <code style={{ background: '#eee', padding: '2px 5px' }}>{account.slice(0,6)}...{account.slice(-4)}</code></p>
+            <button onClick={() => loadAllData(account)} disabled={isLoading} style={{ marginTop: '10px', padding: '10px', cursor: 'pointer' }}>
               {isLoading ? 'Cargando...' : 'Actualizar Datos'}
             </button>
           </div>
         ) : (
-          <button onClick={handleConnect} style={{ padding: '10px 20px', fontSize: '16px' }}>
+          <button onClick={handleConnect} style={{ padding: '15px 30px', fontSize: '18px', cursor: 'pointer', background: '#000', color: '#fff', border: 'none', borderRadius: '8px' }}>
             Conectar con World ID
           </button>
         )}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
-        <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px' }}>
-          <h3>Tu Staking</h3>
+        <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px', background: '#f9f9f9', color: '#000' }}>
+          <h3 style={{ marginTop: 0 }}>Tu Staking</h3>
           <p>Staked: <strong>{userData.staked}</strong></p>
           <p>Pendiente: <strong>{userData.pending}</strong></p>
           <p>Desbloqueo: <strong>{userData.unlockTime}</strong></p>
         </div>
-        <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px' }}>
-          <h3>Global</h3>
+        <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px', background: '#f9f9f9', color: '#000' }}>
+          <h3 style={{ marginTop: 0 }}>Global</h3>
           <p>APR: <strong>{contractData.apr}</strong></p>
           <p>Total Staked: <strong>{contractData.totalStaked}</strong></p>
         </div>
       </div>
 
-      <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
-        <h3>Acciones</h3>
+      <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px', marginBottom: '20px', background: '#fff', color: '#000' }}>
+        <h3 style={{ marginTop: 0 }}>Acciones</h3>
         <div style={{ marginBottom: '10px' }}>
           <input 
             type="number" 
             placeholder="Monto a stakear" 
             value={stakeAmount}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setStakeAmount(e.target.value)}
-            style={{ width: '100%', padding: '8px', marginBottom: '5px' }}
+            style={{ width: '100%', padding: '12px', marginBottom: '10px', boxSizing: 'border-box', border: '1px solid #ccc', borderRadius: '4px' }}
           />
-          <button style={{ width: '100%', padding: '8px' }} onClick={handleStake} disabled={isLoading || !stakeAmount}>
+          <button 
+            style={{ width: '100%', padding: '12px', cursor: 'pointer', background: '#000', color: '#fff', border: 'none', borderRadius: '4px' }} 
+            onClick={handleStake} 
+            disabled={isLoading || !stakeAmount}
+          >
             {isLoading ? 'Procesando...' : 'Stake'}
           </button>
         </div>
-        <button style={{ width: '100%', padding: '8px' }} onClick={handleClaim} disabled={isLoading || !account}>
+        <button 
+          style={{ width: '100%', padding: '12px', cursor: 'pointer', background: '#eee', color: '#000', border: '1px solid #ccc', borderRadius: '4px' }} 
+          onClick={handleClaim} 
+          disabled={isLoading || !account}
+        >
           {isLoading ? 'Procesando...' : 'Reclamar Recompensas'}
         </button>
       </div>
 
-      <div style={{ textAlign: 'center', fontSize: '12px', color: '#666' }}>
+      <div style={{ textAlign: 'center', fontSize: '12px', color: '#666', marginTop: '40px' }}>
         <p>Desarrollado para Worldchain</p>
       </div>
-    </div>
+    </main>
   );
 }
