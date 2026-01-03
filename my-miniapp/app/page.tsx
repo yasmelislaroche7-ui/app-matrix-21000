@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
-import { MiniKit, tokenToWei, Tokens } from '@worldcoin/minikit-js';
+import { MiniKit } from '@worldcoin/minikit-js';
 import {
   formatNumber,
   formatDate,
@@ -34,7 +34,11 @@ export default function MatrixStakingApp() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      MiniKit.install();
+      try {
+        MiniKit.install();
+      } catch (e) {
+        console.error('Error installing MiniKit:', e);
+      }
     }
     verifyRpcConnection().then((isRpcOk) => {
       if (!isRpcOk) console.warn('⚠️ RPC Connection issue');
@@ -78,9 +82,16 @@ export default function MatrixStakingApp() {
   const handleConnect = async () => {
     try {
       if (!MiniKit.isInstalled()) {
+        if (typeof window !== 'undefined' && (window as any).ethereum) {
+          const accounts = await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
+          setAccount(accounts[0]);
+          loadAllData(accounts[0]);
+          return;
+        }
         alert('MiniKit no está instalado. Asegúrate de estar en World App.');
         return;
       }
+      
       const res = await MiniKit.commands.walletAuth({
         nonce: crypto.randomUUID(),
         requestId: '0',
@@ -88,18 +99,14 @@ export default function MatrixStakingApp() {
         notBefore: new Date(),
         statement: 'Conectar a MATRIX Staking',
       });
-      if (res.finalPayload.address) {
-        setAccount(res.finalPayload.address);
-        loadAllData(res.finalPayload.address);
+      
+      if (res && (res as any).address) {
+        const address = (res as any).address;
+        setAccount(address);
+        loadAllData(address);
       }
     } catch (e) {
       console.error('Auth error:', e);
-      // Fallback para pruebas fuera de World App
-      if (typeof window !== 'undefined' && (window as any).ethereum) {
-        const accounts = await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
-        setAccount(accounts[0]);
-        loadAllData(accounts[0]);
-      }
     }
   };
 
@@ -107,10 +114,10 @@ export default function MatrixStakingApp() {
     if (!account || !stakeAmount || isNaN(Number(stakeAmount))) return;
     setIsLoading(true);
     try {
-      const amountWei = tokenToWei(Number(stakeAmount), Tokens.WLD).toString(); // Ajustar según token real
+      const amountWei = ethers.parseUnits(stakeAmount, 18).toString();
       
-      const { commandPayload, finalPayload } = await MiniKit.commands.sendTransaction({
-        transactions: [
+      const result = await MiniKit.commands.sendTransaction({
+        transaction: [
           {
             address: STAKING_CONTRACT_ADDRESS,
             abi: MATRIX_STAKING_ABI,
@@ -120,13 +127,40 @@ export default function MatrixStakingApp() {
         ],
       });
 
-      if (finalPayload.status === 'success') {
+      if (result && (result as any).status === 'success') {
         alert('Staking completado con éxito');
         loadAllData(account);
       }
     } catch (error) {
       console.error('Stake error:', error);
       alert('Error al realizar el staking');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleClaim = async () => {
+    if (!account) return;
+    setIsLoading(true);
+    try {
+      const result = await MiniKit.commands.sendTransaction({
+        transaction: [
+          {
+            address: STAKING_CONTRACT_ADDRESS,
+            abi: MATRIX_STAKING_ABI,
+            functionName: 'claim',
+            args: [],
+          },
+        ],
+      });
+
+      if (result && (result as any).status === 'success') {
+        alert('Recompensas reclamadas con éxito');
+        loadAllData(account);
+      }
+    } catch (error) {
+      console.error('Claim error:', error);
+      alert('Error al reclamar recompensas');
     } finally {
       setIsLoading(false);
     }
@@ -179,6 +213,9 @@ export default function MatrixStakingApp() {
             {isLoading ? 'Procesando...' : 'Stake'}
           </button>
         </div>
+        <button style={{ width: '100%', padding: '8px' }} onClick={handleClaim} disabled={isLoading || !account}>
+          {isLoading ? 'Procesando...' : 'Reclamar Recompensas'}
+        </button>
       </div>
 
       <div style={{ textAlign: 'center', fontSize: '12px', color: '#666' }}>
