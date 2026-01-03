@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
 import {
   formatNumber,
@@ -125,7 +125,7 @@ export default function MatrixStakingApp() {
             type="number" 
             placeholder="Monto a stakear" 
             value={stakeAmount}
-            onChange={(e) => setStakeAmount(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setStakeAmount(e.target.value)}
             style={{ width: '100%', padding: '8px', marginBottom: '5px' }}
           />
           <button style={{ width: '100%', padding: '8px' }} onClick={() => alert('Próximamente: Integración con MiniKit')}>Stake</button>
