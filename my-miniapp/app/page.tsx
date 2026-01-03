@@ -14,6 +14,7 @@ import { MATRIX_STAKING_ABI } from '../lib/abi';
 export default function MatrixStakingApp() {
   const [account, setAccount] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isMounted, setIsMounted] = useState(false);
   
   const [userData, setUserData] = useState({
     staked: '0.0000',
@@ -33,6 +34,7 @@ export default function MatrixStakingApp() {
   const [stakeAmount, setStakeAmount] = useState<string>('');
 
   useEffect(() => {
+    setIsMounted(true);
     if (typeof window !== 'undefined') {
       try {
         MiniKit.install();
@@ -166,8 +168,10 @@ export default function MatrixStakingApp() {
     }
   };
 
+  if (!isMounted) return null;
+
   return (
-    <main style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '600px', margin: 'auto', minHeight: '100vh', background: '#fff' }}>
+    <main style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '600px', margin: 'auto', minHeight: '100vh', background: '#fff', display: 'block' }}>
       <h1 style={{ textAlign: 'center', color: '#000' }}>MATRIX STAKING</h1>
 
       <div style={{ marginBottom: '20px', textAlign: 'center' }}>
