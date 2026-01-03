@@ -1,0 +1,55 @@
+{
+  "name": "workspace",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@worldcoin/minikit-js": "^1.9.9",
+    "baseline-browser-mapping": "^2.9.11",
+    "browserslist": "^4.28.1",
+    "caniuse-lite": "^1.0.30001761",
+    "convert-source-map": "^2.0.0",
+    "debug": "^4.4.3",
+    "electron-to-chromium": "^1.5.267",
+    "esbuild": "^0.27.2",
+    "escalade": "^3.2.0",
+    "ethers": "^6.16.0",
+    "fdir": "^6.5.0",
+    "gensync": "^1.0.0-beta.2",
+    "js-tokens": "^4.0.0",
+    "jsesc": "^3.1.0",
+    "json5": "^2.2.3",
+    "lru-cache": "^5.1.1",
+    "ms": "^2.1.3",
+    "nanoid": "^3.3.11",
+    "node-releases": "^2.0.27",
+    "picocolors": "^1.1.1",
+    "picomatch": "^4.0.3",
+    "postcss": "^8.5.6",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-refresh": "^0.18.0",
+    "rollup": "^4.54.0",
+    "scheduler": "^0.27.0",
+    "semver": "^6.3.1",
+    "source-map-js": "^1.2.1",
+    "tinyglobby": "^0.2.15",
+    "update-browserslist-db": "^1.2.3",
+    "vite": "^7.3.0",
+    "yallist": "^3.1.1"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yasmelislaroche7-ui/Mtx-stake-app.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/yasmelislaroche7-ui/Mtx-stake-app/issues"
+  },
+  "homepage": "https://github.com/yasmelislaroche7-ui/Mtx-stake-app#readme",
+  "description": ""
+}

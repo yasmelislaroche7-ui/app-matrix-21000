@@ -1,25 +1,17 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { ethers } from 'ethers';
 import {
-  connectWorldWallet,
-  getStakingContract,
-  getMatrixTokenContract,
   formatNumber,
   formatDate,
-  checkWorldcoinVerification,
-  completeWorldcoinVerification,
-  getExplorerLink,
   verifyRpcConnection,
-  MATRIX_TOKEN_CONFIG,
-  STAKING_CONTRACT_ADDRESS
+  STAKING_CONTRACT_ADDRESS,
+  getProvider
 } from '../lib/worldchain';
+import { MATRIX_STAKING_ABI } from '../lib/abi';
 
 export default function MatrixStakingApp() {
   const [account, setAccount] = useState<string | null>(null);
-  const [provider, setProvider] = useState<any>(null);
-  const [stakingContract, setStakingContract] = useState<any>(null);
-  const [tokenContract, setTokenContract] = useState<any>(null);
-  const [isVerified, setIsVerified] = useState<boolean | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   
   const [userData, setUserData] = useState({
@@ -32,185 +24,120 @@ export default function MatrixStakingApp() {
   });
   
   const [contractData, setContractData] = useState({
-    apr: '0',
+    apr: '0%',
     totalStaked: '0.0000',
     availableRewards: '0.0000',
   });
   
   const [stakeAmount, setStakeAmount] = useState<string>('');
-  const [unstakeAmount, setUnstakeAmount] = useState<string>('');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      verifyRpcConnection().then((isRpcOk) => {
-        if (!isRpcOk) alert('⚠️ El RPC no funciona. La app puede tener limitaciones.');
-      });
-
-      const ethereum = (window as any).ethereum;
-      if (ethereum) {
-        setProvider(ethereum);
-        setStakingContract(getStakingContract(ethereum));
-        setTokenContract(getMatrixTokenContract(ethereum));
-      }
-    }
+    verifyRpcConnection().then((isRpcOk) => {
+      if (!isRpcOk) console.warn('⚠️ RPC Connection issue');
+    });
   }, []);
 
-  useEffect(() => {
-    if (account && stakingContract && tokenContract) {
-      loadAllData();
-      checkVerificationStatus();
-    }
-  }, [account, stakingContract, tokenContract]);
-
-  const loadAllData = async () => {
+  const loadAllData = async (userAddress: string) => {
     setIsLoading(true);
     try {
-      const [userInfo, tokenBalance, allowance] = await Promise.all([
-        stakingContract.methods.getUserInfo(account).call(),
-        tokenContract.methods.balanceOf(account).call(),
-        tokenContract.methods.allowance(account, STAKING_CONTRACT_ADDRESS).call()
-      ]);
-
-      const [apr, totalStaked, contractInfo] = await Promise.all([
-        stakingContract.methods.apr().call(),
-        stakingContract.methods.totalStaked().call(),
-        stakingContract.methods.getContractInfo().call()
+      const provider = getProvider();
+      const contract = new ethers.Contract(STAKING_CONTRACT_ADDRESS, MATRIX_STAKING_ABI, provider);
+      
+      const [userInfo, apr, totalStaked, contractInfo] = await Promise.all([
+        contract.getUserInfo(userAddress),
+        contract.apr(),
+        contract.totalStaked(),
+        contract.getContractInfo()
       ]);
 
       setUserData({
-        staked: formatNumber(userInfo.staked),
-        pending: formatNumber(userInfo.pending),
-        unlockTime: formatDate(userInfo.unlockTime),
-        lastUpdate: formatDate(userInfo.lastUpdate),
-        tokenBalance: formatNumber(tokenBalance),
-        allowance: formatNumber(allowance),
+        staked: formatNumber(userInfo[0]),
+        pending: formatNumber(userInfo[1]),
+        unlockTime: formatDate(userInfo[2]),
+        lastUpdate: formatDate(userInfo[3]),
+        tokenBalance: "0.0000",
+        allowance: "0.0000",
       });
 
       setContractData({
-        apr: `${formatNumber(apr, 0)}%`,
+        apr: `${apr.toString()}%`,
         totalStaked: formatNumber(totalStaked),
-        availableRewards: formatNumber(contractInfo.availableRewards),
+        availableRewards: formatNumber(contractInfo[2]),
       });
     } catch (error) {
-      console.error('Error al cargar datos:', error);
-      alert('No se pudieron cargar los datos. Intenta de nuevo.');
+      console.error('Error loading data:', error);
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const checkVerificationStatus = async () => {
-    if (!account) return;
-    const verified = await checkWorldcoinVerification(account);
-    setIsVerified(verified);
   };
 
   const handleConnect = async () => {
-    const acc = await connectWorldWallet();
-    if (acc) setAccount(acc);
-  };
-
-  const handleVerify = async () => {
-    if (!account) return;
-    setIsLoading(true);
-    const success = await completeWorldcoinVerification(account);
-    if (success) setIsVerified(true);
-    setIsLoading(false);
-  };
-
-  const handleStake = async () => {
-    if (!account || !stakeAmount || Number(stakeAmount) <= 0) {
-      alert('Ingresa un monto válido para stakear');
-      return;
-    }
-    if (isVerified === false) {
-      alert('Completa la verificación única primero');
-      return;
-    }
-    if (isVerified === null) {
-      alert('Espera a que se compruebe el estado de verificación');
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const amountWei = (Number(stakeAmount) * 10 ** MATRIX_TOKEN_CONFIG.decimals).toString();
-      
-      const currentAllowance = await tokenContract.methods.allowance(account, STAKING_CONTRACT_ADDRESS).call();
-      if (Number(currentAllowance) < Number(amountWei)) {
-        await tokenContract.methods.approve(STAKING_CONTRACT_ADDRESS, amountWei).send({ from: account });
-        alert('Aprobación concedida. Esperando confirmación...');
+    if (typeof window !== 'undefined' && (window as any).ethereum) {
+      try {
+        const accounts = await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
+        setAccount(accounts[0]);
+        loadAllData(accounts[0]);
+      } catch (e) {
+        alert('Error conectando wallet');
       }
-
-      const tx = await stakingContract.methods.stake(amountWei).send({ from: account });
-      alert(`Staking exitoso! Revisa en el explorador: ${getExplorerLink(tx.transactionHash, 'tx')}`);
-      setStakeAmount('');
-      loadAllData();
-    } catch (error) {
-      console.error('Error al stakear:', error);
-      alert(`Error al stakear: ${(error as Error).message}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleUnstake = async () => {
-    if (!account || !unstakeAmount || Number(unstakeAmount) <= 0) {
-      alert('Ingresa un monto válido para retirar');
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const amountWei = (Number(unstakeAmount) * 10 ** MATRIX_TOKEN_CONFIG.decimals).toString();
-      const tx = await stakingContract.methods.unstake(amountWei).send({ from: account });
-      alert(`Retiro exitoso! Revisa en el explorador: ${getExplorerLink(tx.transactionHash, 'tx')}`);
-      setUnstakeAmount('');
-      loadAllData();
-    } catch (error) {
-      console.error('Error al retirar:', error);
-      alert(`Error al retirar: ${(error as Error).message}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleClaim = async () => {
-    if (!account) return;
-
-    setIsLoading(true);
-    try {
-      const tx = await stakingContract.methods.claim().send({ from: account });
-      alert(`Recompensas reclamadas! Revisa en el explorador: ${getExplorerLink(tx.transactionHash, 'tx')}`);
-      loadAllData();
-    } catch (error) {
-      console.error('Error al reclamar recompensas:', error);
-      alert(`Error al reclamar: ${(error as Error).message}`);
-    } finally {
-      setIsLoading(false);
+    } else {
+      alert('Por favor usa World App o una wallet compatible');
     }
   };
 
   return (
-    <div className="container">
-      <h1 className="title">MATRIX STAKING - WORLDCHAIN</h1>
+    <div style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '600px', margin: 'auto' }}>
+      <h1 style={{ textAlign: 'center' }}>MATRIX STAKING</h1>
 
-      <div className="text-center mb-8">
+      <div style={{ marginBottom: '20px', textAlign: 'center' }}>
         {account ? (
           <div>
-            <p className="mb-2">Conectado como:</p>
-            <a 
-              href={getExplorerLink(account)} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="link"
-            >
-              {account.slice(0, 6)}...{account.slice(-4)}
-            </a>
+            <p>Conectado: <code style={{ background: '#eee', padding: '2px 5px' }}>{account.slice(0,6)}...{account.slice(-4)}</code></p>
+            <button onClick={() => loadAllData(account)} disabled={isLoading} style={{ marginTop: '10px' }}>
+              {isLoading ? 'Cargando...' : 'Actualizar Datos'}
+            </button>
           </div>
         ) : (
-          <button className="button" onClick={handleConnect}>
-            Conectar Wallet de World App
+          <button onClick={handleConnect} style={{ padding: '10px 20px', fontSize: '16px' }}>
+            Conectar Wallet
           </button>
         )}
-      
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
+        <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px' }}>
+          <h3>Tu Staking</h3>
+          <p>Staked: <strong>{userData.staked}</strong></p>
+          <p>Pendiente: <strong>{userData.pending}</strong></p>
+          <p>Desbloqueo: <strong>{userData.unlockTime}</strong></p>
+        </div>
+        <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px' }}>
+          <h3>Global</h3>
+          <p>APR: <strong>{contractData.apr}</strong></p>
+          <p>Total Staked: <strong>{contractData.totalStaked}</strong></p>
+        </div>
+      </div>
+
+      <div style={{ border: '1px solid #ccc', padding: '15px', borderRadius: '8px', marginBottom: '20px' }}>
+        <h3>Acciones</h3>
+        <div style={{ marginBottom: '10px' }}>
+          <input 
+            type="number" 
+            placeholder="Monto a stakear" 
+            value={stakeAmount}
+            onChange={(e) => setStakeAmount(e.target.value)}
+            style={{ width: '100%', padding: '8px', marginBottom: '5px' }}
+          />
+          <button style={{ width: '100%', padding: '8px' }} onClick={() => alert('Próximamente: Integración con MiniKit')}>Stake</button>
+        </div>
+        <div>
+          <button style={{ width: '100%', padding: '8px' }} onClick={() => alert('Próximamente: Integración con MiniKit')}>Reclamar Recompensas</button>
+        </div>
+      </div>
+
+      <div style={{ textAlign: 'center', fontSize: '12px', color: '#666' }}>
+        <p>Desarrollado para Worldchain</p>
+      </div>
+    </div>
+  );
+}
