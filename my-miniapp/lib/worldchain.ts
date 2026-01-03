@@ -28,7 +28,7 @@ export function formatNumber(value: any, decimals: number = 4) {
 }
 
 export function formatDate(timestamp: any) {
-  if (!timestamp || timestamp === "0") return "N/A";
+  if (!timestamp || timestamp === "0" || timestamp.toString() === "0") return "N/A";
   try {
     const date = new Date(Number(timestamp) * 1000);
     return date.toLocaleDateString();
@@ -50,20 +50,4 @@ export async function verifyRpcConnection() {
   } catch (e) {
     return false;
   }
-}
-
-export async function connectWorldWallet() {
-  if (typeof window !== 'undefined' && (window as any).ethereum) {
-    const accounts = await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
-    return accounts[0];
-  }
-  return null;
-}
-
-export async function checkWorldcoinVerification(account: string) {
-  return true;
-}
-
-export async function completeWorldcoinVerification(account: string) {
-  return true;
 }

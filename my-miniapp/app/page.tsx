@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
+import { MiniKit, tokenToWei, Tokens } from '@worldcoin/minikit-js';
 import {
   formatNumber,
   formatDate,
@@ -32,6 +33,9 @@ export default function MatrixStakingApp() {
   const [stakeAmount, setStakeAmount] = useState<string>('');
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      MiniKit.install();
+    }
     verifyRpcConnection().then((isRpcOk) => {
       if (!isRpcOk) console.warn('⚠️ RPC Connection issue');
     });
@@ -72,16 +76,59 @@ export default function MatrixStakingApp() {
   };
 
   const handleConnect = async () => {
-    if (typeof window !== 'undefined' && (window as any).ethereum) {
-      try {
+    try {
+      if (!MiniKit.isInstalled()) {
+        alert('MiniKit no está instalado. Asegúrate de estar en World App.');
+        return;
+      }
+      const res = await MiniKit.commands.walletAuth({
+        nonce: crypto.randomUUID(),
+        requestId: '0',
+        expirationTime: new Date(new Date().getTime() + 7 * 24 * 60 * 60 * 1000),
+        notBefore: new Date(),
+        statement: 'Conectar a MATRIX Staking',
+      });
+      if (res.finalPayload.address) {
+        setAccount(res.finalPayload.address);
+        loadAllData(res.finalPayload.address);
+      }
+    } catch (e) {
+      console.error('Auth error:', e);
+      // Fallback para pruebas fuera de World App
+      if (typeof window !== 'undefined' && (window as any).ethereum) {
         const accounts = await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
         setAccount(accounts[0]);
         loadAllData(accounts[0]);
-      } catch (e) {
-        alert('Error conectando wallet');
       }
-    } else {
-      alert('Por favor usa World App o una wallet compatible');
+    }
+  };
+
+  const handleStake = async () => {
+    if (!account || !stakeAmount || isNaN(Number(stakeAmount))) return;
+    setIsLoading(true);
+    try {
+      const amountWei = tokenToWei(Number(stakeAmount), Tokens.WLD).toString(); // Ajustar según token real
+      
+      const { commandPayload, finalPayload } = await MiniKit.commands.sendTransaction({
+        transactions: [
+          {
+            address: STAKING_CONTRACT_ADDRESS,
+            abi: MATRIX_STAKING_ABI,
+            functionName: 'stake',
+            args: [amountWei],
+          },
+        ],
+      });
+
+      if (finalPayload.status === 'success') {
+        alert('Staking completado con éxito');
+        loadAllData(account);
+      }
+    } catch (error) {
+      console.error('Stake error:', error);
+      alert('Error al realizar el staking');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -99,7 +146,7 @@ export default function MatrixStakingApp() {
           </div>
         ) : (
           <button onClick={handleConnect} style={{ padding: '10px 20px', fontSize: '16px' }}>
-            Conectar Wallet
+            Conectar con World ID
           </button>
         )}
       </div>
@@ -128,10 +175,9 @@ export default function MatrixStakingApp() {
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setStakeAmount(e.target.value)}
             style={{ width: '100%', padding: '8px', marginBottom: '5px' }}
           />
-          <button style={{ width: '100%', padding: '8px' }} onClick={() => alert('Próximamente: Integración con MiniKit')}>Stake</button>
-        </div>
-        <div>
-          <button style={{ width: '100%', padding: '8px' }} onClick={() => alert('Próximamente: Integración con MiniKit')}>Reclamar Recompensas</button>
+          <button style={{ width: '100%', padding: '8px' }} onClick={handleStake} disabled={isLoading || !stakeAmount}>
+            {isLoading ? 'Procesando...' : 'Stake'}
+          </button>
         </div>
       </div>
 
